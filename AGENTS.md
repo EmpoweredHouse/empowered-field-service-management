@@ -159,14 +159,14 @@ This part of the file is the application's own. The installer wrote it once and 
 | The web layer | [lib/kestrow_field_service_web/AGENTS.md](lib/kestrow_field_service_web/AGENTS.md), and Phoenix's rules in [docs/phoenix.md](docs/phoenix.md) |
 | What Sales calls, and what it gets back | [docs/integration.md](docs/integration.md) |
 | The planner's views of crews and promises, and their rules | [docs/planning.md](docs/planning.md) |
+| The pages: who sees what, how each is built, the data they draw that the contracts do not keep | [docs/pages.md](docs/pages.md) |
 | The demo's data: the seed and the load through `/api` | [docs/demo-data.md](docs/demo-data.md) |
 
 A new topic doc goes in `docs/`, and gets a row here.
 
 ## Nested AGENTS.md files
 
-- [lib/kestrow_field_service/contracts/AGENTS.md](lib/kestrow_field_service/contracts/AGENTS.md): the rules for
-  writing a contract.
+- [lib/kestrow_field_service/contracts/AGENTS.md](lib/kestrow_field_service/contracts/AGENTS.md): writing a contract.
 - [lib/kestrow_field_service_web/AGENTS.md](lib/kestrow_field_service_web/AGENTS.md): the web layer.
 
 Each has a `CLAUDE.md` beside it that loads it, since Claude Code reads a nested `AGENTS.md`

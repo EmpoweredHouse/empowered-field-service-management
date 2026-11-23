@@ -20,7 +20,7 @@ defmodule KestrowFieldServiceWeb.ShellTest do
     assert has_element?(view, "#who", "Rachel Hirst")
     assert has_element?(view, "#who", "Planner")
     assert has_element?(view, "nav a", "Crew load")
-    assert has_element?(view, "#nav-inbox-count", "1")
+    assert has_element?(view, "#nav-inbox-count-1", "1")
     assert has_element?(view, "button[aria-label='Switch theme']")
     assert has_element?(view, "#sign-out")
   end

@@ -173,13 +173,14 @@ defmodule KestrowFieldServiceWeb.Layouts do
   attr :id, :string, default: nil
   slot :inner_block, required: true
 
+  # The count's id carries the count, so a new count is a new element and glows once more.
   defp nav_item(assigns) do
     ~H"""
     <.link navigate={@to} class={@on && "on"} id={@id}>
       <Icons.icon name={@icon} />{render_slot(@inner_block)}<span
         :if={@count && @count > 0}
         class="count pulse-once"
-        id={@id && @id <> "-count"}
+        id={@id && "#{@id}-count-#{@count}"}
       >{@count}</span>
     </.link>
     """

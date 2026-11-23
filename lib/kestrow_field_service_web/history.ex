@@ -20,12 +20,14 @@ defmodule KestrowFieldServiceWeb.History do
     |> Enum.reject(
       &(&1.fact in [:numbered, :kit_line_opened] or (&1.fact in @kit_marks and &1 != first_mark))
     )
-    |> Enum.chunk_by(
-      &{&1.fact, &1.actor_subject, DateTime.truncate(&1.occurred_at, :second), &1.window_from}
-    )
+    |> Enum.sort_by(& &1.occurred_at, DateTime)
+    |> Enum.chunk_by(&{&1.fact, &1.actor_subject, minute(&1.occurred_at), &1.window_from})
     |> Enum.map(&entry(&1, order, names, kit, history))
     |> Enum.reverse()
   end
+
+  # The crew's bookings of one moment are told together: those of the same minute.
+  defp minute(%DateTime{} = at), do: %{at | second: 0, microsecond: {0, 0}}
 
   @doc "Whether a fact came from site."
   @spec site?(atom()) :: boolean()
