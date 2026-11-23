@@ -6,7 +6,7 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
   """
   use KestrowFieldServiceWeb, :html
 
-  alias KestrowFieldServiceWeb.{Format, Icons, Kfs, Orders, Sites}
+  alias KestrowFieldServiceWeb.{Format, Geography, Icons, Kfs, Orders, Sites}
 
   @pitch 46
   @divider 30
@@ -56,7 +56,12 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
   end
 
   def page(assigns) do
-    assigns = assign(assigns, :rows, rows(assigns.view.installers))
+    assigns =
+      assign(assigns,
+        rows: rows(assigns.view.installers),
+        pairs: pairs_shown(assigns.view),
+        pair: if(assigns.view.crew == [], do: assigns.pair, else: 0)
+      )
 
     ~H"""
     <div class="content">
@@ -128,7 +133,7 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
             </div>
             <div style="padding: 12px; display: flex; flex-direction: column; gap: 8px;">
               <button
-                :for={{pair, i} <- Enum.with_index(@view.pairs)}
+                :for={{pair, i} <- Enum.with_index(@pairs)}
                 type="button"
                 class="crew-pair rank"
                 style={"#{pair_style(i == @pair)} --i: #{i + 2}; --from: 12px;"}
@@ -246,8 +251,8 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
       <span style="display: flex; align-items: center; gap: 10px; min-width: 0;">
         <span class="avatar avatar-sm">{initials(@row.installer.installer_name)}</span>
         <span style="display: flex; flex-direction: column; min-width: 0;">
-          <span class="h4">{@row.installer.installer_name}</span><span class="cap">{Orders.region(
-            @row.installer.region
+          <span class="h4">{@row.installer.installer_name}</span><span class="cap">{base(
+            @row.installer
           )}</span>
         </span>
       </span>
@@ -284,8 +289,8 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
       <span style="display: flex; align-items: center; gap: 10px; min-width: 0;">
         <span class="avatar avatar-sm" style="opacity: 0.7;">{initials(@installer.installer_name)}</span>
         <span style="display: flex; flex-direction: column; min-width: 0;">
-          <span class="h4" style="color: var(--text-secondary);">{@installer.installer_name}</span><span class="cap">{Orders.region(
-            @installer.region
+          <span class="h4" style="color: var(--text-secondary);">{@installer.installer_name}</span><span class="cap">{base(
+            @installer
           )}</span>
         </span>
       </span>
@@ -458,6 +463,7 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
   # its alphabetical place.
   defp rows(installers) do
     {able, unable} = Enum.split_with(installers, &(&1.fit in [:suitable, :on_the_crew]))
+    able = Enum.sort_by(able, &(&1.fit != :on_the_crew))
     alphabetical = installers |> Enum.map(& &1.installer_name) |> Enum.sort()
     divided = length(able)
 
@@ -476,6 +482,29 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
         divider: index == divided and unable != []
       }
     end)
+  end
+
+  # Once a crew is booked, the pair shown is the crew; before, the pairs suggested.
+  defp pairs_shown(%{crew: [], pairs: pairs}), do: pairs
+
+  defp pairs_shown(view) do
+    booked = Enum.filter(view.installers, &(&1.fit == :on_the_crew))
+
+    if length(booked) == 2,
+      do: [%{installers: booked, in_region: Enum.count(booked, & &1.in_region), back: 0, rank: 0}],
+      else: view.pairs
+  end
+
+  defp base(installer) do
+    case Geography.home(installer.installer_name) do
+      nil -> Orders.region(installer.region)
+      home -> "#{home} · #{Orders.region(installer.region)}"
+    end
+  end
+
+  defp homes(pair) do
+    homes = pair.installers |> Enum.map(&Geography.home(&1.installer_name))
+    if Enum.any?(homes, &is_nil/1), do: nil, else: homes |> Enum.uniq() |> Format.and_list()
   end
 
   defp region(%{region: nil}), do: ""
@@ -651,8 +680,14 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
       pair.in_region == 2 and back ->
         "Both #{Orders.region(a.region)}; #{Format.first_name(back.installer_name)} is back from leave on #{Format.day(back.back_from_leave)}."
 
+      pair.in_region == 2 and homes(pair) ->
+        "Both #{Orders.region(a.region)}, from #{homes(pair)}, and free all #{days} days."
+
       pair.in_region == 2 ->
         "Both #{Orders.region(a.region)}, and free all #{days} days."
+
+      pair.in_region == 0 and homes(pair) != nil ->
+        "From #{homes(pair)}: #{Format.plural(nights(view.working_days), "night", "nights")} away each."
 
       pair.in_region == 0 and a.region == b.region ->
         "Both #{Orders.region(a.region)}: #{Format.plural(nights(view.working_days), "night", "nights")} away each."
