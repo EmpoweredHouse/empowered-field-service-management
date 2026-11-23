@@ -173,15 +173,24 @@ defmodule KestrowFieldService.Fulfilment.OrderLinesQuery do
 end
 
 defmodule KestrowFieldService.Fulfilment.OrderHistoryQuery do
-  @moduledoc "`Orders`' `order_history` query: one order's facts, oldest first."
+  @moduledoc """
+  `Orders`' `order_history` query: one order's facts, oldest first, each with the name of the
+  person who acted, as EHOS's people give it now (`KestrowFieldService.People`).
+  """
 
   use KestrowFieldService.Contracts.Orders, query: :order_history
 
   import Ecto.Query
 
+  alias KestrowFieldService.People
+
   @impl true
   def order_history(%OrderHistory{order_id: order_id}, _ctx) do
-    from(r in Row, where: r.order_id == ^order_id, order_by: r.position)
-    |> EhOsContract.Config.fetch!(:repo).all()
+    rows =
+      from(r in Row, where: r.order_id == ^order_id, order_by: r.position)
+      |> EhOsContract.Config.fetch!(:repo).all()
+
+    names = People.names(Enum.map(rows, & &1.actor_subject))
+    for row <- rows, do: %{row | actor_name: names[row.actor_subject]}
   end
 end

@@ -5,15 +5,17 @@ defmodule KestrowFieldService.Fulfilment.OrderTimeline do
 
   The plan: received on acceptance; the window answered within four hours (the promise); kitting
   once the window is confirmed; kitted by the day the kit's latest event says; scheduled by the
-  day before the window; on site on its first day; installed by the end of its last. A plan that
-  changes, a window rescheduled or a kit's day moved, keeps the one it replaced in
-  `previous_planned_at`, so the timeline shows the slip. Each row carries the order's reference.
+  working day before the window, since nobody books a crew at the weekend; on site on its first
+  day; installed by the end of its last. A plan that changes, a window rescheduled or a kit's day
+  moved, keeps the one it replaced in `previous_planned_at`, so the timeline shows the slip. Each
+  row carries the order's reference.
   """
 
   use KestrowFieldService.Contracts.Orders, read_model: :order_timeline
 
   import Ecto.Query
 
+  alias KestrowFieldService.Contracts.Orders.DomainServices.InstallationCalendar
   alias KestrowFieldService.Fulfilment.Progress
 
   @answer_within_seconds 4 * 60 * 60
@@ -99,11 +101,18 @@ defmodule KestrowFieldService.Fulfilment.OrderTimeline do
     plan_kitted(event)
   end
 
+  defp working_day_before(day) do
+    day
+    |> Date.add(-1)
+    |> Stream.iterate(&Date.add(&1, -1))
+    |> Enum.find(&InstallationCalendar.working_day/1)
+  end
+
   defp plan_kitted(event),
     do: plan(event.order_id, :kitted, Progress.start_of(event.kit_ready_by))
 
   defp plan_window(order_id, from, to) do
-    plan(order_id, :scheduled, Progress.start_of(Date.add(from, -1)))
+    plan(order_id, :scheduled, Progress.start_of(working_day_before(from)))
     plan(order_id, :on_site, Progress.start_of(from))
     plan(order_id, :installed, Progress.start_of(Date.add(to, 1)))
   end

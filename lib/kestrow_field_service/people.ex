@@ -1,13 +1,21 @@
 defmodule KestrowFieldService.People do
   @moduledoc """
-  Who a person signed in is, for the pages: their name, as the company's people directory gives
-  it for their subject, and the role their credential's capabilities make them here. A role is
-  read from what the person may do, since a credential names capabilities, not roles: a planner
-  confirms windows, the warehouse marks kit lines, an installer reports from site, and Sales hands
-  orders over.
+  The names of the people a credential names by an id only, as EHOS's people directory gives them
+  (`EhOsContract.Auth.People`, `needs.people` in `ehos.yaml`): in a release, EHOS, once someone
+  who manages people has agreed for the environment; in development, the people `config/dev.exs`
+  lists; in tests, the people a test stubs. No name is kept here.
+
+  A person EHOS does not know, or does not name, and every id while EHOS refuses or cannot be
+  reached, has no name: a page shows their role instead.
+
+  It also says who the person signed in is for the pages: their name, and the role their
+  credential's capabilities make them here, since a credential names capabilities, not roles: a
+  planner confirms windows, the warehouse marks kit lines, an installer reports from site, and
+  Sales hands orders over.
   """
 
   alias EhOsContract.Actor
+  alias EhOsContract.Auth.People.Person
 
   @type role :: :planner | :warehouse | :installer | :sales_coordinator | nil
   @type person :: %{subject: String.t(), name: String.t(), initials: String.t(), role: role()}
@@ -20,10 +28,22 @@ defmodule KestrowFieldService.People do
     sales_coordinator: "kestrow-field-service.accept_order"
   ]
 
-  @doc "The person `actor` is: their subject, name, initials and role here."
+  @doc "Each id's name, or `nil`."
+  @spec names([String.t() | nil]) :: %{String.t() => String.t() | nil}
+  def names(ids) do
+    ids
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+    |> Map.new(&{&1, name(&1)})
+  end
+
+  @doc """
+  The person `actor` is: their subject, their name (their subject when the directory names them
+  not), their initials and their role here.
+  """
   @spec who(Actor.t()) :: person()
   def who(%Actor{} = actor) do
-    name = name_of(actor.subject)
+    name = name(actor.subject) || actor.subject
     %{subject: actor.subject, name: name, initials: initials(name), role: role(actor)}
   end
 
@@ -40,29 +60,19 @@ defmodule KestrowFieldService.People do
   def may?(%Actor{capabilities: held}, capability),
     do: MapSet.member?(held, "kestrow-field-service." <> capability)
 
-  @doc """
-  The names of `subjects`, as the people directory gives them, subject to name. A subject the
-  directory does not know, or a directory that cannot answer, keeps the subject as its name.
-  """
-  @spec names([String.t()]) :: %{String.t() => String.t()}
-  def names(subjects), do: Map.new(Enum.uniq(subjects), &{&1, name_of(&1)})
-
-  defp name_of(subject) do
-    case EhOsContract.Auth.People.directory().get(subject) do
-      {:ok, %{name: name}} when is_binary(name) and name != "" -> name
-      _unknown -> subject
+  defp name(id) do
+    case EhOsContract.Auth.People.directory().get(id) do
+      {:ok, %Person{name: name}} -> name
+      {:error, _reason} -> nil
     end
-  rescue
-    _error -> subject
   end
 
   defp initials(name) do
-    name
-    |> String.split(~r/\s+/, trim: true)
-    |> Enum.map(&String.first/1)
-    |> case do
-      [one] -> String.upcase(one)
-      parts -> String.upcase(List.first(parts) <> List.last(parts))
+    parts = String.split(name, ~r/\s+/, trim: true)
+
+    case parts do
+      [one] -> String.upcase(String.first(one))
+      _many -> String.upcase(String.first(List.first(parts)) <> String.first(List.last(parts)))
     end
   end
 end

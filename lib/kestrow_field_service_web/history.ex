@@ -104,7 +104,9 @@ defmodule KestrowFieldServiceWeb.History do
 
   defp who(fact, order, names) do
     role = role(fact, order)
-    name = fact.actor_subject && Map.get(names, fact.actor_subject)
+
+    name =
+      Map.get(fact, :actor_name) || (fact.actor_subject && Map.get(names, fact.actor_subject))
 
     case {name, role} do
       {nil, "Sales"} -> "Sales"

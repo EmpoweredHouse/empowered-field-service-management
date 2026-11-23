@@ -9,7 +9,6 @@ config :eh_os_contract_auth,
   issuer: "https://ehos.test",
   audience: "kestrow-field-service/test",
   pin_keys: true,
-  # The people a test gives with `EhOsContract.Auth.Testing.stub_people/1`, so a page names them.
   people_directory: EhOsContract.Auth.Testing.People
 
 config :kestrow_field_service, Oban, testing: :manual

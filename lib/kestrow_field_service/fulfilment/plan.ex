@@ -393,5 +393,6 @@ defmodule KestrowFieldService.Fulfilment.Plan do
 
   defp hours(minutes), do: Float.round(minutes / 60, 1)
   defp share(_part, 0), do: nil
-  defp share(part, whole), do: Float.round(part / whole, 3)
+  # Four places, so a page that shows a whole percentage rounds once: 0.7147 is 71 %, not 72.
+  defp share(part, whole), do: Float.round(part / whole, 4)
 end

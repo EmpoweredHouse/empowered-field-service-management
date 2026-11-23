@@ -1,8 +1,9 @@
 import Config
 
+# EHOS names the environment it seeds; `mix ecto.setup` seeds the one on this machine.
 config :kestrow_field_service, KestrowFieldService.Seed,
   profile: System.get_env("EHOS_SEED_PROFILE"),
-  environment: System.get_env("EHOS_ENVIRONMENT")
+  environment: System.get_env("EHOS_ENVIRONMENT", if(config_env() == :dev, do: "development"))
 
 # config/runtime.exs is executed for all environments, including
 # during releases. It is executed after compilation and before the
@@ -95,6 +96,17 @@ if config_env() == :prod do
   config :eh_os_contract_auth,
     issuer: System.fetch_env!("EHOS_ISSUER"),
     audience: System.fetch_env!("EHOS_AUDIENCE")
+
+  # The application's own credential at EHOS, which it reads the company's people with
+  # (`needs.people` in `ehos.yaml`): EHOS gives the client and its key to a workload that reads
+  # them, whether or not it signs people in.
+  if ehos_client_id = System.get_env("EHOS_CLIENT_ID") do
+    config :eh_os_contract_auth,
+      workload: [
+        client_id: ehos_client_id,
+        client_key_file: System.fetch_env!("EHOS_CLIENT_KEY_FILE")
+      ]
+  end
 
   # Set when EHOS's address is certified by the installation's own authority.
   if ehos_ca_file = System.get_env("EHOS_CA_FILE") do

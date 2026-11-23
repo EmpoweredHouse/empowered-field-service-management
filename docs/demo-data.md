@@ -10,7 +10,9 @@ says what happens in it. Two things put it into an installation:
   never runs in.
 
 Both send the same steps, in the same order, and give the same orders, windows, crews and kits
-(`test/kestrow_field_service/seed/load_test.exs` holds them to the same board).
+(`test/kestrow_field_service/seed/load_test.exs` holds them to the same board). Only the load
+names who did what, so the load is the way to get the design's pages one to one, on this machine
+too.
 
 ## The seed
 
@@ -46,6 +48,7 @@ export KESTROW_LOAD_TOKEN_KASIA=…    # or KESTROW_LOAD_TOKEN_INSTALLER, for bo
 export KESTROW_LOAD_TOKEN_TOM=…
 mix kestrow_field_service.load --remote                    # the whole story
 mix kestrow_field_service.load --remote --until handover   # stop before KQ-0147
+mix kestrow_field_service.load --dev --until 2026-11-25T10:13:00Z   # the inbox at 10:14
 ```
 
 - **A credential** is `ehosctl credential kestrow-field-service`, for the person signed in to
@@ -62,11 +65,31 @@ So the history and the promise verdicts are today's; a kit's ready-by date count
 window whose first day has passed opens as soon as it is confirmed; and the history names the
 people whose credentials sent each step, where the seed has `sample_data`.
 
-**On this machine**, against `mix phx.server`: `mix eh_os_contract.dev.credential --actor
-kestrow-field-service.<role> --subject <id> --url http://localhost:4100` gives each credential,
-with the ids `Story.people/0` gives. Run the load as `MIX_ENV=test mix kestrow_field_service.load`,
-so it builds in its own directory: in `_build/dev` it holds the build lock that the server's code
-reloader waits for, and the two wait on each other.
+**On this machine**, against a `mix phx.server` with an empty log (`EHOS_SEED_PROFILE=empty mix
+ecto.reset` first), `--dev` signs in as each person through the development sign-in, under the ids
+`Story.people/0` gives, which `config/dev.exs` names:
+
+```bash
+export KESTROW_LOAD_URL=http://localhost:4100
+export EH_OS_CONTRACT_DEV_TOKEN=…   # as mix phx.server printed it
+MIX_ENV=test mix kestrow_field_service.load --dev
+```
+
+`MIX_ENV=test` builds the task in its own directory: in `_build/dev` it holds the build lock that
+the server's code reloader waits for, and the two wait on each other. To sign in to the pages as
+Rachel Hirst, open the address the server printed and give her id and `planner`.
+
+## Names
+
+A credential names a person by an id. Their name is EHOS's: `KestrowFieldService.People` asks
+EHOS's people (`needs.people: read` in `ehos.yaml`) when a page or `order_history` is read, and
+keeps none. In development the people are the story's, listed in `config/dev.exs`. A person EHOS
+does not name, and everyone while EHOS refuses, has no name, and a page shows their role.
+
+## Before the demonstration
+
+- Someone who manages people in EHOS agrees to `people: read` for the demo environment, or every
+  page shows roles where the design shows names.
 
 ## Decisions
 

@@ -8,64 +8,64 @@ config :eh_os_contract_auth,
   granter: EhOsContract.Auth.Grants.Local,
   mail_sender: EhOsContract.Auth.Mail.Local
 
-# The people of the demo's story (KestrowFieldService.Seed.Story.people/0), so the pages name the
-# person signed in and who acted: sign in at /dev/sign-in with one's id as the subject, e.g.
-# Rachel Hirst, the planner, as 6f1c2a90-4e7b-4d21-8c3a-5e9d00000001 (docs/demo-data.md).
+# The people of the demo's story under the ids `KestrowFieldService.Seed.Story.people/0` gives
+# them, so a page names whoever signs in at /dev/sign-in as one of them, and whoever the data
+# loaded through /api names (docs/demo-data.md). All made up.
 config :eh_os_contract_auth, EhOsContract.Auth.People.Directory.Static,
   people: [
     %{
       id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000001",
-      email: "rachel@kestrow.example",
+      email: "rachel.hirst@kestrow.example",
       name: "Rachel Hirst"
     },
     %{
       id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000002",
-      email: "andy@kestrow.example",
+      email: "andy.kaye@kestrow.example",
       name: "Andy Kaye"
     },
     %{
       id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000003",
-      email: "ruth@kestrow.example",
+      email: "ruth.ellison@kestrow.example",
       name: "Ruth Ellison"
     },
     %{
       id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000011",
-      email: "dan@kestrow.example",
+      email: "dan.whitfield@kestrow.example",
       name: "Dan Whitfield"
     },
     %{
       id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000012",
-      email: "priya@kestrow.example",
+      email: "priya.nair@kestrow.example",
       name: "Priya Nair"
     },
     %{
       id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000013",
-      email: "tom@kestrow.example",
+      email: "tom.ashworth@kestrow.example",
       name: "Tom Ashworth"
     },
     %{
       id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000014",
-      email: "gareth@kestrow.example",
+      email: "gareth.lloyd@kestrow.example",
       name: "Gareth Lloyd"
     },
     %{
       id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000015",
-      email: "kasia@kestrow.example",
+      email: "kasia.nowak@kestrow.example",
       name: "Kasia Nowak"
     },
     %{
       id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000016",
-      email: "liam@kestrow.example",
+      email: "liam.oconnor@kestrow.example",
       name: "Liam O'Connor"
     },
     %{
       id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000017",
-      email: "sam@kestrow.example",
+      email: "sam.okafor@kestrow.example",
       name: "Sam Okafor"
     },
     %{
       id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000018",
-      email: "joe@kestrow.example",
+      email: "joe.barraclough@kestrow.example",
       name: "Joe Barraclough"
     }
   ]

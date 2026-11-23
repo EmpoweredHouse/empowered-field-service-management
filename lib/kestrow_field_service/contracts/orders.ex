@@ -539,6 +539,12 @@ defmodule KestrowFieldService.Contracts.Orders do
     field(:fact, :order_fact)
     field(:actor_role, :acting_role, optional: true)
     field(:actor_subject, :string, optional: true, label: "The EHOS subject of the person")
+
+    field(:actor_name, :string,
+      optional: true,
+      label: "The person's name, as EHOS's people give it when the history is read"
+    )
+
     field(:order_reference, :string, optional: true)
     field(:window_from, :date, optional: true)
     field(:window_to, :date, optional: true)
@@ -1578,6 +1584,28 @@ defmodule KestrowFieldService.Contracts.Orders do
         planned_at: "2027-01-21T00:00:00.000000Z",
         previous_planned_at: "2027-01-14T00:00:00.000000Z"
       }
+    ])
+  end
+
+  scenario "a crew for a Monday window is planned by the Friday before" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2026-11-23T09:00:00Z")
+
+    given(
+      :window_confirmed,
+      %{order_id: "order-1", window_from: "2027-01-18", window_to: "2027-01-19"},
+      at: "2026-11-23T10:30:00Z"
+    )
+
+    query(:order_timeline, %{order_id: "order-1"})
+
+    answers([
+      %{stage: :received},
+      %{stage: :window_confirmed},
+      %{stage: :kitting},
+      %{stage: :kitted},
+      %{stage: :scheduled, planned_at: "2027-01-15T00:00:00.000000Z"},
+      %{stage: :on_site, planned_at: "2027-01-18T00:00:00.000000Z"},
+      %{stage: :installed, planned_at: "2027-01-20T00:00:00.000000Z"}
     ])
   end
 
