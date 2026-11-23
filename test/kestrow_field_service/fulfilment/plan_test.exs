@@ -102,7 +102,7 @@ defmodule KestrowFieldService.Fulfilment.PlanTest do
     assert Enum.map(days, & &1.state) == [:free, :unbookable]
   end
 
-  test "free pairs on each working day, in the region and overall, and why the others are not" do
+  test "free pairs on each working day, in the region and overall, less what a promised window holds, and why the others are not" do
     roster = [
       build(:roster_row, installer_id: "dan", name: "Dan"),
       build(:roster_row, installer_id: "joe", name: "Joe"),
@@ -116,9 +116,11 @@ defmodule KestrowFieldService.Fulfilment.PlanTest do
       build(:roster_row, installer_id: "gareth", name: "Gareth", qualifications: [])
     ]
 
+    # Confirmed in the North for the week, with only Sam booked: it still needs one installer.
     booked =
       build(:board_row,
         order_id: "order-1",
+        order_reference: "KO-0090",
         crew: [build(:crew_member, installer_id: "sam", window_from: @monday, window_to: @monday)],
         crew_assigned: true
       )
@@ -127,7 +129,7 @@ defmodule KestrowFieldService.Fulfilment.PlanTest do
 
     assert Plan.crew_availability(
              installers,
-             %{"order-1" => "KO-0090"},
+             [booked],
              [:fire_door_installer],
              @monday,
              @monday,
@@ -137,10 +139,18 @@ defmodule KestrowFieldService.Fulfilment.PlanTest do
                %{
                  day: @monday,
                  region: :north,
-                 free_in_region: 2,
-                 pairs_in_region: 1,
-                 free_overall: 3,
+                 free_in_region: 1,
+                 pairs_in_region: 0,
+                 free_overall: 2,
                  pairs_overall: 1,
+                 held: [
+                   %{
+                     order_id: "order-1",
+                     order_reference: "KO-0090",
+                     region: :north,
+                     installers: 1
+                   }
+                 ],
                  blocked: [
                    %{
                      installer_id: "gareth",

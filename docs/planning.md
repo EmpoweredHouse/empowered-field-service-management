@@ -43,8 +43,11 @@ history. A week before the log began shows nothing booked.
   window's.
 - **Free pairs** on a day count the installers who hold every required qualification valid that
   day, are not unavailable and are booked on no order that day, in the postcode's region (every
-  installer when it has none) and overall, two to a pair. Each of the others says why:
-  `missing_qualification`, `qualification_expired`, `unavailable` or `booked` (with the order).
+  installer when it has none) and overall, two to a pair, less the installers a confirmed window
+  with no crew of two yet still needs that day (`held`, by order), as the estimate holds them
+  (docs/integration.md): KO-0088's 14–16 December leave the North no fire door pair. Each of the
+  others says why: `missing_qualification`, `qualification_expired`, `unavailable` or `booked`
+  (with the order).
 - **Capacity** of a qualification set, in crew-days: on each working day, the installers holding
   every qualification of the set valid that day and not unavailable, two to a pair. Bookings do
   not reduce it. `held` counts the working days of confirmed windows of orders needing exactly
