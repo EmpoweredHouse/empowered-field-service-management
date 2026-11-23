@@ -54,6 +54,13 @@ defmodule KestrowFieldService.Fulfilment.Crew do
   def free?(installer, from, to),
     do: not unavailable?(installer, from, to) and not booked?(installer, from, to, nil)
 
+  @doc "Whether `installer` can work each of `days`: unavailable on none, booked on none."
+  @spec free_on?(installer(), [Date.t()]) :: boolean()
+  def free_on?(installer, days) do
+    taken = installer.unavailable ++ Map.values(installer.bookings)
+    not Enum.any?(days, fn day -> Enum.any?(taken, &overlap?(&1, {day, day})) end)
+  end
+
   @doc "The earliest day one of `required` that `installer` holds stops being valid, or nil."
   @spec first_expiry(installer(), [atom()]) :: Date.t() | nil
   def first_expiry(installer, required) do

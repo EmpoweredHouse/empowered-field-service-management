@@ -6,7 +6,9 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
   qualification valid through the job, are free for the job's working days. The job's last day
   is its end. It is an estimate, never a commitment: nothing is booked.
 
-  It looks a year ahead; past that, it has no start to give.
+  It looks a year ahead; past that, and for a job longer than a year, it has no start to give.
+  Parts already in, a negative lead time, count from today. A day off or a booking keeps an
+  installer from the job only on one of its working days.
   """
 
   alias KestrowFieldService.Contracts.Orders.DomainServices.InstallationCalendar
@@ -46,12 +48,15 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
   def estimate(installers, request, today) do
     pool = in_region(installers, Regions.of_postcode(request.postcode))
     days = InstallationCalendar.crew_days(request.install_hours)
-    bound = later(Date.add(today, request.parts_lead_days), request.requested_from)
+    bound = later(Date.add(today, max(request.parts_lead_days, 0)), request.requested_from)
     first = next_working_day(bound)
     required = request.required_qualifications
 
     case find_start(pool, required, first, days) do
-      {:ok, start, finish} ->
+      {:ok, job} ->
+        start = List.first(job)
+        finish = List.last(job)
+
         %{
           earliest_start: start,
           estimated_end: finish,
@@ -64,7 +69,7 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
           earliest_start: nil,
           estimated_end: nil,
           limited_by: :crew,
-          qualified_installers: count_qualified(pool, required, last_day(first, days))
+          qualified_installers: count_qualified(pool, required, last_considered(first, days))
         }
     end
   end
@@ -86,30 +91,45 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
   defp in_region(installers, nil), do: installers
   defp in_region(installers, region), do: Enum.filter(installers, &(&1.region == region))
 
+  # A job longer than the horizon has no start within it, so nothing is walked.
+  defp find_start(_pool, _required, _first, days) when days > @horizon_days, do: :none
+
   defp find_start(pool, required, first, days) do
     first
     |> Stream.iterate(&next_working_day(Date.add(&1, 1)))
     |> Stream.take_while(&(Date.diff(&1, first) <= @horizon_days))
     |> Enum.find_value(:none, fn start ->
-      finish = last_day(start, days)
-      if crew_free?(pool, required, start, finish), do: {:ok, start, finish}
+      job = job_days(start, days)
+      if crew_free?(pool, required, job), do: {:ok, job}
     end)
   end
 
-  defp crew_free?(pool, required, start, finish) do
-    pool
-    |> Enum.filter(
-      &(Crew.qualified_through?(&1, required, finish) and Crew.free?(&1, start, finish))
-    )
-    |> length() >= @crew_size
+  defp crew_free?(pool, required, job) do
+    finish = List.last(job)
+
+    free =
+      pool
+      |> Stream.filter(
+        &(Crew.qualified_through?(&1, required, finish) and Crew.free_on?(&1, job))
+      )
+      |> Enum.take(@crew_size)
+
+    match?([_, _ | _], free)
   end
 
   defp count_qualified(pool, required, day),
     do: Enum.count(pool, &Crew.qualified_through?(&1, required, day))
 
-  # The job's last day: the last of `days` working days from `start`, a working day itself.
-  defp last_day(start, 1), do: start
-  defp last_day(start, days), do: last_day(next_working_day(Date.add(start, 1)), days - 1)
+  # The job's working days, `days` of them from `start`, itself a working day.
+  defp job_days(start, 1), do: [start]
+
+  defp job_days(start, days),
+    do: [start | job_days(next_working_day(Date.add(start, 1)), days - 1)]
+
+  # The day qualifications are counted through when no start was found: the job's last day from
+  # the first possible start, or that start itself for a job longer than the horizon.
+  defp last_considered(first, days) when days > @horizon_days, do: first
+  defp last_considered(first, days), do: List.last(job_days(first, days))
 
   defp next_working_day(day) do
     if InstallationCalendar.working_day(day),

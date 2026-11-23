@@ -8,22 +8,6 @@ defmodule KestrowFieldService.Fulfilment.EstimateTest do
   @today ~D[2026-11-23]
   @valid %{fire_door_installer: ~D[2027-06-30]}
 
-  defp installer(region, unavailable \\ []),
-    do: %{region: region, qualifications: @valid, unavailable: unavailable, bookings: %{}}
-
-  defp request(overrides) do
-    Map.merge(
-      %{
-        required_qualifications: [:fire_door_installer],
-        install_hours: 40,
-        parts_lead_days: 15,
-        requested_from: ~D[2026-12-01],
-        postcode: "LS11 5QR"
-      },
-      overrides
-    )
-  end
-
   test "a job runs over working days, skipping the weekend and Christmas" do
     crew = [installer(:north), installer(:north)]
 
@@ -53,5 +37,51 @@ defmodule KestrowFieldService.Fulfilment.EstimateTest do
              Estimate.qualification_codes(" fire_door_installer, plumber ,", [
                :fire_door_installer
              ])
+  end
+
+  @tag timeout: 2_000
+  test "a job longer than a year has no start, and is answered at once" do
+    crew = [installer(:north), installer(:north)]
+
+    assert %{earliest_start: nil, estimated_end: nil, limited_by: :crew, qualified_installers: 2} =
+             Estimate.estimate(crew, request(%{install_hours: 16 * 1_000_000}), @today)
+  end
+
+  test "an installer unavailable on the weekend inside a job is free for it" do
+    crew = [installer(:north), installer(:north, [{~D[2026-12-12], ~D[2026-12-13]}])]
+
+    assert %{earliest_start: ~D[2026-12-11], estimated_end: ~D[2026-12-14], limited_by: :parts} =
+             Estimate.estimate(
+               crew,
+               request(%{install_hours: 32, parts_lead_days: 18}),
+               @today
+             )
+  end
+
+  test "parts already in count from today" do
+    crew = [installer(:north), installer(:north)]
+
+    assert %{earliest_start: ~D[2026-11-23], limited_by: :parts} =
+             Estimate.estimate(
+               crew,
+               request(%{parts_lead_days: -30, requested_from: ~D[2026-11-02]}),
+               @today
+             )
+  end
+
+  defp installer(region, unavailable \\ []),
+    do: %{region: region, qualifications: @valid, unavailable: unavailable, bookings: %{}}
+
+  defp request(overrides) do
+    Map.merge(
+      %{
+        required_qualifications: [:fire_door_installer],
+        install_hours: 40,
+        parts_lead_days: 15,
+        requested_from: ~D[2026-12-01],
+        postcode: "LS11 5QR"
+      },
+      overrides
+    )
   end
 end
