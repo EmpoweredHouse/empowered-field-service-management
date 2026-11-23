@@ -8,5 +8,16 @@ defmodule KestrowFieldService do
   """
   use Boundary,
     deps: [],
-    exports: [Access, Crews, Inbox, Kits, LogRedaction, People, Planning, Shell, WorkingDays]
+    exports: [
+      Access,
+      Crews,
+      Inbox,
+      Kits,
+      LogRedaction,
+      OrderView,
+      People,
+      Planning,
+      Shell,
+      WorkingDays
+    ]
 end
