@@ -731,7 +731,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
             "#{installer.name}'s ends #{Format.day_month(q.valid_until)}, so #{Format.first_name(installer.name)} cannot take this work."
 
     lead = if order.region, do: "The estimate counts the site's region: ", else: ""
-    names = holders |> Enum.map(& &1.name) |> Enum.join(", ")
+    names = Enum.map_join(holders, ", ", & &1.name)
 
     "#{lead}#{Format.plural(length(holders), "installer", "installers")}#{where(order)} hold a valid #{trade} certificate (#{names}). #{Enum.join(ended, " ")}"
     |> String.trim()

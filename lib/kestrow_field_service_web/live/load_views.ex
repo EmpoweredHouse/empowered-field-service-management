@@ -627,27 +627,35 @@ defmodule KestrowFieldServiceWeb.LoadViews do
 
   defp foot(view) do
     jobs = Enum.filter(view.board, &(:security_door_installer in &1.required_qualifications))
-    direct = jobs != [] and Enum.all?(jobs, &is_nil(&1.quote_reference))
-    locks = jobs != [] and Enum.all?(jobs, &(:electrician in &1.required_qualifications))
+    first = security_jobs(jobs)
 
-    first =
-      case {direct, locks} do
-        {true, true} -> "Every security job is a direct order with electric locks."
-        {true, false} -> "Every security job is a direct order."
-        _other -> "Security jobs need a pair who both hold what each needs."
-      end
-
-    case Enum.find(
-           view.weeks,
-           &(&1.capacity == 0 and &1.working_days > 0 and not all_off?(&1, view))
-         ) do
+    case Enum.find(view.weeks, &no_pair?(&1, view)) do
       nil ->
         first
 
       week ->
-        "#{first} No pair in w/c #{Format.day_month(week.week_of)}: #{Format.and_list(off_names(week, view))} #{if length(off_names(week, view)) == 1, do: "is", else: "are"} off."
+        "#{first} No pair in w/c #{Format.day_month(week.week_of)}: #{off_sentence(off_names(week, view))}."
     end
   end
+
+  defp security_jobs([]), do: "Security jobs need a pair who both hold what each needs."
+
+  defp security_jobs(jobs) do
+    direct? = Enum.all?(jobs, &is_nil(&1.quote_reference))
+    locks? = Enum.all?(jobs, &(:electrician in &1.required_qualifications))
+
+    case {direct?, locks?} do
+      {true, true} -> "Every security job is a direct order with electric locks."
+      {true, false} -> "Every security job is a direct order."
+      _other -> "Security jobs need a pair who both hold what each needs."
+    end
+  end
+
+  defp no_pair?(week, view),
+    do: week.capacity == 0 and week.working_days > 0 and not all_off?(week, view)
+
+  defp off_sentence([one]), do: "#{one} is off"
+  defp off_sentence(names), do: "#{Format.and_list(names)} are off"
 
   attr :view, :map, default: nil
   attr :error, :any, default: nil
