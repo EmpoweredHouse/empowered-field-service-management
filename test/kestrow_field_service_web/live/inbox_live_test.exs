@@ -23,6 +23,7 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
       assert has_element?(view, "#decision", "from quote KQ-0142")
       assert has_element?(view, "#decision .chip", "Fire door installer")
       assert has_element?(view, "#free-pairs > div[title]")
+      assert has_element?(view, "#pairs-cap", "fire door pairs in the North")
       assert has_element?(view, "#confirm", "Confirm")
       assert has_element?(view, "#waiting-for-customer", "KO-0094")
     end

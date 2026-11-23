@@ -212,7 +212,7 @@ defmodule KestrowFieldServiceWeb.KittingComponents do
           <span class="num strong">{@kit.order_reference}</span>
           <span class="cap" style="margin-left: auto;">{@kit.customer_name}</span>
         </div>
-        <h2 class="h3">{@kit.site_address}</h2>
+        <h2 class="h3">{Sites.long(@kit)}</h2>
         <div style="display: grid; grid-template-columns: 120px 120px minmax(0, 1fr); gap: 12px;">
           <div>
             <div class="eyebrow">Ready by</div>

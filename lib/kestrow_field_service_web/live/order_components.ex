@@ -5,7 +5,7 @@ defmodule KestrowFieldServiceWeb.OrderComponents do
   """
   use KestrowFieldServiceWeb, :html
 
-  alias KestrowFieldServiceWeb.{Format, History, Icons, Kfs, Orders, Reschedule}
+  alias KestrowFieldServiceWeb.{Format, History, Icons, Kfs, Orders, Reschedule, Sites}
 
   attr :view, :map, default: nil
   attr :error, :any, default: nil
@@ -51,7 +51,7 @@ defmodule KestrowFieldServiceWeb.OrderComponents do
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <h1 class="title">{@order.customer_name}</h1>
           <p class="sub" style="display: flex; align-items: center; gap: 6px;">
-            <Icons.icon name={:pin} size={14} />{@order.site_address}<span class="t3">{source(@order)}</span>
+            <Icons.icon name={:pin} size={14} />{Sites.long(@order)}<span class="t3">{source(@order)}</span>
           </p>
         </div>
         <div class="head-right" style="position: relative;">

@@ -22,6 +22,16 @@ defmodule KestrowFieldServiceWeb.KittingLiveTest do
       assert has_element?(view, "#nav-inbox") == false
       assert has_element?(view, "#kit", "KO-0090")
       assert has_element?(view, "#kit-note", "a day after the crew starts")
+
+      starts =
+        view
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("#group-by-the-crew-s-first-day .kit-row")
+        |> Enum.map(&hd(LazyHTML.attribute(&1, "id")))
+
+      assert Enum.find_index(starts, &(&1 == "kit-KO-0085")) <
+               Enum.find_index(starts, &(&1 == "kit-KO-0086"))
     end
 
     test "Attention filters the list to the late and tight kits", %{conn: conn} do

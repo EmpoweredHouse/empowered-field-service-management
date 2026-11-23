@@ -29,6 +29,7 @@ defmodule KestrowFieldServiceWeb.OperationsLiveTest do
     assert has_element?(view, "#decisions", "Renew Priya Nair’s fire door certificate")
     assert has_element?(view, "#at-risk", "orders at risk")
     assert has_element?(view, "#stages", "Where the 16 open orders stand")
+    assert has_element?(view, "#stages", "KO-0088 · no crew")
   end
 
   test "four weeks back narrows the figures", %{conn: conn} do

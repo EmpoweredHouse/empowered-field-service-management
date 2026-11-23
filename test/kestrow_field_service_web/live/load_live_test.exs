@@ -59,6 +59,14 @@ defmodule KestrowFieldServiceWeb.LoadLiveTest do
                "#holders",
                "Electric locks need SD and EL: only Gareth and Liam hold both."
              )
+
+      assert has_element?(
+               view,
+               "#capacity",
+               "Every security job is a direct order with electric locks."
+             )
+
+      assert has_element?(view, "#decision", "Renew Priya")
     end
 
     test "recording the renewal takes the drop away", %{conn: conn} do
@@ -77,6 +85,7 @@ defmodule KestrowFieldServiceWeb.LoadLiveTest do
 
       assert has_element?(view, "#risk-KO-0090", "Kit late")
       assert has_element?(view, "#risk-KO-0088", "No crew")
+      assert has_element?(view, "#risk-KO-0088", "are free and hold what it needs")
       assert has_element?(view, "#travel", "Crew")
       assert has_element?(view, "#check-calls .chk")
     end

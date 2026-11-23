@@ -98,8 +98,18 @@
   --load-4: #2A2620;
 }
 
+/* Pinned dark restates the accent tokens too: the system's light block above, later in the
+   source than the design system's own dark block, would otherwise leave its light values on a
+   dark page. */
 [data-theme="dark"] {
+  --lime-deep: #4A7314;
+  --accent-ink: var(--lime);
   --accent-mark: #D0FF6D;
+  --accent-soft: rgba(208, 255, 109, 0.14);
+  --accent-border: rgba(208, 255, 109, 0.22);
+  --accent-glow: rgba(208, 255, 109, 0.45);
+  --focus-glow: rgba(208, 255, 109, 0.32);
+  --ambient-lime: rgba(208, 255, 109, 0.025);
   --load-1: #524E46;
   --load-2: #767167;
   --load-3: #A39E92;

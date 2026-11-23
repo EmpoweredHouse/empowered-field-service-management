@@ -152,12 +152,14 @@ defmodule KestrowFieldService.Inbox do
   end
 
   # What fits the order in the window the customer asked for: the estimate and each working
-  # day's free qualified pairs, with the kit's longest line.
+  # day's free qualified pairs, with the kit's longest line and the roster, whose names the
+  # page gives for the pairs.
   defp fits(actor, order, today) do
     required = order.required_qualifications
 
     with {:ok, lines} <- lines(actor, order),
          {:ok, kit} <- Ask.query(actor, "kit_lines", %{"order_id" => order.order_id}),
+         {:ok, roster} <- Ask.query(actor, "installers"),
          {:ok, estimate} <- estimate(actor, order, today),
          {:ok, days} <-
            Planning.crew_availability(
@@ -173,7 +175,8 @@ defmodule KestrowFieldService.Inbox do
          kit: kit,
          longest_line: Enum.max_by(kit, & &1.lead_days, fn -> nil end),
          estimate: estimate,
-         days: days
+         days: days,
+         roster: roster
        })}
     end
   end

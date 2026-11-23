@@ -9,7 +9,8 @@ defmodule KestrowFieldServiceWeb.LoadViews do
   use KestrowFieldServiceWeb, :html
 
   alias KestrowFieldService.{Kits, WorkingDays}
-  alias KestrowFieldServiceWeb.{Format, Geography, Icons, Kfs, LoadComponents, Orders, Sites}
+  alias KestrowFieldService.Geography
+  alias KestrowFieldServiceWeb.{Format, Icons, Kfs, LoadComponents, Orders, Sites}
 
   @max 17
 
@@ -37,14 +38,16 @@ defmodule KestrowFieldServiceWeb.LoadViews do
   def capacity(assigns) do
     view = assigns.view
     weeks = Enum.with_index(view.weeks)
-    drop = drop(view)
+    fire = fire_door(view)
+    fire_drop = drop(fire)
+    drop = if view.set == :fd, do: fire_drop, else: nil
 
     assigns =
       assign(assigns,
         weeks: weeks,
         drop: drop,
         holders: holders(view),
-        decision: decision(view, drop),
+        decision: decision(fire, fire_drop),
         renewals: renewals(view),
         ticks: for(v <- [0, 5, 10, 15], do: %{v: v, y: pct(v)})
       )
@@ -124,7 +127,7 @@ defmodule KestrowFieldServiceWeb.LoadViews do
                 <div
                   :for={{w, i} <- @weeks}
                   class="cp-col"
-                  title={week_tip(w, @drop)}
+                  title={week_tip(w, @drop, @view)}
                   id={"week-#{w.week_of}"}
                 >
                   <div :if={w.capacity > 0} class="cp-box" style={"height: #{pct(w.capacity)}%;"}>
@@ -151,7 +154,7 @@ defmodule KestrowFieldServiceWeb.LoadViews do
                     class="cp-val"
                     style="bottom: 6px; color: var(--text-tertiary);"
                   >
-                    all off
+                    {if all_off?(w, @view), do: "all off", else: "no pair"}
                   </div>
                   <div
                     :if={w.capacity_if_renewed > w.capacity}
@@ -202,7 +205,7 @@ defmodule KestrowFieldServiceWeb.LoadViews do
               Renew {Format.first_name(@decision.name)}'s {Orders.trade([@decision.code])} certificate
             </h2>
             <p class="t2" style="line-height: 1.5;">
-              It gives back a {Orders.trade([@decision.code])} pair, <span class="strong">+{@decision.gain} crew-days a week</span>{@decision.slipped}.
+              It gives back the {ordinal(@decision.pairs)} {Orders.trade([@decision.code])} pair, <span class="strong">+{@decision.gain} crew-days a week</span>{@decision.slipped}.
             </p>
             <div
               :if={@renewing != @decision.installer_id}
@@ -342,15 +345,93 @@ defmodule KestrowFieldServiceWeb.LoadViews do
     week.capacity_by_region |> Map.get(region, 0) |> div(days)
   end
 
-  defp week_tip({w, _i}, drop), do: week_tip(w, drop)
+  defp week_tip({w, _i}, drop, view), do: week_tip(w, drop, view)
 
-  defp week_tip(w, drop) do
+  defp week_tip(w, drop, view) do
     renewed =
       if drop && w.capacity_if_renewed > w.capacity,
         do: "; #{w.capacity_if_renewed} with #{Format.first_name(drop.name)} renewed",
         else: ""
 
-    "w/c #{Format.day_month(w.week_of)}: capacity #{w.capacity} crew-days, confirmed #{w.held}, soft #{w.soft}, free #{max(0, w.capacity - w.held - w.soft)}#{renewed}"
+    alone =
+      case alone(view, w.week_of) do
+        nil -> ""
+        crew_days -> "; security alone #{crew_days}"
+      end
+
+    off =
+      case off_names(w, view) do
+        [] -> ""
+        names -> ". #{Format.and_list(names)} off from #{Format.day_month(off_from(w, view))}"
+      end
+
+    "w/c #{Format.day_month(w.week_of)}: capacity #{w.capacity} crew-days, confirmed #{w.held}, soft #{w.soft}, free #{max(0, w.capacity - w.held - w.soft)}#{renewed}#{alone}#{off}"
+  end
+
+  # The same weeks for fire door work, whichever tab is open: the week's decision is fire door's.
+  defp fire_door(view) do
+    codes = [:fire_door_installer]
+    weeks = Enum.filter(view.all_weeks, &(&1.qualifications == codes))
+    %{view | codes: codes, set: :fd, weeks: weeks}
+  end
+
+  # Crew-days for security doorsets without electric locks, on the Security tab.
+  defp alone(%{set: :security} = view, week_of) do
+    Enum.find_value(view.all_weeks, fn w ->
+      if w.week_of == week_of and w.qualifications == [:security_door_installer], do: w.capacity
+    end)
+  end
+
+  defp alone(_view, _week_of), do: nil
+
+  # The holders of what the set needs who are off on a working day of the week, when the week
+  # has no pair.
+  defp off_names(%{capacity: 0, working_days: days} = w, view) when days > 0 do
+    for installer <- holders_of(view),
+        off_in?(installer, w.week_of),
+        do: Format.first_name(installer.name)
+  end
+
+  defp off_names(_week, _view), do: []
+
+  defp off_from(w, view) do
+    view
+    |> holders_of()
+    |> Enum.flat_map(& &1.unavailable)
+    |> Enum.filter(
+      &(Date.diff(&1.to, w.week_of) >= 0 and Date.diff(&1.from, Date.add(w.week_of, 4)) <= 0)
+    )
+    |> Enum.map(& &1.from)
+    |> Enum.min(Date, fn -> w.week_of end)
+  end
+
+  defp holders_of(view),
+    do:
+      Enum.filter(view.roster, fn i ->
+        Enum.all?(view.codes, fn c -> Enum.any?(i.qualifications, &(&1.code == c)) end)
+      end)
+
+  defp off_in?(installer, monday) do
+    Enum.any?(
+      installer.unavailable,
+      &(Date.compare(&1.from, Date.add(monday, 4)) != :gt and Date.compare(&1.to, monday) != :lt)
+    )
+  end
+
+  # Every holder off for every working day of the week, or no working day at all.
+  defp all_off?(%{working_days: 0}, _view), do: true
+
+  defp all_off?(w, view) do
+    days = KestrowFieldService.WorkingDays.between(w.week_of, Date.add(w.week_of, 4))
+
+    Enum.all?(holders_of(view), fn installer ->
+      Enum.all?(days, fn day ->
+        Enum.any?(
+          installer.unavailable,
+          &(Date.compare(&1.from, day) != :gt and Date.compare(&1.to, day) != :lt)
+        )
+      end)
+    end)
   end
 
   # The certificate whose end drops capacity in the eight weeks: who, when, where on the chart.
@@ -432,9 +513,16 @@ defmodule KestrowFieldServiceWeb.LoadViews do
             "; without it #{slipped.order_reference} already slipped to #{Format.short_range(slipped.proposed_from, slipped.proposed_to)}",
           else: ""
         ),
-      order: later && later.order_reference
+      order: later && later.order_reference,
+      pairs: drop.before
     }
   end
+
+  defp ordinal(1), do: "first"
+  defp ordinal(2), do: "second"
+  defp ordinal(3), do: "third"
+  defp ordinal(4), do: "fourth"
+  defp ordinal(n), do: "#{n}th"
 
   defp later?(%{confirmed_from: %Date{} = from} = order, drop),
     do: Date.compare(from, drop.valid_until) == :gt and drop.code in order.required_qualifications
@@ -538,27 +626,27 @@ defmodule KestrowFieldServiceWeb.LoadViews do
   end
 
   defp foot(view) do
-    both =
-      for i <- view.roster,
-          Enum.all?(view.codes, fn c -> Enum.any?(i.qualifications, &(&1.code == c)) end),
-          do: Format.first_name(i.name)
+    jobs = Enum.filter(view.board, &(:security_door_installer in &1.required_qualifications))
+    direct = jobs != [] and Enum.all?(jobs, &is_nil(&1.quote_reference))
+    locks = jobs != [] and Enum.all?(jobs, &(:electrician in &1.required_qualifications))
 
-    direct =
-      Enum.all?(
-        Enum.filter(
-          view.board,
-          &(Enum.sort(&1.required_qualifications) == Enum.sort(view.codes))
-        ),
-        &is_nil(&1.quote_reference)
-      )
+    first =
+      case {direct, locks} do
+        {true, true} -> "Every security job is a direct order with electric locks."
+        {true, false} -> "Every security job is a direct order."
+        _other -> "Security jobs need a pair who both hold what each needs."
+      end
 
-    room = Enum.find(view.weeks, &(&1.capacity - &1.held - &1.soft > 0))
-    direct = if direct, do: ", all direct orders", else: ""
+    case Enum.find(
+           view.weeks,
+           &(&1.capacity == 0 and &1.working_days > 0 and not all_off?(&1, view))
+         ) do
+      nil ->
+        first
 
-    room =
-      if room, do: "; from w/c #{Format.day_month(room.week_of)} there is room for more", else: ""
-
-    "#{Format.and_list(both)} carry every security job#{direct}#{room}."
+      week ->
+        "#{first} No pair in w/c #{Format.day_month(week.week_of)}: #{Format.and_list(off_names(week, view))} #{if length(off_names(week, view)) == 1, do: "is", else: "are"} off."
+    end
   end
 
   attr :view, :map, default: nil
@@ -608,9 +696,14 @@ defmodule KestrowFieldServiceWeb.LoadViews do
           id="map"
         >
           <div style="display: flex; align-items: baseline; gap: 8px;">
-            <h2 class="h4">Home bases and job sites</h2><span class="cap" style="margin-left: auto;">{Format.day_month(
-              @view.today
-            )} – {Format.day_month(@last)}</span>
+            <h2
+              class="h4"
+              title="Home towns are demo data: workforce keeps a region per installer, no town."
+            >
+              Home bases and job sites
+            </h2><span class="cap" style="margin-left: auto;">{Format.day_month(@view.today)} – {Format.day_month(
+              @last
+            )}</span>
           </div>
           <svg
             width="320"
@@ -652,8 +745,10 @@ defmodule KestrowFieldServiceWeb.LoadViews do
                 r={if site.now, do: 6, else: 5}
               >
               </circle>
-              <text x={site.x + 10} y={site.y - 2} class="rg-ord">{site.label}</text>
-              <text x={site.x + 10} y={site.y + 8} class="rg-city">
+              <text x={label_x(site.x)} y={site.y - 2} class="rg-ord" text-anchor={anchor(site.x)}>
+                {site.label}
+              </text>
+              <text x={label_x(site.x)} y={site.y + 8} class="rg-city" text-anchor={anchor(site.x)}>
                 {site.town}{if site.now, do: " · on site", else: ""}
               </text>
             <% end %>
@@ -661,6 +756,15 @@ defmodule KestrowFieldServiceWeb.LoadViews do
               <rect class="rg-base" x={base.x} y={base.y} width="16" height="14" rx="3"></rect>
               <text x={base.x + 2.5} y={base.y + 10} class="rg-ini">{base.initials}</text>
             <% end %>
+            <text
+              :for={town <- home_towns(@bases)}
+              x={town.x}
+              y={town.y}
+              class="rg-city"
+              text-anchor={town.anchor}
+            >
+              {town.name}
+            </text>
           </svg>
           <div style="display: flex; flex-wrap: wrap; gap: 6px 14px;" class="t2">
             <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 12px; height: 10px; border-radius: 2px; background: var(--text-primary);"></span>home base</span>
@@ -687,7 +791,10 @@ defmodule KestrowFieldServiceWeb.LoadViews do
             id="travel"
           >
             <div style="display: flex; align-items: baseline; padding: 0 8px 6px;">
-              <h2 class="h4">Travel</h2><span class="cap" style="margin-left: auto;">drive each way, from home</span>
+              <h2 class="h4" title="Drive times are demo data, by town.">Travel</h2><span
+                class="cap"
+                style="margin-left: auto;"
+              >drive each way, from home</span>
             </div>
             <table class="tv" style="width: 100%; border-collapse: collapse;">
               <thead>
@@ -905,7 +1012,7 @@ defmodule KestrowFieldServiceWeb.LoadViews do
           x: x + i * 7,
           y: y + i * 14,
           label: String.replace_prefix(trip.ref, "KO-", ""),
-          town: if(i == 0, do: town, else: ""),
+          town: if(i == 0 and not home_town?(town), do: town, else: ""),
           now: trip.order.status == :on_site
         }
       end)
@@ -923,9 +1030,29 @@ defmodule KestrowFieldServiceWeb.LoadViews do
       people
       |> Enum.with_index()
       |> Enum.map(fn {{installer, _home}, i} ->
-        %{x: x - 8 + i * 18, y: y - 14, initials: initials(installer.name)}
+        %{x: x - 8 + i * 18, y: y - 14, initials: initials(installer.name), town: home}
       end)
     end)
+  end
+
+  # A label right of its point, or left of it near the map's right edge.
+  defp label_x(x) when x > 270, do: x - 10
+  defp label_x(x), do: x + 10
+  defp anchor(x) when x > 270, do: "end"
+  defp anchor(_x), do: "start"
+
+  defp home_town?(town), do: town in Map.values(Geography.homes())
+
+  # Each home town's name, once, beside its row of bases.
+  defp home_towns(bases) do
+    for {town, row} <- Enum.group_by(bases, & &1.town) do
+      last = Enum.max_by(row, & &1.x)
+      first = Enum.min_by(row, & &1.x)
+
+      if last.x + 16 + 4 + 56 > 360,
+        do: %{name: town, x: first.x - 4, y: first.y + 10, anchor: "end"},
+        else: %{name: town, x: last.x + 20, y: last.y + 10, anchor: "start"}
+    end
   end
 
   defp travel(trips) do
@@ -1105,8 +1232,7 @@ defmodule KestrowFieldServiceWeb.LoadViews do
           on: order.confirmed_from,
           error: true,
           icon: :kit,
-          text:
-            "The kit is ready #{Format.day(order.kit_ready_by)}, #{Format.plural(-spare, "day", "days")} after the crew starts in #{Sites.town(order.site_address)}.",
+          text: late_text(order, spare, view),
           actions: [
             {"Open the kit", ~p"/kitting?#{[kit: ref]}", "btn-secondary"},
             {"Move the start", ~p"/orders/#{ref}/timeline", "btn-ghost"}
@@ -1121,8 +1247,7 @@ defmodule KestrowFieldServiceWeb.LoadViews do
           on: order.confirmed_from,
           error: false,
           icon: :kit,
-          text:
-            "The kit is ready #{Format.day(order.kit_ready_by)}: #{Format.plural(spare, "working day", "working days")} to spare before #{Sites.place(order.site_address)}.",
+          text: tight_text(order, spare, view),
           actions: []
         },
       overtime_risk(order),
@@ -1134,11 +1259,52 @@ defmodule KestrowFieldServiceWeb.LoadViews do
           on: order.confirmed_from,
           error: false,
           icon: :crews,
-          text: "Confirmed at #{Sites.short(order.site_address)}, and nobody is booked yet.",
+          text: no_crew_text(order, view),
           actions: [{"Book the crew", ~p"/orders/#{ref}/crew", "btn-secondary"}]
         }
     ]
     |> Enum.filter(&is_map/1)
+  end
+
+  # The kit's line due last, which the risk names.
+  defp due_line(order, view) do
+    view
+    |> Map.get(:kit, %{})
+    |> Map.get(order.order_id, [])
+    |> Enum.reject(&(&1.status in [:in_stock, :received]))
+    |> Enum.max_by(& &1.ready_by, Date, fn -> nil end)
+  end
+
+  defp late_text(order, spare, view) do
+    late = if spare == -1, do: "a day", else: "#{-spare} days"
+
+    case due_line(order, view) do
+      nil ->
+        "The kit is ready #{Format.day(order.kit_ready_by)}, #{late} after the crew starts in #{Sites.town(order.site_address)}."
+
+      line ->
+        "The #{line |> Orders.line_name() |> String.downcase()} #{if line.quantity == 1, do: "arrives", else: "arrive"} #{Format.day(line.ready_by)}, #{late} after the crew starts in #{Sites.town(order.site_address)}."
+    end
+  end
+
+  defp tight_text(order, spare, view) do
+    to_spare =
+      "#{Format.plural(spare, "working day", "working days")} to spare before #{Sites.place(order.site_address)}"
+
+    case due_line(order, view) do
+      nil -> "The kit is ready #{Format.day(order.kit_ready_by)}: #{to_spare}."
+      line -> "#{Orders.line_name(line)} due #{Format.day(line.ready_by)}: #{to_spare}."
+    end
+  end
+
+  defp no_crew_text(order, view) do
+    case view |> Map.get(:suggested, %{}) |> Map.get(order.order_id, []) do
+      [a, b] ->
+        "Confirmed at #{Sites.short(order.site_address)}; #{Format.first_name(a.installer_name)} and #{Format.first_name(b.installer_name)} are free and hold what it needs."
+
+      _none ->
+        "Confirmed at #{Sites.short(order.site_address)}, and nobody is booked yet."
+    end
   end
 
   defp certificate_risk(order, view) do

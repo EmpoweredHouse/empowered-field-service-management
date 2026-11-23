@@ -76,9 +76,7 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <h1 class="title">{Sites.place(@order.site_address)}</h1>
           <p class="sub">
-            {@order.customer_name} · {Sites.district(@order.site_address)} · {Orders.doorsets(
-              @view.lines
-            )} · {if @order.quote_reference,
+            {@order.customer_name} · {Sites.district(@order)} · {Orders.doorsets(@view.lines)} · {if @order.quote_reference,
               do: "from quote #{@order.quote_reference}",
               else: "direct order"} · window <span class="strong">{window_text(@order)}</span>
           </p>
@@ -424,18 +422,14 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
     end)
   end
 
-  # A stage planned "by" a day is planned at the midnight that ends it.
   defp planned_day(%{planned_at: nil}), do: nil
+  defp planned_day(%{stage: stage, planned_at: at}), do: History.planned_day(stage, at)
 
-  defp planned_day(%{stage: stage, planned_at: at}) when stage in [:scheduled, :installed] do
-    if {at.hour, at.minute, at.second} == {0, 0, 0},
-      do: Date.add(DateTime.to_date(at), -1),
-      else: DateTime.to_date(at)
-  end
+  # A kit not ready yet is expected on the day it is ready by.
+  defp expected(%{stage: :kitted}, %{kit_ready_by: %Date{} = ready, kit_status: status}, nil)
+       when status != :ready,
+       do: ready
 
-  defp planned_day(%{planned_at: at}), do: DateTime.to_date(at)
-
-  defp expected(%{stage: :kitted}, %{kit_ready_by: %Date{} = ready}, nil), do: ready
   defp expected(_stage, _order, _reached), do: nil
 
   defp status(%{reached_at: %DateTime{} = at}, _planned, _reached, _expected),
@@ -445,7 +439,7 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
        when planned != nil and planned != expected,
        do: "Expected #{Format.day(expected)} · planned #{Format.day(planned)}"
 
-  defp status(_stage, nil, nil, %Date{} = expected), do: "Expected #{Format.day(expected)}"
+  defp status(_stage, _planned, nil, %Date{} = expected), do: "Expected #{Format.day(expected)}"
 
   defp status(%{stage: stage}, %Date{} = planned, nil, _expected)
        when stage in [:scheduled, :installed],
@@ -456,8 +450,7 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
 
   defp colour(_planned, %Date{}, _expected), do: "var(--text-secondary)"
 
-  defp colour(planned, nil, %Date{} = expected) when planned != expected,
-    do: "var(--text-primary)"
+  defp colour(_planned, nil, %Date{}), do: "var(--text-primary)"
 
   defp colour(_planned, _reached, _expected), do: "var(--text-tertiary)"
 
@@ -481,7 +474,7 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
         }
 
     exp =
-      expected && expected != planned && Axis.on?(ctx.days, expected) &&
+      expected && Axis.on?(ctx.days, expected) &&
         %{
           tip: "Expected #{Format.day(expected)}, when the kit's last line arrives",
           style:
@@ -545,15 +538,22 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
 
   defp slip_note(_ctx, nil), do: nil
 
+  # Set just left of the plan's ring, whatever its width.
   defp slip_note(ctx, {from, to}) do
     days = length(WorkingDays.between(Date.add(from, 1), to))
-    note(ctx, from, "+#{Format.plural(days, "day", "days")}", -52, "var(--text-primary)")
+
+    %{
+      text: "+#{Format.plural(days, "day", "days")}",
+      style:
+        "left: #{px(cx(ctx, from) - 10)}px; transform: translateX(-100%); color: var(--text-primary); --i: 12;"
+    }
   end
 
   defp ahead_note(_ctx, nil), do: nil
 
+  # How far ahead of the work the crew was booked: to the window's first day.
   defp ahead_note(ctx, {reached, planned}) do
-    weeks = div(Date.diff(planned, reached), 7)
+    weeks = div(Date.diff(ctx.order.confirmed_from || planned, reached), 7)
     note(ctx, reached, "booked #{Format.plural(weeks, "week", "weeks")} ahead", 10, nil)
   end
 

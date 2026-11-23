@@ -7,7 +7,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
   """
   use KestrowFieldServiceWeb, :html
 
-  alias KestrowFieldServiceWeb.{Format, Icons, Orders}
+  alias KestrowFieldServiceWeb.{Format, Icons, Orders, Sites}
   alias KestrowFieldServiceWeb.Kfs
 
   @answer_seconds 4 * 3600
@@ -97,7 +97,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
             style="--i: 1; padding: 12px 16px; border-radius: 12px; border: 1px dashed var(--border-soft);"
             id="inbox-empty"
           >
-            Nothing to answer. New orders from Sales appear here, with 4 hours to answer.
+            Nothing to answer. New orders appear here, with 4 hours to answer.
           </div>
 
           <.waiting_row
@@ -146,7 +146,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
           aria-label="Nothing to answer"
         >
           <p class="cap">
-            Nothing to answer. New orders from Sales appear here, with 4 hours to answer.
+            Nothing to answer. New orders appear here, with 4 hours to answer.
           </p>
         </section>
       </div>
@@ -182,7 +182,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
         <span class="cap" style="margin-left: auto;">due {Format.clock(@order.deadline_at)}</span>
       </div>
       <div class="h4">{@order.customer_name}</div>
-      <div class="t2">{@order.site_address}</div>
+      <div class="t2">{Sites.long(@order)}</div>
       <div class="t3">
         {Orders.doorsets(@order.lines)} ·
         <span class="num">{Orders.crew_hours(@order.install_minutes)} crew h</span>
@@ -281,7 +281,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
         <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
           <h2 class="h3">{@order.customer_name}</h2>
           <div class="t2" style="display: flex; align-items: center; gap: 6px;">
-            <Icons.icon name={:pin} size={14} />{@order.site_address}<span
+            <Icons.icon name={:pin} size={14} />{Sites.long(@order)}<span
               :if={@order.region}
               class="t3"
             >· {Orders.region(@order.region)}</span>
@@ -360,8 +360,8 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
       >
         <div style="display: flex; align-items: baseline; gap: 8px;">
           <h3 class="h4">What fits in the window they asked for</h3>
-          <span class="cap" style="margin-left: auto;" title={pairs_tip(@order)}>
-            valid {Orders.trade(@order.required_qualifications)} pairs
+          <span class="cap" style="margin-left: auto;" title={pairs_tip(@order)} id="pairs-cap">
+            {pairs_cap(@order)}
           </span>
         </div>
         <div style="display: grid; grid-template-columns: 104px minmax(0, 1fr); row-gap: 8px; column-gap: 12px; align-items: center;">
@@ -379,9 +379,9 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
           >
             <div
               :for={{day, i} <- Enum.with_index(@order.days)}
-              class={if day.pairs_overall == 0, do: "hatch fade", else: "grow-y"}
+              class={if pairs(day) == 0, do: "hatch fade", else: "grow-y"}
               title={day_tip(day, @order)}
-              style={"height: #{bar_height(day.pairs_overall)}px; border-radius: 3px 3px 0 0; background-color: #{bar_colour(day, @fit)}; --i: #{i};"}
+              style={"height: #{bar_height(pairs(day))}px; border-radius: 3px 3px 0 0; background-color: #{bar_colour(day, @fit)}; --i: #{i};"}
             >
             </div>
           </div>
@@ -657,29 +657,84 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
   defp bar_height(0), do: 56
   defp bar_height(pairs), do: min(20 + pairs * 18, 56)
 
-  defp bar_colour(%{pairs_overall: 0}, _fit), do: "transparent"
+  # The pairs the strip counts: the site's region's, as the estimate does; every pair where the
+  # postcode is in neither region.
+  defp pairs(%{region: nil} = day), do: day.pairs_overall
+  defp pairs(day), do: day.pairs_in_region
 
-  defp bar_colour(day, fit),
-    do: if(day.day in fit.window, do: "var(--load-3)", else: "var(--load-2)")
-
-  defp day_tip(%{pairs_overall: 0} = day, order),
-    do:
-      "#{Format.day_month(day.day)}: no #{Orders.trade(order.required_qualifications)} pair free. #{Orders.blocked_sentence(day.blocked)}"
-
-  defp day_tip(day, _order) do
-    pairs = Format.plural(day.pairs_overall, "pair", "pairs")
-
-    region =
-      if day.region, do: ", #{day.pairs_in_region} in the #{Orders.region(day.region)}", else: ""
-
-    "#{Format.day_month(day.day)}: #{pairs} free#{region}"
+  defp bar_colour(day, fit) do
+    cond do
+      pairs(day) == 0 -> "transparent"
+      day.day in fit.window -> "var(--load-3)"
+      true -> "var(--load-2)"
+    end
   end
 
-  defp pairs_tip(order) do
-    case order.days do
-      [] -> ""
-      [first | _] -> Orders.holders_sentence(first, order.required_qualifications)
+  defp where(%{region: nil}), do: ""
+  defp where(%{region: region}), do: " in the #{Orders.region(region)}"
+
+  defp pairs_cap(order), do: "#{Orders.trade(order.required_qualifications)} pairs#{where(order)}"
+
+  defp day_tip(day, order) do
+    trade = Orders.trade(order.required_qualifications)
+
+    case pairs(day) do
+      0 ->
+        "#{Format.day_month(day.day)}: no #{trade} pair free#{where(order)}. #{Orders.blocked_sentence(day.blocked)}"
+
+      n ->
+        free = free_names(day, order)
+        names = if free == [], do: "", else: " (#{Enum.join(free, ", ")})"
+        both = if order.region, do: ", #{day.pairs_overall} in both regions", else: ""
+
+        "#{Format.day_month(day.day)}: #{Format.plural(n, "pair", "pairs")} free#{where(order)}#{names}#{both}"
     end
+  end
+
+  # Who of the site's region is free that day: those holding what the job needs, not blocked.
+  defp free_names(day, order) do
+    blocked = MapSet.new(day.blocked, & &1.installer_id)
+
+    order
+    |> holders(day.day)
+    |> Enum.reject(&MapSet.member?(blocked, &1.installer_id))
+    |> Enum.map(&Format.first_name(&1.name))
+  end
+
+  # The region's installers holding every qualification the job needs, valid on `day`.
+  defp holders(order, day) do
+    Enum.filter(order.roster, fn installer ->
+      (order.region == nil or installer.region == order.region) and
+        Enum.all?(order.required_qualifications, fn code ->
+          Enum.any?(
+            installer.qualifications,
+            &(&1.code == code and Date.compare(&1.valid_until, day) != :lt)
+          )
+        end)
+    end)
+  end
+
+  # The cap's title: who the estimate counts, and whose certificate ends before the work.
+  defp pairs_tip(%{days: []}), do: ""
+
+  defp pairs_tip(%{days: [first | _]} = order) do
+    trade = Orders.trade(order.required_qualifications)
+    holders = holders(order, first.day)
+
+    ended =
+      for installer <- order.roster,
+          order.region == nil or installer.region == order.region,
+          q <- installer.qualifications,
+          q.code in order.required_qualifications,
+          Date.compare(q.valid_until, first.day) == :lt,
+          do:
+            "#{installer.name}'s ends #{Format.day_month(q.valid_until)}, so #{Format.first_name(installer.name)} cannot take this work."
+
+    lead = if order.region, do: "The estimate counts the site's region: ", else: ""
+    names = holders |> Enum.map(& &1.name) |> Enum.join(", ")
+
+    "#{lead}#{Format.plural(length(holders), "installer", "installers")}#{where(order)} hold a valid #{trade} certificate (#{names}). #{Enum.join(ended, " ")}"
+    |> String.trim()
   end
 
   defp limit_sentence(%{estimate: %{earliest_start: nil}}),
@@ -692,7 +747,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
     do: "Limited by parts, not crew: the kit is ready #{Format.day(ready)}."
 
   defp limit_tip(order) do
-    blocked = Enum.filter(order.days, &(&1.pairs_overall == 0))
+    blocked = Enum.filter(order.days, &(pairs(&1) == 0))
 
     crew =
       case blocked do
@@ -709,7 +764,8 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
         line -> "Kit: #{Orders.line_name(line)}, #{line.lead_days} days from today."
       end
 
-    String.trim(crew <> kit)
+    qualified = "#{order.estimate.qualified_installers} qualified#{where(order)}. "
+    String.trim(qualified <> crew <> kit)
   end
 
   defp lower_first(<<first::utf8, rest::binary>>), do: String.downcase(<<first::utf8>>) <> rest

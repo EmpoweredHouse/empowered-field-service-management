@@ -423,7 +423,7 @@ defmodule KestrowFieldServiceWeb.LoadComponents do
         order.crew |> Enum.reject(&(&1.installer_id == row.installer_id)) |> Enum.map(& &1.name)
 
     with_partner = if partner in [nil, []], do: "", else: " · with #{Format.and_list(partner)}"
-    site = if order, do: " · #{order.site_address}", else: ""
+    site = if order, do: " · #{Sites.long(order)}", else: ""
     "#{Map.get(order || %{}, :order_reference, "")}#{site}#{with_partner}"
   end
 
@@ -450,16 +450,18 @@ defmodule KestrowFieldServiceWeb.LoadComponents do
       "Inside the window but the work is done by the day before: slack the crew keeps in case of a slip."
 
   defp pop_note(row, %{state: :booked, hours: hours} = day, view) when hours > 8 do
-    order = Map.get(view.board, day.order_id)
+    case Map.get(view.board, day.order_id) do
+      nil ->
+        ""
 
-    days =
-      order &&
-        length(KestrowFieldService.WorkingDays.between(order.confirmed_from, order.confirmed_to))
+      order ->
+        days =
+          length(
+            KestrowFieldService.WorkingDays.between(order.confirmed_from, order.confirmed_to)
+          )
 
-    if order,
-      do:
-        "#{Orders.crew_hours(order.install_minutes)} crew hours squeezed into a #{days}-day window, so #{Format.hours(hours)}-hour days for #{Format.first_name(row.name)}.",
-      else: ""
+        "#{Orders.crew_hours(order.install_minutes)} crew hours squeezed into a #{days}-day window, so #{Format.hours(hours)}-hour days for #{Format.first_name(row.name)}.#{extra_day(order, days, view)}"
+    end
   end
 
   defp pop_note(_row, %{state: :booked} = day, view) do
@@ -473,6 +475,28 @@ defmodule KestrowFieldServiceWeb.LoadComponents do
   end
 
   defp pop_note(_row, _day, _view), do: ""
+
+  # The working day after the window, when the whole crew is free on it: the day to ask for.
+  defp extra_day(order, days, view) do
+    next = KestrowFieldService.WorkingDays.next(Date.add(order.confirmed_to, 1))
+    crew = Enum.map(order.crew, & &1.installer_id)
+    rows = Enum.filter(view.rows, &(&1.installer_id in crew))
+
+    free? =
+      rows != [] and
+        Enum.all?(rows, fn row -> Enum.any?(row.days, &(&1.day == next and &1.state == :free)) end)
+
+    if free?,
+      do:
+        " #{Format.day(next)} is free for #{rows |> Enum.map(&Format.first_name(&1.name)) |> Format.and_list()}: ask #{Format.company(order.customer_name)} for a #{ordinal(days + 1)} day.",
+      else: ""
+  end
+
+  defp ordinal(n) when rem(n, 100) in 11..13, do: "#{n}th"
+  defp ordinal(n) when rem(n, 10) == 1, do: "#{n}st"
+  defp ordinal(n) when rem(n, 10) == 2, do: "#{n}nd"
+  defp ordinal(n) when rem(n, 10) == 3, do: "#{n}rd"
+  defp ordinal(n), do: "#{n}th"
 
   defp meta(row, view) do
     case ending(row, view) do

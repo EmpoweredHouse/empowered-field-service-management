@@ -206,7 +206,7 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
         <.link navigate={~p"/orders/#{@order.order_reference}/timeline"} class="sg-ref">{@order.order_reference}</.link>
         <div style="min-width: 0;" title={window_tip(@row)}>
           <div class="sg-cust">{@order.customer_name}</div>
-          <div class="sg-meta">{Sites.district(@order.site_address)}</div>
+          <div class="sg-meta">{Sites.district(@order)}</div>
         </div>
         <div class="avatar-stack">
           <span :for={member <- @order.crew} class="avatar avatar-sm" title={member.name}>{initials(

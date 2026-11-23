@@ -77,7 +77,6 @@ defmodule KestrowFieldServiceWeb.Layouts do
               </div>
             </button>
             <button
-              :if={@person.role != :warehouse}
               class="btn btn-ghost btn-sm btn-icon"
               type="button"
               aria-label="Switch theme"

@@ -87,6 +87,7 @@ defmodule KestrowFieldService.Load do
          set: set,
          codes: codes,
          weeks: for(week <- weeks, Enum.sort(week.qualifications) == Enum.sort(codes), do: week),
+         all_weeks: weeks,
          roster: Enum.sort_by(roster, & &1.name),
          expiring: expiring,
          board: board
@@ -111,16 +112,36 @@ defmodule KestrowFieldService.Load do
     today = DateTime.to_date(now)
 
     with {:ok, board} <- Ask.board(actor),
-         {:ok, roster} <- Ask.query(actor, "installers") do
+         {:ok, roster} <- Ask.query(actor, "installers"),
+         {:ok, kit} <- Ask.query(actor, "kit_lines"),
+         {:ok, suggested} <- suggested(actor, board) do
       {:ok,
        %{
          now: now,
          today: today,
          board: board,
          roster: Map.new(roster, &{&1.installer_id, &1}),
-         installers: roster
+         installers: roster,
+         kit: Enum.group_by(kit, & &1.order_id),
+         suggested: suggested
        }}
     end
+  end
+
+  # For each confirmed order with no crew yet, the two installers suggested first.
+  defp suggested(actor, board) do
+    board
+    |> Enum.filter(&(&1.status == :window_confirmed and not &1.crew_assigned))
+    |> Enum.reduce_while({:ok, %{}}, fn order, {:ok, acc} ->
+      case Ask.query(actor, "suggest_crew", %{"order_id" => order.order_id}) do
+        {:ok, rows} ->
+          best = rows |> Enum.filter(&(&1.fit == :suitable)) |> Enum.take(2)
+          {:cont, {:ok, Map.put(acc, order.order_id, best)}}
+
+        {:error, reason} ->
+          {:halt, {:error, reason}}
+      end
+    end)
   end
 
   # The orders accepted and not yet dated, each at the window it would take: the one proposed,

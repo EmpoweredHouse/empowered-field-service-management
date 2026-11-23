@@ -11,6 +11,7 @@ defmodule KestrowFieldService do
     exports: [
       Access,
       Crews,
+      Geography,
       Inbox,
       Kits,
       LogRedaction,

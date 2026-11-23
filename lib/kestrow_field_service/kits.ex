@@ -129,10 +129,7 @@ defmodule KestrowFieldService.Kits do
            today
          )
        )
-       |> Enum.sort_by(
-         &{order_of(&1), &1.starts_on || ~D[9999-12-31], &1.ready_by || ~D[9999-12-31],
-          &1.order_reference}
-       )}
+       |> Enum.sort_by(&{order_of(&1), days(&1.starts_on), days(&1.ready_by), &1.order_reference})}
     end
   end
 
@@ -173,6 +170,10 @@ defmodule KestrowFieldService.Kits do
 
   defp spare(false, %Date{} = ready_by, %Date{} = starts_on), do: spare_days(ready_by, starts_on)
   defp spare(_ready?, _ready_by, _starts_on), do: nil
+
+  # A day as a number to sort by (a Date struct compares field by field), none last.
+  defp days(nil), do: :infinity
+  defp days(%Date{} = day), do: Date.to_gregorian_days(day)
 
   # Late kits first, then tight ones, then every other in the crews' order.
   defp order_of(%{flag: :late}), do: 0

@@ -130,28 +130,6 @@ defmodule KestrowFieldServiceWeb.Orders do
     |> then(&if(&1 == "", do: "", else: &1 <> "."))
   end
 
-  @doc "Who holds the qualifications valid on a day of the window, as the pairs' tooltip."
-  @spec holders_sentence(map(), [atom()]) :: String.t()
-  def holders_sentence(day, codes) do
-    unqualified =
-      Enum.filter(day.blocked, &(&1.reason in [:missing_qualification, :qualification_expired]))
-
-    expired = for %{reason: :qualification_expired, name: name} <- day.blocked, do: name
-    holders = day.free_overall + length(day.blocked) - length(unqualified)
-    trade = trade(codes)
-
-    base = "#{holders} installers hold a valid #{trade} certificate"
-
-    case expired do
-      [] ->
-        base
-
-      names ->
-        base <>
-          "; #{Format.and_list(names)} cannot take this work: the certificate ends before it"
-    end
-  end
-
   defp ratings(lines) do
     lines |> Enum.map(&attribute(&1, "fire_rating")) |> Enum.reject(&is_nil/1) |> Enum.uniq()
   end

@@ -102,6 +102,20 @@ defmodule KestrowFieldServiceWeb.History do
   # it, and by the role the fact is a step of where it does not (the sample data's facts).
   defp who(%{actor_role: :field_service}, _order, _names), do: "Field service, automatically"
 
+  # The seed stands in for field service's own reactions: a window opened, a crew released
+  # because its window moved.
+  defp who(%{actor_role: role, fact: :window_opened}, _order, _names)
+       when role in [nil, :sample_data],
+       do: "Field service, automatically"
+
+  defp who(
+         %{actor_role: role, fact: :installer_released, release_reason: :window_rescheduled},
+         _order,
+         _names
+       )
+       when role in [nil, :sample_data],
+       do: "Field service, automatically"
+
   defp who(fact, order, names) do
     role = role(fact, order)
 
@@ -127,7 +141,6 @@ defmodule KestrowFieldServiceWeb.History do
   defp role_of(:received, _order), do: "Sales"
   defp role_of(fact, _order) when fact in @site, do: "installer, on site"
   defp role_of(fact, _order) when fact in @kit_marks or fact == :kit_complete, do: "warehouse"
-  defp role_of(:window_opened, _order), do: "field service"
   defp role_of(_fact, _order), do: "planner"
 
   defp mark(%{fact: :site_not_ready}), do: :error
@@ -179,10 +192,10 @@ defmodule KestrowFieldServiceWeb.History do
         name: name(stage.stage),
         state: state,
         position: stage.position,
-        date: date(stage),
+        date: date(stage, history),
         was:
           if(!stage.reached_at && stage.previous_planned_at,
-            do: Format.day(DateTime.to_date(stage.previous_planned_at))
+            do: Format.day(planned_day(stage.stage, stage.previous_planned_at))
           ),
         note: note(stage, order, history, stages)
       }
@@ -213,12 +226,33 @@ defmodule KestrowFieldServiceWeb.History do
   def name(:on_site), do: "On site"
   def name(:installed), do: "Installed"
 
-  defp date(%{reached_at: %DateTime{} = at, stage: stage})
+  @doc """
+  The day a stage is planned for: the day `planned_at` names, but for installed, planned "by" a
+  window's last day, which the timeline keeps as the midnight that ends it.
+  """
+  @spec planned_day(atom(), DateTime.t()) :: Date.t()
+  def planned_day(:installed, %DateTime{hour: 0, minute: 0, second: 0} = at),
+    do: Date.add(DateTime.to_date(at), -1)
+
+  def planned_day(_stage, %DateTime{} = at), do: DateTime.to_date(at)
+
+  defp date(%{reached_at: %DateTime{} = at, stage: stage}, _history)
        when stage in [:received, :window_confirmed], do: Format.stamp(at)
 
-  defp date(%{reached_at: %DateTime{} = at}), do: Format.day(Format.local_day(at))
-  defp date(%{planned_at: %DateTime{} = at}), do: "planned #{Format.day(DateTime.to_date(at))}"
-  defp date(_stage), do: "Not planned yet"
+  # A crew booked again is reached when it was booked last.
+  defp date(%{reached_at: %DateTime{} = at, stage: :scheduled}, history) do
+    case history |> Enum.filter(&(&1.fact == :installer_assigned)) |> List.last() do
+      nil -> Format.day(Format.local_day(at))
+      last -> Format.day(Format.local_day(last.occurred_at))
+    end
+  end
+
+  defp date(%{reached_at: %DateTime{} = at}, _history), do: Format.day(Format.local_day(at))
+
+  defp date(%{planned_at: %DateTime{} = at, stage: stage}, _history),
+    do: "planned #{Format.day(planned_day(stage, at))}"
+
+  defp date(_stage, _history), do: "Not planned yet"
 
   defp note(%{stage: :received}, %{quote_reference: nil}, _history, _stages), do: "direct order"
   defp note(%{stage: :received}, _order, _history, _stages), do: "from Sales"
@@ -229,15 +263,11 @@ defmodule KestrowFieldServiceWeb.History do
   defp note(%{stage: :kitting, reached_at: %DateTime{}}, _order, _history, _stages),
     do: "warehouse started"
 
-  defp note(
-         %{stage: :kitted, reached_at: %DateTime{} = at, planned_at: %DateTime{} = planned},
-         _order,
-         _history,
-         _stages
-       ) do
-    if Format.local_day(at) == DateTime.to_date(planned),
-      do: "",
-      else: "planned #{Format.day(DateTime.to_date(planned))}"
+  # Kitted on another day than the plan says the plan, the first one where it moved.
+  defp note(%{stage: :kitted, reached_at: %DateTime{} = at} = stage, _order, _history, _stages) do
+    plan = stage.previous_planned_at || stage.planned_at
+    day = plan && DateTime.to_date(plan)
+    if day == nil or day == Format.local_day(at), do: "", else: "planned #{Format.day(day)}"
   end
 
   defp note(%{stage: :scheduled, reached_at: %DateTime{}}, _order, history, _stages) do

@@ -1,8 +1,8 @@
-defmodule KestrowFieldServiceWeb.Geography do
+defmodule KestrowFieldService.Geography do
   @moduledoc """
-  Where the region view draws towns, and how long the drives between them take: a fixture of the
-  page, for the demo, since workforce keeps a region per installer and no town, and nothing keeps
-  drive times (the design's build notes, "a base town per installer" and "drive times by postcode
+  Demo data, labelled so on the pages: where the region view draws towns, each installer's home
+  town and how long the drives between towns take. A fixture for the demo, since workforce keeps
+  a region per installer and no town, and nothing keeps drive times (the design's build notes, "a base town per installer" and "drive times by postcode
   area", both proposed to the contracts). A town is where an installer lives or a site is, on the
   design's schematic map of the North and the Midlands, 360 × 452.
   """
@@ -107,6 +107,10 @@ defmodule KestrowFieldServiceWeb.Geography do
   @doc "Every town on the map, with its point."
   @spec towns() :: %{String.t() => {number(), number()}}
   def towns, do: @towns
+
+  @doc "Each installer's home town, by name."
+  @spec homes() :: %{String.t() => String.t()}
+  def homes, do: @homes
 
   @doc "The home town of the installer named `name`, or nil."
   @spec home(String.t()) :: String.t() | nil

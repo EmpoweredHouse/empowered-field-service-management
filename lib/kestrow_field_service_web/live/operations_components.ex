@@ -348,7 +348,7 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
         mounted() { this.fit(); this.observer = new ResizeObserver(() => this.fit()); this.observer.observe(this.el) },
         updated() { this.fit() },
         destroyed() { this.observer && this.observer.disconnect() },
-        fit() { this.el.style.setProperty("--plot-h", Math.max(this.el.clientHeight - 30 - 34, 120) + "px") }
+        fit() { this.el.style.setProperty("--plot-h", Math.min(420, Math.max(this.el.clientHeight - 30 - 46, 120)) + "px") }
       }
     </script>
     """
@@ -599,8 +599,7 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
 
     reasons =
       [
-        idle != [] &&
-          "#{Format.and_list(idle)} #{if length(idle) == 1, do: "has", else: "have"} nothing booked",
+        idle_reason(idle),
         barred != [] && "#{Format.and_list(barred)} cannot be booked"
       ]
       |> Enum.filter(& &1)
@@ -611,6 +610,11 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
   end
 
   defp low_week_text(_week, _load), do: "Every firm week is booked over 60%."
+
+  # One installer alone with nothing booked has nobody to pair with.
+  defp idle_reason([]), do: nil
+  defp idle_reason([one]), do: "#{one} has no fire door partner"
+  defp idle_reason(idle), do: "#{Format.and_list(idle)} have nothing booked"
 
   # The installers whose every weekday of the week of `monday` is in `state`, by first name.
   defp whole_week(load, monday, state) do
@@ -694,8 +698,9 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
     count = &length(Map.get(by, &1, []))
 
     kitting = Map.get(by, :kitting, [])
-    late = Enum.count(kitting, &late?/1)
-    tight = Enum.count(kitting, &tight?/1)
+    scheduled = Map.get(by, :scheduled, [])
+    late = Enum.count(scheduled, &late?/1)
+    tight = Enum.count(scheduled, &tight?/1)
     received = Map.get(by, :received, [])
     to_answer = Enum.count(received, &(&1.status == :received))
     proposed = Enum.count(received, &(&1.status == :window_proposed))
@@ -704,9 +709,10 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
       {:received, "Received",
        note([to_answer > 0 && "#{to_answer} to answer", proposed > 0 && "#{proposed} proposed"])},
       {:window_confirmed, "Window confirmed", refs(Map.get(by, :window_confirmed, []))},
-      {:kitting, "Kitting", note([late > 0 && "#{late} late", tight > 0 && "#{tight} tight"])},
+      {:kitting, "Kitting", no_crew(kitting)},
       {:kitted, "Kitted", refs(Map.get(by, :kitted, []))},
-      {:scheduled, "Scheduled", ""},
+      {:scheduled, "Scheduled",
+       note([late > 0 && "#{late} kit late", tight > 0 && "#{tight} tight"])},
       {:on_site, "On site", refs(Map.get(by, :on_site, []))}
     ]
     |> Enum.with_index()
@@ -729,6 +735,14 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
   defp unit(by) do
     most = by |> Map.values() |> Enum.map(&length/1) |> Enum.max(fn -> 0 end)
     if most * 20 > 180, do: 180 / most, else: 20
+  end
+
+  # The orders kitting with a confirmed window and no crew yet.
+  defp no_crew(orders) do
+    case Enum.filter(orders, &(&1.confirmed_from && not &1.crew_assigned)) do
+      [] -> ""
+      waiting -> "#{Enum.map_join(waiting, ", ", & &1.order_reference)} · no crew"
+    end
   end
 
   defp note(parts), do: parts |> Enum.filter(& &1) |> Enum.join(" · ")

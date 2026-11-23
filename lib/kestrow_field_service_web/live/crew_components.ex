@@ -6,7 +6,8 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
   """
   use KestrowFieldServiceWeb, :html
 
-  alias KestrowFieldServiceWeb.{Format, Geography, Icons, Kfs, Orders, Sites}
+  alias KestrowFieldService.Geography
+  alias KestrowFieldServiceWeb.{Format, Icons, Kfs, Orders, Sites}
 
   @pitch 46
   @divider 30
@@ -69,9 +70,7 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <h1 class="title">Book a crew for {Sites.place(@view.order.site_address)}</h1>
           <p class="sub">
-            {@view.order.customer_name} · {Sites.district(@view.order.site_address)}{region(
-              @view.order
-            )} · <span class="strong">{Format.range(@view.window_from, @view.window_to, year: true)}</span>, {confirmed_when(
+            {@view.order.customer_name} · {Sites.district(@view.order)}{region(@view.order)} · <span class="strong">{Format.range(@view.window_from, @view.window_to, year: true)}</span>, {confirmed_when(
               @view
             )} · <span class="num">{Orders.crew_hours(@view.order.install_minutes)}</span>
             crew hours
