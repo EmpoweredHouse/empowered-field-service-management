@@ -53,14 +53,8 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
 
   @impl true
   def release_installer(%ReleaseInstaller{} = command, state) do
-    if Enum.any?(state.bookings, &(&1.order_id == command.order_id)),
-      do:
-        emit(%InstallerReleased{
-          order_id: command.order_id,
-          installer_id: command.installer_id,
-          reason: command.reason
-        }),
-      else: reject(:only_a_crew_member_is_released)
+    booking = Enum.find(state.bookings, &(&1.order_id == command.order_id))
+    release(command, booking, state)
   end
 
   @impl true
@@ -104,6 +98,22 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
     do: %{state | bookings: Enum.reject(state.bookings, &(&1.order_id == order_id))}
 
   def evolve(state, _), do: state
+
+  defp release(_command, nil, _state), do: reject(:only_a_crew_member_is_released)
+
+  # `installation_window` releases the crew it knew when the window was rescheduled; a planner
+  # may have booked one of them again, for the new window, before it did.
+  defp release(%ReleaseInstaller{reason: :window_rescheduled}, booking, state)
+       when booking.window_from == state.window_from and booking.window_to == state.window_to,
+       do: reject(:rescheduling_keeps_the_new_bookings)
+
+  defp release(command, _booking, _state) do
+    emit(%InstallerReleased{
+      order_id: command.order_id,
+      installer_id: command.installer_id,
+      reason: command.reason
+    })
+  end
 
   defp assigned(command, state) do
     emit(%InstallerAssigned{

@@ -285,6 +285,11 @@ defmodule KestrowFieldService.Contracts.Orders do
     invariant(:on_the_crew_once, "An installer is on an order's crew once")
     invariant(:only_a_crew_member_is_released, "Only an installer on the crew is released")
 
+    invariant(
+      :rescheduling_keeps_the_new_bookings,
+      "A rescheduled window releases a booking made for the old window, never one made for the new"
+    )
+
     command(:assign_installer, "Assign an installer to the crew",
       by: [:planner, :sample_data],
       emits: :installer_assigned,
@@ -303,7 +308,7 @@ defmodule KestrowFieldService.Contracts.Orders do
     command :release_installer, "Release an installer from the crew",
       by: :planner,
       emits: :installer_released,
-      rejects: :only_a_crew_member_is_released do
+      rejects: [:only_a_crew_member_is_released, :rescheduling_keeps_the_new_bookings] do
       field(:reason, :release_reason)
     end
 
@@ -1001,6 +1006,53 @@ defmodule KestrowFieldService.Contracts.Orders do
 
     command(:release_installer, %{reason: :planner_decision})
     expect(:installer_released, %{reason: :planner_decision})
+  end
+
+  scenario "a release for the old window keeps a booking made for the new one" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    given(:window_confirmed, %{
+      order_id: "order-1",
+      window_from: "2027-01-12",
+      window_to: "2027-01-13"
+    })
+
+    given(:installer_assigned, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      installer_name: "Dan Okafor",
+      window_from: "2027-01-12",
+      window_to: "2027-01-13"
+    })
+
+    given(:window_rescheduled, %{
+      order_id: "order-1",
+      window_from: "2027-01-19",
+      window_to: "2027-01-20",
+      reason: :customer_request
+    })
+
+    given(:installer_released, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      reason: :planner_decision
+    })
+
+    given(:installer_assigned, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      installer_name: "Dan Okafor",
+      window_from: "2027-01-19",
+      window_to: "2027-01-20"
+    })
+
+    command(:release_installer, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      reason: :window_rescheduled
+    })
+
+    rejected(:rescheduling_keeps_the_new_bookings)
   end
 
   scenario "nobody off the crew is released" do
