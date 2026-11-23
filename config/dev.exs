@@ -28,7 +28,8 @@ config :kestrow_field_service, KestrowFieldService.Repo,
 config :kestrow_field_service, KestrowFieldServiceWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
-  http: [ip: {127, 0, 0, 1}],
+  # Port 4100, not 4000, so it runs beside kestrow_sales in development.
+  http: [ip: {127, 0, 0, 1}, port: 4100],
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
@@ -38,6 +39,9 @@ config :kestrow_field_service, KestrowFieldServiceWeb.Endpoint,
       {Esbuild, :install_and_run, [:kestrow_field_service, ~w(--sourcemap=inline --watch)]},
     tailwind: {Tailwind, :install_and_run, [:kestrow_field_service, ~w(--watch)]}
   ]
+
+# Health on 4101, not 4001, for the same reason. EHOS runs it on the ports in ehos.yaml.
+config :kestrow_field_service, KestrowFieldServiceWeb.Health, port: 4101
 
 # ## SSL Support
 #
