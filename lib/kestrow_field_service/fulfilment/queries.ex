@@ -140,3 +140,31 @@ defmodule KestrowFieldService.Fulfilment.OrderNumberingQuery do
   def order_numbering(%OrderNumbering{}, _ctx),
     do: EhOsContract.Config.fetch!(:repo).all(from(r in Row, order_by: r.series))
 end
+
+defmodule KestrowFieldService.Fulfilment.OrderLinesQuery do
+  @moduledoc "`Orders`' `order_lines` query: one order's lines, in the order Sales sent them."
+
+  use KestrowFieldService.Contracts.Orders, query: :order_lines
+
+  import Ecto.Query
+
+  @impl true
+  def order_lines(%OrderLines{order_id: order_id}, _ctx) do
+    from(r in Row, where: r.order_id == ^order_id, order_by: r.position)
+    |> EhOsContract.Config.fetch!(:repo).all()
+  end
+end
+
+defmodule KestrowFieldService.Fulfilment.OrderHistoryQuery do
+  @moduledoc "`Orders`' `order_history` query: one order's facts, oldest first."
+
+  use KestrowFieldService.Contracts.Orders, query: :order_history
+
+  import Ecto.Query
+
+  @impl true
+  def order_history(%OrderHistory{order_id: order_id}, _ctx) do
+    from(r in Row, where: r.order_id == ^order_id, order_by: r.position)
+    |> EhOsContract.Config.fetch!(:repo).all()
+  end
+end

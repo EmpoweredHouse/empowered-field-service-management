@@ -51,6 +51,8 @@ defmodule KestrowFieldServiceWeb.ApiTest do
       "expiring_qualifications" => %{},
       "order_status" => %{order_id: @order},
       "order_numbering" => %{},
+      "order_lines" => %{order_id: @order},
+      "order_history" => %{order_id: @order},
       "schedule_board" => %{},
       "order_timeline" => %{},
       "estimate_installation_window" => estimate_params(),

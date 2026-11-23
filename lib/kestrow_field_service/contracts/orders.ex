@@ -494,6 +494,66 @@ defmodule KestrowFieldService.Contracts.Orders do
     field(:installed_at, :timestamp, optional: true)
   end
 
+  read_model :order_lines, "Each order's lines, as accepted",
+    projects: :order_accepted,
+    table: "order_lines",
+    key: [:order_id, :position] do
+    field(:order_id, :id)
+    field(:position, :integer, label: "The line's place in the order, from 1")
+    field(:line_id, :id)
+    field(:product_label, :string)
+    field(:configuration, {:list, :configuration_choice})
+    field(:quantity, :integer)
+    field(:components, {:list, :component})
+    field(:required_qualifications, {:list, :qualification_code})
+    field(:install_minutes_per_unit, :integer)
+    field(:install_minutes, :integer, label: "Crew minutes the line takes, every unit")
+  end
+
+  # Who acted is the role the command allowed and, for a person, the opaque subject of their
+  # EHOS credential: the log keeps no person's name.
+  read_model :order_history, "Every fact of each order, in order, and who acted",
+    projects: [
+      :order_accepted,
+      :order_numbered,
+      :window_proposed,
+      :window_confirmed,
+      :window_rescheduled,
+      :window_opened,
+      :crew_arrived_on_site,
+      :site_found_not_ready,
+      :order_installed,
+      :installer_assigned,
+      :installer_released,
+      :line_opened,
+      :line_confirmed_in_stock,
+      :line_ordered,
+      :line_received,
+      :kitting_completed
+    ],
+    table: "order_history",
+    key: [:order_id, :position] do
+    field(:order_id, :id)
+    field(:position, :integer, label: "The fact's place in the log")
+    field(:occurred_at, :timestamp)
+    field(:fact, :order_fact)
+    field(:actor_role, :acting_role, optional: true)
+    field(:actor_subject, :string, optional: true, label: "The EHOS subject of the person")
+    field(:order_reference, :string, optional: true)
+    field(:window_from, :date, optional: true)
+    field(:window_to, :date, optional: true)
+    field(:replaced_from, :date, optional: true, label: "First day of the window replaced")
+    field(:replaced_to, :date, optional: true, label: "Last day of the window replaced")
+    field(:reschedule_reason, :reschedule_reason, optional: true)
+    field(:site_problem, :site_problem, optional: true)
+    field(:installer_id, :id, optional: true)
+    field(:installer_name, :string, optional: true)
+    field(:release_reason, :release_reason, optional: true)
+    field(:sku, :id, optional: true)
+    field(:expected_on, :date, optional: true)
+    field(:kit_status, :kit_status, optional: true)
+  end
+
   read_model :order_numbering, "Where each series of order references stands",
     projects: [:numbering_started, :order_numbered],
     table: "order_numbering",
@@ -594,6 +654,24 @@ defmodule KestrowFieldService.Contracts.Orders do
   end
 
   query(:order_numbering, "Where order references stand", reads: :order_numbering, by: :planner)
+
+  query :order_lines, "An order's lines, in order",
+    reads: :order_lines,
+    by: [:planner, :warehouse] do
+    param(:order_id, :id)
+  end
+
+  query :order_history, "An order's history, oldest first",
+    reads: :order_history,
+    by: :planner do
+    param(:order_id, :id)
+
+    constraint(
+      :what_changed,
+      "A rescheduled window names the window it replaced and why, a site not ready its " <>
+        "problem, and a release the installer it released"
+    )
+  end
 
   query :order_timeline, "Each order's stages, planned and reached",
     reads: :order_timeline,
@@ -1477,6 +1555,89 @@ defmodule KestrowFieldService.Contracts.Orders do
         stage: :installed,
         planned_at: "2027-01-21T00:00:00.000000Z",
         previous_planned_at: "2027-01-14T00:00:00.000000Z"
+      }
+    ])
+  end
+
+  scenario "the planner reads an order's lines" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+    query(:order_lines, %{order_id: "order-1"})
+
+    answers([
+      %{
+        position: 1,
+        line_id: "line-1",
+        product_label: "FD60 fire doorset, double leaf",
+        quantity: 4,
+        required_qualifications: [:fire_door_installer],
+        install_minutes_per_unit: 240,
+        install_minutes: 960
+      }
+    ])
+  end
+
+  scenario "an order's history says what each change replaced", illustrates: :what_changed do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2026-11-23T09:00:00Z")
+
+    given(
+      :window_confirmed,
+      %{order_id: "order-1", window_from: "2027-01-12", window_to: "2027-01-13"},
+      at: "2026-11-23T10:00:00Z"
+    )
+
+    given(
+      :installer_assigned,
+      %{
+        order_id: "order-1",
+        installer_id: "inst-dan",
+        installer_name: "Dan Okafor",
+        window_from: "2027-01-12",
+        window_to: "2027-01-13"
+      },
+      at: "2026-11-23T10:05:00Z"
+    )
+
+    given(:site_found_not_ready, %{order_id: "order-1", problem: :openings_not_ready},
+      at: "2027-01-12T08:00:00Z"
+    )
+
+    given(
+      :window_rescheduled,
+      %{
+        order_id: "order-1",
+        window_from: "2027-01-26",
+        window_to: "2027-01-27",
+        reason: :site_not_ready
+      },
+      at: "2027-01-12T10:00:00Z"
+    )
+
+    given(
+      :installer_released,
+      %{order_id: "order-1", installer_id: "inst-dan", reason: :window_rescheduled},
+      at: "2027-01-12T10:00:01Z"
+    )
+
+    query(:order_history, %{order_id: "order-1"})
+
+    answers([
+      %{fact: :received, position: 1, occurred_at: "2026-11-23T09:00:00.000000Z"},
+      %{fact: :window_confirmed, window_from: "2027-01-12", window_to: "2027-01-13"},
+      %{fact: :installer_assigned, installer_id: "inst-dan", installer_name: "Dan Okafor"},
+      %{fact: :site_not_ready, site_problem: :openings_not_ready},
+      %{
+        fact: :window_rescheduled,
+        window_from: "2027-01-26",
+        window_to: "2027-01-27",
+        replaced_from: "2027-01-12",
+        replaced_to: "2027-01-13",
+        reschedule_reason: :site_not_ready
+      },
+      %{
+        fact: :installer_released,
+        installer_id: "inst-dan",
+        installer_name: "Dan Okafor",
+        release_reason: :window_rescheduled
       }
     ])
   end

@@ -15,8 +15,9 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
               confirm_window reschedule_window assign_installer release_installer installers
               expiring_qualifications order_status schedule_board order_timeline
               estimate_installation_window suggest_crew kit_lines stock_levels
-              start_order_numbers order_numbering)
-  @warehouse ~w(record_stock mark_in_stock mark_ordered mark_received kit_lines stock_levels)
+              start_order_numbers order_numbering order_lines order_history)
+  @warehouse ~w(record_stock mark_in_stock mark_ordered mark_received kit_lines stock_levels
+                order_lines)
   @installer ~w(report_on_site report_site_not_ready report_installed)
 
   setup %{conn: conn} do
@@ -148,6 +149,34 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
              conn
              |> command(t.planner, "start_order_numbers", %{series: "KO", first_number: 1})
              |> json_response(422)
+  end
+
+  test "an order's lines, and its history with who acted", %{conn: conn, tokens: t} do
+    dan = register(conn, t.planner, "Dan Okafor", "2027-06-30")
+    order_id = confirmed_order(conn, t)
+    ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
+
+    ok!(
+      command(conn, t.installer, "report_site_not_ready", %{
+        order_id: order_id,
+        problem: "no_power"
+      })
+    )
+
+    assert [%{"position" => 1, "quantity" => 4, "install_minutes" => 960}] =
+             rows(query(conn, t.warehouse, "order_lines", %{order_id: order_id}))
+
+    history = rows(query(conn, t.planner, "order_history", %{order_id: order_id}))
+
+    assert Enum.map(history, &{&1["fact"], &1["actor_role"], &1["actor_subject"]}) == [
+             {"received", "sales_coordinator", "u-sales"},
+             {"numbered", "field_service", nil},
+             {"window_confirmed", "planner", "u-planner"},
+             {"installer_assigned", "planner", "u-planner"},
+             {"site_not_ready", "installer", "u-installer"}
+           ]
+
+    assert %{"site_problem" => "no_power"} = List.last(history)
   end
 
   test "a booked installer is not booked onto another order in the same days",

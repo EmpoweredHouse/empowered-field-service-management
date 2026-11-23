@@ -295,6 +295,44 @@ defmodule KestrowFieldService.Domain do
   )
 
   value(
+    :order_fact,
+    {:enum,
+     [
+       received: "Received",
+       numbered: "Numbered",
+       window_proposed: "Window proposed",
+       window_confirmed: "Window confirmed",
+       window_rescheduled: "Window rescheduled",
+       window_opened: "Window opened",
+       crew_on_site: "Crew on site",
+       site_not_ready: "Site not ready",
+       installed: "Installed",
+       installer_assigned: "Installer assigned",
+       installer_released: "Installer released",
+       kit_line_opened: "Kit line opened",
+       kit_line_in_stock: "Kit line in stock",
+       kit_line_ordered: "Kit line ordered",
+       kit_line_received: "Kit line received",
+       kit_complete: "Kit complete"
+     ]},
+    label: "A fact of an order's history"
+  )
+
+  value(
+    :acting_role,
+    {:enum,
+     [
+       planner: "Planner",
+       warehouse: "Warehouse",
+       installer: "Installer",
+       sales_coordinator: "Sales coordinator",
+       sample_data: "Sample data",
+       field_service: "Field service itself"
+     ]},
+    label: "Who acted, by role"
+  )
+
+  value(
     :limiting_bound,
     {:enum, [parts: "Parts and the requested date", crew: "A free qualified crew"]},
     label: "What decided the earliest start"
