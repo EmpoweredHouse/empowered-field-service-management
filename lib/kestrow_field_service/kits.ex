@@ -77,6 +77,19 @@ defmodule KestrowFieldService.Kits do
   def mark_received(%Actor{} = actor, order_id, sku, key),
     do: Ask.command(actor, "mark_received", %{}, %{order_id: order_id, sku: sku}, key)
 
+  @doc "What the warehouse last counted of each SKU, by SKU, with the time it now holds."
+  @spec stock(Actor.t()) :: {:ok, map()} | {:error, term()}
+  def stock(%Actor{} = actor) do
+    with {:ok, levels} <- Ask.query(actor, "stock_levels") do
+      {:ok, %{now: Clock.current().now(), levels: Enum.sort_by(levels, & &1.sku)}}
+    end
+  end
+
+  @doc "Records a count of `sku` from the form's `params` (`on_hand`) (`record_stock`), under `key`."
+  @spec record_stock(Actor.t(), String.t(), map(), String.t()) :: {:ok, term()} | {:error, term()}
+  def record_stock(%Actor{} = actor, sku, params, key) when is_map(params),
+    do: Ask.command(actor, "record_stock", params, %{sku: sku}, key)
+
   @doc """
   The working days strictly between `from` and `to`: how many spare a kit ready on `from` leaves
   before a crew that starts on `to`; negative, the working days late, when `from` is after `to`.
