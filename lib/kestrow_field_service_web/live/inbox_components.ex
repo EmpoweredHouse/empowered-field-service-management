@@ -680,7 +680,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
 
     case pairs(day) do
       0 ->
-        "#{Format.day_month(day.day)}: no #{trade} pair free#{where(order)}. #{Orders.blocked_sentence(day.blocked)}"
+        "#{Format.day_month(day.day)}: no #{trade} pair free#{where(order)}. #{why_none(day, order)}"
 
       n ->
         free = free_names(day, order)
@@ -689,6 +689,59 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
 
         "#{Format.day_month(day.day)}: #{Format.plural(n, "pair", "pairs")} free#{where(order)}#{names}#{both}"
     end
+  end
+
+  # What keeps the first days with no pair from the job.
+  defp crew_note([], _order), do: ""
+
+  defp crew_note([first | _] = blocked, order) do
+    range = Format.short_range(first.day, List.last(blocked).day)
+
+    case held(first, order) do
+      [] ->
+        "In #{range} #{Orders.blocked_sentence(first.blocked) |> lower_first()} "
+
+      holds ->
+        "In #{range} #{Enum.map_join(holds, ", and ", &"#{&1.order_reference}, confirmed with no crew, needs #{&1.installers} of them")}. "
+    end
+  end
+
+  # Why a day has no pair: the confirmed windows with no crew that hold its installers, else who
+  # is booked or away.
+  defp why_none(day, order) do
+    case held(day, order) do
+      [] ->
+        Orders.blocked_sentence(day.blocked)
+
+      holds ->
+        of = of_whom(free_names(day, order))
+
+        Enum.map_join(
+          holds,
+          " ",
+          &"#{&1.order_reference} is confirmed for #{hold_range(&1, order)} and needs #{&1.installers}#{of}."
+        )
+    end
+  end
+
+  defp of_whom([]), do: ""
+  defp of_whom(free), do: " of #{Format.and_list(free)}"
+
+  # The windows with no crew yet that hold the site's region's installers on `day`.
+  defp held(day, order) do
+    day
+    |> Map.get(:held, [])
+    |> Enum.filter(&(order.region == nil or &1.region == order.region))
+  end
+
+  # The days of the strip a hold takes.
+  defp hold_range(hold, order) do
+    days =
+      for day <- order.days,
+          Enum.any?(held(day, order), &(&1.order_id == hold.order_id)),
+          do: day.day
+
+    Format.short_range(List.first(days), List.last(days))
   end
 
   # Who of the site's region is free that day: those holding what the job needs, not blocked.
@@ -749,14 +802,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
   defp limit_tip(order) do
     blocked = Enum.filter(order.days, &(pairs(&1) == 0))
 
-    crew =
-      case blocked do
-        [] ->
-          ""
-
-        [first | _] ->
-          "In #{Format.short_range(first.day, List.last(blocked).day)} #{Orders.blocked_sentence(first.blocked) |> lower_first()} "
-      end
+    crew = crew_note(blocked, order)
 
     kit =
       case order.longest_line do

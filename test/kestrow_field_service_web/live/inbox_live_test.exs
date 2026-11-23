@@ -24,6 +24,11 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
       assert has_element?(view, "#decision .chip", "Fire door installer")
       assert has_element?(view, "#free-pairs > div[title]")
       assert has_element?(view, "#pairs-cap", "fire door pairs in the North")
+
+      assert render(view) =~
+               "14 Dec: no fire door pair free in the North. KO-0088 is confirmed for 14–16 Dec and needs 2 of Dan, Joe and Tom."
+
+      assert render(view) =~ "In 14–16 Dec KO-0088, confirmed with no crew, needs 2 of them."
       assert has_element?(view, "#confirm", "Confirm")
       assert has_element?(view, "#waiting-for-customer", "KO-0094")
     end
