@@ -43,6 +43,30 @@ defmodule KestrowFieldService.Fulfilment.Crew do
     end
   end
 
+  @doc "Whether `installer` holds every one of `required`, whatever its date."
+  @spec holds?(installer(), [atom()]) :: boolean()
+  def holds?(installer, required), do: missing(installer, required) == []
+
+  @doc "Whether `installer` has no unavailable day on a working day of `from`..`to`."
+  @spec available?(installer(), Date.t(), Date.t()) :: boolean()
+  def available?(installer, from, to), do: not unavailable?(installer, from, to)
+
+  @doc """
+  The booking of another order than `order_id` that takes a working day of `from`..`to`, the
+  earliest: `{order_id, {from, to}}`, or nil.
+  """
+  @spec conflict(installer(), Date.t(), Date.t(), String.t()) :: {String.t(), range()} | nil
+  def conflict(installer, from, to, order_id) do
+    installer.bookings
+    |> Enum.filter(fn {booked_order, range} ->
+      booked_order != order_id and overlap?(range, {from, to})
+    end)
+    |> Enum.min_by(
+      fn {booked_order, {first, _last}} -> {Date.to_gregorian_days(first), booked_order} end,
+      fn -> nil end
+    )
+  end
+
   @doc "Whether `installer` holds every one of `required`, each valid on `day` and before."
   @spec qualified_through?(installer(), [atom()], Date.t()) :: boolean()
   def qualified_through?(installer, required, day) do

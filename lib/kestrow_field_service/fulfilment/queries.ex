@@ -111,22 +111,39 @@ defmodule KestrowFieldService.Fulfilment.SuggestCrewQuery do
   defp suggest(order_id, order) do
     region = Regions.of_postcode(order.postcode)
 
-    :suggestions
-    |> CrewCalendar.installers()
-    |> Enum.map(fn installer ->
-      %Row{
-        installer_id: installer.installer_id,
-        installer_name: installer.name,
-        region: installer.region,
-        in_region: installer.region == region,
-        fit: Crew.fit(installer, order.required, order.from, order.to, order_id),
-        valid_until: Crew.first_expiry(installer, order.required)
-      }
-    end)
+    rows =
+      for installer <- CrewCalendar.installers(:suggestions) do
+        conflict = Crew.conflict(installer, order.from, order.to, order_id)
+
+        %Row{
+          installer_id: installer.installer_id,
+          installer_name: installer.name,
+          region: installer.region,
+          in_region: installer.region == region,
+          fit: Crew.fit(installer, order.required, order.from, order.to, order_id),
+          valid_until: Crew.first_expiry(installer, order.required),
+          holds_qualifications: Crew.holds?(installer, order.required),
+          valid_through_window: Crew.qualified_through?(installer, order.required, order.to),
+          available: Crew.available?(installer, order.from, order.to),
+          free: conflict == nil
+        }
+        |> with_conflict(conflict)
+      end
+
+    references = rows |> Enum.map(& &1.conflict_order_id) |> Enum.reject(&is_nil/1)
+    references = CrewCalendar.references(references)
+
+    rows
+    |> Enum.map(&%{&1 | conflict_order_reference: references[&1.conflict_order_id]})
     |> Enum.sort_by(
       &{Enum.find_index(@fits, fn fit -> fit == &1.fit end), not &1.in_region, &1.installer_name}
     )
   end
+
+  defp with_conflict(row, nil), do: row
+
+  defp with_conflict(row, {order_id, {from, to}}),
+    do: %{row | conflict_order_id: order_id, conflict_from: from, conflict_to: to}
 end
 
 defmodule KestrowFieldService.Fulfilment.OrderNumberingQuery do

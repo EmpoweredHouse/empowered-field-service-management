@@ -16,6 +16,10 @@ defmodule KestrowFieldService.Fulfilment.CrewSuggestions do
   end
 
   @impl true
+  def order_numbered(%OrderNumbered{} = e),
+    do: CrewCalendar.set_reference(e.order_id, e.order_reference)
+
+  @impl true
   def window_confirmed(%WindowConfirmed{} = e),
     do: CrewCalendar.set_window(e.order_id, e.window_from, e.window_to)
 

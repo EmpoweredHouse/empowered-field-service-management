@@ -127,6 +127,27 @@ defmodule KestrowFieldService.Fulfilment.CrewCalendar do
     :ok
   end
 
+  @doc "Records the reference field service gave an order."
+  @spec set_reference(String.t(), String.t()) :: :ok
+  def set_reference(order_id, reference) do
+    repo().update_all(from(o in @orders, where: o.order_id == ^order_id),
+      set: [order_reference: reference]
+    )
+
+    :ok
+  end
+
+  @doc "The references of `order_ids` that have one, by order."
+  @spec references([String.t()]) :: %{String.t() => String.t()}
+  def references(order_ids) do
+    from(o in @orders,
+      where: o.order_id in ^order_ids and not is_nil(o.order_reference),
+      select: {o.order_id, o.order_reference}
+    )
+    |> repo().all()
+    |> Map.new()
+  end
+
   @doc "Moves an order's window to the one confirmed or rescheduled."
   @spec set_window(String.t(), Date.t(), Date.t()) :: :ok
   def set_window(order_id, from, to) do

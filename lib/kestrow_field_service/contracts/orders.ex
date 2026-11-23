@@ -616,6 +616,7 @@ defmodule KestrowFieldService.Contracts.Orders do
     delivery: :at_least_once,
     projects: [
       :order_accepted,
+      :order_numbered,
       :window_confirmed,
       :window_rescheduled,
       :installer_registered,
@@ -634,6 +635,20 @@ defmodule KestrowFieldService.Contracts.Orders do
       optional: true,
       label: "When the first of the order's qualifications they hold expires"
     )
+
+    field(:holds_qualifications, :boolean, label: "Holds every qualification the order needs")
+    field(:valid_through_window, :boolean, label: "Each of them valid to the window's last day")
+    field(:available, :boolean, label: "No unavailable day on a working day of the window")
+    field(:free, :boolean, label: "Booked on no other order on a working day of the window")
+
+    field(:conflict_order_id, :id,
+      optional: true,
+      label: "The other order booked on the window's days, the earliest"
+    )
+
+    field(:conflict_order_reference, :string, optional: true)
+    field(:conflict_from, :date, optional: true)
+    field(:conflict_to, :date, optional: true)
   end
 
   query :order_status, "Where an order stands",
@@ -643,9 +658,10 @@ defmodule KestrowFieldService.Contracts.Orders do
     param(:order_id, :id)
   end
 
+  # The warehouse reads it for the day each crew starts, which its kit has to be ready by.
   query :schedule_board, "Every order, by its window",
     reads: :order_progress,
-    by: :planner do
+    by: [:planner, :warehouse] do
     constraint(
       :open_orders_by_window,
       "Orders not yet installed come first, by their confirmed window, then those still " <>
@@ -718,6 +734,12 @@ defmodule KestrowFieldService.Contracts.Orders do
       :suitable_first,
       "Suitable installers come first, those of the order's region before the others, then " <>
         "the rest with what keeps each off the crew"
+    )
+
+    constraint(
+      :each_check_and_the_conflict,
+      "Each installer says which checks they pass, and one booked elsewhere names the earliest " <>
+        "order whose booking takes a working day of the window"
     )
   end
 
@@ -1824,6 +1846,59 @@ defmodule KestrowFieldService.Contracts.Orders do
       limited_by: :crew,
       qualified_installers: 2
     })
+  end
+
+  scenario "an installer booked elsewhere names the order in the way",
+    illustrates: :each_check_and_the_conflict do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    given(:window_confirmed, %{
+      order_id: "order-1",
+      window_from: "2027-01-12",
+      window_to: "2027-01-13"
+    })
+
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-other"))
+
+    given(:order_numbered, %{
+      series: "KO",
+      order_id: "order-other",
+      number: 90,
+      order_reference: "KO-0090"
+    })
+
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north})
+
+    given(:qualification_recorded, %{
+      installer_id: "inst-dan",
+      code: :fire_door_installer,
+      valid_until: "2027-06-30"
+    })
+
+    given(:installer_assigned, %{
+      order_id: "order-other",
+      installer_id: "inst-dan",
+      installer_name: "Dan Okafor",
+      window_from: "2027-01-11",
+      window_to: "2027-01-12"
+    })
+
+    query(:suggest_crew, %{order_id: "order-1"})
+
+    answers([
+      %{
+        installer_id: "inst-dan",
+        fit: :booked,
+        holds_qualifications: true,
+        valid_through_window: true,
+        available: true,
+        free: false,
+        conflict_order_id: "order-other",
+        conflict_order_reference: "KO-0090",
+        conflict_from: "2027-01-11",
+        conflict_to: "2027-01-12"
+      }
+    ])
   end
 
   scenario "the planner sees who fits the crew, and what keeps the others off it",
