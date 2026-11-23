@@ -149,10 +149,17 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       })
     )
 
+    # Before the releases arrive, the board shows no crew for the new window.
+    assert %{"crew" => [], "crew_assigned" => false, "stage" => "window_confirmed"} =
+             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+
     EhOsContract.Testing.drain()
 
     assert %{"crew" => [], "crew_assigned" => false, "confirmed_from" => "2027-01-19"} =
              row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+
+    # Dan is free for the new window again, and can be booked on it.
+    ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
   end
 
   test "a window opens on its first day", %{conn: conn, tokens: t} do

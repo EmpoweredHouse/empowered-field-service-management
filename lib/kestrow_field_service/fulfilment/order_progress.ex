@@ -59,11 +59,15 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
 
   @impl true
   def window_rescheduled(%WindowRescheduled{} = event) do
+    # A rescheduled window releases every booking of the old one (`installation_window`), so the
+    # row shows no crew from now, not from when the releases arrive.
     change(event, fn _row ->
       [
         status: :window_confirmed,
         confirmed_from: event.window_from,
-        confirmed_to: event.window_to
+        confirmed_to: event.window_to,
+        crew: [],
+        crew_assigned: false
       ]
     end)
   end
