@@ -1587,6 +1587,28 @@ defmodule KestrowFieldService.Contracts.Orders do
     ])
   end
 
+  scenario "a crew for a Monday window is planned by the Friday before" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2026-11-23T09:00:00Z")
+
+    given(
+      :window_confirmed,
+      %{order_id: "order-1", window_from: "2027-01-18", window_to: "2027-01-19"},
+      at: "2026-11-23T10:30:00Z"
+    )
+
+    query(:order_timeline, %{order_id: "order-1"})
+
+    answers([
+      %{stage: :received},
+      %{stage: :window_confirmed},
+      %{stage: :kitting},
+      %{stage: :kitted},
+      %{stage: :scheduled, planned_at: "2027-01-15T00:00:00.000000Z"},
+      %{stage: :on_site, planned_at: "2027-01-18T00:00:00.000000Z"},
+      %{stage: :installed, planned_at: "2027-01-20T00:00:00.000000Z"}
+    ])
+  end
+
   scenario "the planner reads an order's lines" do
     given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
     query(:order_lines, %{order_id: "order-1"})

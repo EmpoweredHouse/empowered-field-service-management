@@ -53,7 +53,8 @@ history. A week before the log began shows nothing booked.
   and each single qualification of them.
 - **Utilisation** is booked hours over the roster's hours, 8 a working day for each installer not
   unavailable that day, whether or not they hold a valid qualification (an installer is paid all
-  the same). `soft_share` is soft hours over the same.
+  the same). `soft_share` is soft hours over the same. Both are given to four places, so a page
+  that shows a whole percentage rounds once: w/c 30 November is 0.7147, 71 %.
 
 ## Promises
 

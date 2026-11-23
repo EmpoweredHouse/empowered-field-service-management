@@ -247,8 +247,8 @@ defmodule KestrowFieldService.Fulfilment.PlanTest do
                roster_hours: 72.0,
                booked_hours: 40.0,
                soft_hours: 21.0,
-               booked_share: 0.556,
-               soft_share: 0.292
+               booked_share: 0.5556,
+               soft_share: 0.2917
              }
            ]
   end
