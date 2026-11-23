@@ -18,8 +18,8 @@ ready, and when the order is installed.
 
 What it adds is that these rules hold by construction and are measured. A crew member without a
 valid certificate cannot be booked, nor one booked elsewhere or on leave. Every order is answered
-within four hours, and every opened window ends installed or rescheduled; the conformance report
-says how often that held. Sales sees the same stages the planner does, with their timestamps,
+within four hours, and its window, once open, ends installed or rescheduled; the conformance
+report says how often that held. Sales sees the same stages the planner does, with their timestamps,
 instead of asking.
 
 <!-- ehos_app:vision -->

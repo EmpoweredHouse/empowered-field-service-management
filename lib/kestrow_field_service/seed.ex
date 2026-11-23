@@ -139,9 +139,8 @@ defmodule KestrowFieldService.Seed do
   defp outcome({:ok, %Receipt{duplicate: false} = receipt}, _key), do: {:added, receipt}
   defp outcome({:ok, %Receipt{duplicate: true} = receipt}, _key), do: {:already, receipt}
 
-  # Not `in`, which the compiler reads as always false while `@already` is empty.
   defp outcome({:error, %Rejection{invariant: invariant}}, key),
-    do: refused(Enum.member?(@already, invariant), invariant, key)
+    do: refused(invariant in @already, invariant, key)
 
   # An error by its kind alone: its detail can hold the command's values, which a log never does.
   defp outcome({:error, {kind, _detail}}, key) when is_atom(kind),

@@ -144,8 +144,3 @@ replaces one. The `ehos-app:elixir` skill has the examples.
 - **A reaction after the commit** (`open_kit`, `installation_window`, the estimate's and the
   suggestions' read models) runs in a test by `EhOsContract.Testing.drain/1`, once before the
   test dispatches, as `fulfilment_api_test.exs` does.
-## This application's tests
-
-<!-- What holds for this application's tests beyond the above: the ways out it mocks and the
-defaults `setup_mocks/1` gives them, fixtures beyond the factories, tests that are slow or need
-setup. -->

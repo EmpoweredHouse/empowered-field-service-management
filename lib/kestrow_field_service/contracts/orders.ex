@@ -562,8 +562,6 @@ defmodule KestrowFieldService.Contracts.Orders do
     )
   end
 
-  # --- Accepting an order -----------------------------------------------------------------
-
   scenario "Sales hands over an order the customer accepted" do
     command(:accept_order, %{
       quote_reference: "Q-2026-0412",
@@ -723,8 +721,6 @@ defmodule KestrowFieldService.Contracts.Orders do
     rejected(:window_in_order)
   end
 
-  # --- The window -----------------------------------------------------------------------------
-
   scenario "a planner confirms days inside the requested window" do
     given(:order_accepted, @accepted)
     command(:confirm_window, %{window_from: "2027-01-12", window_to: "2027-01-13"})
@@ -843,8 +839,6 @@ defmodule KestrowFieldService.Contracts.Orders do
     expect(:window_opened)
   end
 
-  # --- From site ------------------------------------------------------------------------------
-
   scenario "the crew reports on site" do
     given(:order_accepted, @accepted)
     given(:window_confirmed, %{window_from: "2027-01-12", window_to: "2027-01-13"})
@@ -895,8 +889,6 @@ defmodule KestrowFieldService.Contracts.Orders do
     command(:report_installed)
     rejected(:installed_after_arrival)
   end
-
-  # --- The crew ------------------------------------------------------------------------------
 
   scenario "a planner books a qualified, free installer" do
     given(:order_accepted, @accepted)
@@ -1095,8 +1087,6 @@ defmodule KestrowFieldService.Contracts.Orders do
     rejected(:only_a_crew_member_is_released)
   end
 
-  # --- Watching the window -------------------------------------------------------------------
-
   scenario "a confirmed window sets its opening" do
     target(:installation_window)
 
@@ -1166,8 +1156,6 @@ defmodule KestrowFieldService.Contracts.Orders do
     sets(:window_opens)
     state(%{crew: ["inst-dan"], opens_at: "2027-01-19T00:00:00Z"})
   end
-
-  # --- What the planner and Sales read -----------------------------------------------------
 
   scenario "Sales reads an order whose window is confirmed and whose kit is on order" do
     given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2026-11-23T09:00:00Z")

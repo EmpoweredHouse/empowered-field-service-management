@@ -18,8 +18,11 @@ role `kestrow-field-service.sales_coordinator`. The role grants three capabiliti
 | `kestrow-field-service.order_status` | query | after, to show where the order stands |
 
 - **A command** is `POST /api/commands/<capability>`, with `content-type: application/json` and
-  its fields as a JSON object. `idempotency-key` makes a retry safe (send the `order_id`), and
-  `x-correlation-id`, a UUID, follows one piece of work across both applications' logs.
+  its fields as a JSON object. `x-correlation-id`, a UUID, follows one piece of work across both
+  applications' logs.
+- **`idempotency-key`** names one request, to retry it unchanged: a fresh UUID for each send. A
+  call under a key already used answers the first call's receipt, `"duplicate": true`, whatever
+  its body, and runs nothing; so a changed order is never sent under the key of the first.
 - **A query** is `GET /api/queries/<capability>?<param>=<value>&…`.
 - **Every call** carries `authorization: Bearer <credential>`.
 - Dates are ISO 8601 days, `"2027-01-11"`; timestamps are ISO 8601 in UTC; ids are UUIDs.
@@ -89,11 +92,13 @@ quantity` of each SKU, summed over the order's lines.
 }
 ```
 
-- **Idempotent on `order_id`.** The same order sent again, field for field, is accepted with no
-  event (`"events": []`). Another order under an `order_id` already accepted is refused,
-  `accepted_order_unchanged`: an order changes here, not by sending it again.
+- **Idempotent on `order_id`.** The same order sent again under a new key, field for field, is
+  accepted with no event (`"events": []`). Another order under an `order_id` already accepted is
+  refused, `accepted_order_unchanged`: an order changes here, not by sending it again.
 - **Refused** `order_has_lines` with no line, `quantities_at_least_one` for a line or a component
-  of quantity 0, `window_in_order` when `requested_to` is before `requested_from`.
+  of quantity 0, `figures_within_reason` for more than 1,000 units of a line or a component, a
+  lead time outside 0 to 365 days or more than 2,400 crew minutes a unit, and `window_in_order`
+  when `requested_to` is before `requested_from`.
 - Within four hours a planner confirms a window or proposes another (the process's promise);
   `order_status` shows which.
 
@@ -116,8 +121,9 @@ It answers one row: `earliest_start` and `estimated_end` (dates), `limited_by` (
 
 - **The start** is the first working day on or after the later of `as_of + parts_lead_days` and
   `requested_from`, on which two installers, each holding every required qualification valid
-  through the job, are free (no unavailable day, no booking) for the job's working days. The job
-  takes `install_hours / 16` working days, rounded up: two installers, eight hours each.
+  through the job, are free (no unavailable day, no booking) on each of the job's working days.
+  The job takes `install_hours / 16` working days, rounded up: two installers, eight hours each.
+  A negative `parts_lead_days` counts as 0.
 - **Working days** are Monday to Friday, except England's bank holidays.
 - **The region**: a postcode in the Midlands (`B`, `CV`, `DE`, `NG`, …) or the North (`LS`, `M`,
   `S`, `HX`, …) counts only the installers of that region; a postcode in neither counts every
@@ -127,8 +133,8 @@ It answers one row: `earliest_start` and `estimated_end` (dates), `limited_by` (
   start moved later.
 - **`qualified_installers`** counts the region's installers holding every required qualification
   valid through the estimated end.
-- With no crew free within a year, or a code nobody holds, `earliest_start` and `estimated_end`
-  are `null` and `limited_by` is `"crew"`.
+- With no crew free within a year, a job longer than a year, or a code nobody holds,
+  `earliest_start` and `estimated_end` are `null` and `limited_by` is `"crew"`.
 
 ## `order_status`
 
@@ -146,8 +152,8 @@ Param `order_id`. Answers `{"row": null}` for an order never handed over, and ot
 | `received_at`, `window_confirmed_at`, `kitting_at`, `kitted_at`, `scheduled_at`, `on_site_at`, `installed_at` | when each stage was first reached, `null` until then |
 
 The row holds more (the order as accepted, the crew's names, the requested window), which the
-planner's board reads; Sales may ignore it. A stage that no longer holds falls back (a window
-rescheduled releases the crew), and its timestamp stays.
+planner's board reads; Sales may ignore it. A stage that no longer holds falls back: a window
+rescheduled shows no crew at once, since its crew is released. A stage's timestamp stays.
 
 ## Decisions
 

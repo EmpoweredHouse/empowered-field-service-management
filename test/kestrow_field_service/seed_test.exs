@@ -3,9 +3,8 @@ defmodule KestrowFieldService.SeedTest do
   use KestrowFieldService.DataCase, async: false
 
   alias EhOsContract.{Model, Registry}
-  alias KestrowFieldService.Contracts.Orders.Commands.{AcceptOrder, AssignInstaller}
-  alias KestrowFieldService.Contracts.Workforce.Commands.RegisterInstaller
   alias KestrowFieldService.Seed
+  alias KestrowFieldService.Seed.Story
 
   @production [environment: "production", production_environments: ["production"]]
   @in_production "sample data is an ephemeral environment's, never production's"
@@ -13,12 +12,11 @@ defmodule KestrowFieldService.SeedTest do
 
   describe "add/2" do
     test "adds the small profile's facts to a database with none" do
-      added = Seed.add("small")
-
-      assert Enum.all?(added, &match?({_key, _command, :added}, &1))
-      assert {"installer-dan", RegisterInstaller, :added} in added
-      assert {"canal-wharf-accept", AcceptOrder, :added} in added
-      assert {"manchester-crew-sam", AssignInstaller, :added} in added
+      assert Seed.add("small") ==
+               for(
+                 {key, _contract, command} <- Story.steps(),
+                 do: {key, command.__struct__, :added}
+               )
     end
 
     test "adds nothing the second time, in every profile" do

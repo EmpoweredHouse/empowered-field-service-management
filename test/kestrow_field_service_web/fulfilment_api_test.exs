@@ -162,6 +162,71 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
   end
 
+  test "leave recorded in a window keeps the installer off its crew", %{conn: conn, tokens: t} do
+    dan = register(conn, t.planner, "Dan Okafor", "2027-06-30")
+    order_id = confirmed_order(conn, t)
+
+    ok!(
+      command(conn, t.planner, "record_unavailability", %{
+        installer_id: dan,
+        unavailable_from: "2027-01-13",
+        unavailable_to: "2027-01-15"
+      })
+    )
+
+    EhOsContract.Testing.drain()
+
+    assert [%{"installer_id" => ^dan, "fit" => "unavailable"}] =
+             rows(query(conn, t.planner, "suggest_crew", %{order_id: order_id}))
+  end
+
+  test "another window is proposed, then confirmed as proposed", %{conn: conn, tokens: t} do
+    order_id = Ecto.UUID.generate()
+    ok!(command(conn, t.sales, "accept_order", Map.put(sales_order(), :order_id, order_id)))
+    proposed = %{order_id: order_id, window_from: "2027-02-01", window_to: "2027-02-02"}
+    ok!(command(conn, t.planner, "propose_window", proposed))
+
+    assert %{
+             "status" => "window_proposed",
+             "stage" => "received",
+             "proposed_from" => "2027-02-01",
+             "proposed_to" => "2027-02-02",
+             "confirmed_from" => nil
+           } = row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+
+    ok!(command(conn, t.planner, "confirm_window", proposed))
+
+    assert %{"status" => "window_confirmed", "confirmed_from" => "2027-02-01"} =
+             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+  end
+
+  test "a site found not ready, and an installer released", %{conn: conn, tokens: t} do
+    dan = register(conn, t.planner, "Dan Okafor", "2027-06-30")
+    order_id = confirmed_order(conn, t)
+    ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
+
+    ok!(
+      command(conn, t.installer, "report_site_not_ready", %{
+        order_id: order_id,
+        problem: "openings_not_ready"
+      })
+    )
+
+    assert %{"status" => "site_not_ready", "crew_assigned" => true} =
+             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+
+    ok!(
+      command(conn, t.planner, "release_installer", %{
+        order_id: order_id,
+        installer_id: dan,
+        reason: "planner_decision"
+      })
+    )
+
+    assert %{"crew" => [], "crew_assigned" => false} =
+             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+  end
+
   test "a window opens on its first day", %{conn: conn, tokens: t} do
     today = Date.utc_today()
     order_id = Ecto.UUID.generate()

@@ -221,7 +221,7 @@ defmodule KestrowFieldService.Seed.Story do
   end
 
   # January, fire doors, no crew yet: Sam's certificate expires in December, Dan is in
-  # Manchester, so only Ana of the North fits; Raj and Megan fit from the Midlands.
+  # Manchester, so only Ana of the North fits; Raj, Megan and Priya fit from the Midlands.
   defp canal_wharf do
     order = "8d3c2f60-1a5b-4e7c-b0d9-2c6a00000005"
 

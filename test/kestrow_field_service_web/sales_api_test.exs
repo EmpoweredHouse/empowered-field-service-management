@@ -75,6 +75,26 @@ defmodule KestrowFieldServiceWeb.SalesApiTest do
            } = conn |> query(sales, "estimate_installation_window", params) |> json_response(200)
   end
 
+  test "a retry under the same idempotency key answers the first receipt, whatever it sends",
+       %{conn: conn, sales: sales} do
+    order = Map.put(sales_order(), :order_id, Ecto.UUID.generate())
+    key = [{"idempotency-key", Ecto.UUID.generate()}]
+
+    assert %{"duplicate" => false} =
+             conn |> command(sales, "accept_order", order, key) |> json_response(200)
+
+    changed = put_in(order, [:lines, Access.at(0), :quantity], 6)
+
+    assert %{
+             "duplicate" => true,
+             "events" => [%{"type" => "kestrow-field-service.orders.order_accepted"}]
+           } =
+             conn |> command(sales, "accept_order", changed, key) |> json_response(200)
+
+    assert %{"rejected" => "accepted_order_unchanged"} =
+             conn |> command(sales, "accept_order", changed) |> json_response(422)
+  end
+
   test "an order with no lines, or a field missing, is refused", %{conn: conn, sales: sales} do
     order = Map.put(sales_order(), :order_id, Ecto.UUID.generate())
 
