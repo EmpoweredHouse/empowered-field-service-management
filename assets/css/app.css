@@ -48,3 +48,60 @@
    tokens set it (deps/ehos_design/packages/ehos_design/README.md, "Changing the look"):
 
    :root { --lime: #7dd3fc; } */
+
+/* The design's layer: the classes its screens are drawn with (project/kfs.css on the canvas). */
+@import "./kfs.css";
+
+/* The canvas is drawn on the EmpoweredHouse design system [FINAL], which ehos_design's tokens
+   predate (docs/platform-issues.md, the ehos_design row): its light
+   lime-deep is #5A8A1A, lime that reads as a mark (bars, lines, rings, the window bar) is
+   --accent-mark, and on light the accent's ink is the text's. The data-viz ramp --load-1…4 is the
+   design's own: four warm steps for load and booked work. Set in the four places the tokens set
+   a theme: the default (dark), the system's light, and either pinned. */
+:root {
+  --accent-mark: #D0FF6D;
+  --load-1: #524E46;
+  --load-2: #767167;
+  --load-3: #A39E92;
+  --load-4: #DCD8CD;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --lime-deep: #5A8A1A;
+    --accent-ink: #1B1813;
+    --accent-mark: #5A8A1A;
+    --accent-soft: rgba(90, 138, 26, 0.10);
+    --accent-border: rgba(90, 138, 26, 0.30);
+    --accent-glow: rgba(90, 138, 26, 0.20);
+    --focus-glow: rgba(90, 138, 26, 0.30);
+    --ambient-lime: rgba(90, 138, 26, 0.03);
+    --load-1: #B0AA9C;
+    --load-2: #8A8477;
+    --load-3: #5E594F;
+    --load-4: #2A2620;
+  }
+}
+
+[data-theme="light"] {
+  --lime-deep: #5A8A1A;
+  --accent-ink: #1B1813;
+  --accent-mark: #5A8A1A;
+  --accent-soft: rgba(90, 138, 26, 0.10);
+  --accent-border: rgba(90, 138, 26, 0.30);
+  --accent-glow: rgba(90, 138, 26, 0.20);
+  --focus-glow: rgba(90, 138, 26, 0.30);
+  --ambient-lime: rgba(90, 138, 26, 0.03);
+  --load-1: #B0AA9C;
+  --load-2: #8A8477;
+  --load-3: #5E594F;
+  --load-4: #2A2620;
+}
+
+[data-theme="dark"] {
+  --accent-mark: #D0FF6D;
+  --load-1: #524E46;
+  --load-2: #767167;
+  --load-3: #A39E92;
+  --load-4: #DCD8CD;
+}

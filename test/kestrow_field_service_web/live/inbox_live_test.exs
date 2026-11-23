@@ -1,0 +1,142 @@
+defmodule KestrowFieldServiceWeb.InboxLiveTest do
+  # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
+  use KestrowFieldServiceWeb.ConnCase, async: false
+  use EhOsContract.Auth.Testing
+
+  import Phoenix.LiveViewTest
+  import KestrowFieldServiceWeb.Api, only: [command: 4]
+  import KestrowFieldServiceWeb.Pages
+
+  setup %{conn: conn} do
+    seed!()
+    {:ok, conn: sign_in_as(conn, :planner, "rachel")}
+  end
+
+  describe "the inbox" do
+    test "shows the order waiting for an answer, with its countdown and what fits", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/inbox")
+
+      assert view |> element("#waiting-count") |> render() =~ ~r/>\s*1\s*</
+      assert has_element?(view, "#waiting-KO-0095", "Brightside Regeneration Ltd")
+      assert has_element?(view, "#waiting-KO-0095", "8 FD30 doorsets")
+      assert has_element?(view, "#waiting-KO-0095", "21 crew h")
+      assert has_element?(view, "#decision", "from quote KQ-0142")
+      assert has_element?(view, "#decision .chip", "Fire door installer")
+      assert has_element?(view, "#free-pairs > div[title]")
+      assert has_element?(view, "#confirm", "Confirm")
+      assert has_element?(view, "#waiting-for-customer", "KO-0094")
+    end
+
+    test "the twelve weeks' record before the log is the demo history: 52 of 54", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/inbox")
+
+      assert view |> element("#answer-record") |> render() =~ "96%"
+      assert view |> element("#answer-record") |> render() =~ "52 of 54"
+    end
+
+    test "confirming the earliest window answers the order, and offers to book the crew", %{
+      conn: conn
+    } do
+      {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0095")
+
+      view |> element("#confirm") |> render_click()
+
+      assert has_element?(view, "#outcome", "Window confirmed")
+      assert has_element?(view, "#book-the-crew")
+      assert has_element?(view, "#answered-today", "KO-0095")
+      refute has_element?(view, "#waiting-KO-0095")
+      assert has_element?(view, "#inbox-empty")
+    end
+
+    test "proposing another window waits for the customer", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0095")
+
+      view |> element("#propose") |> render_click()
+
+      view
+      |> form("#proposal", window: %{window_from: "2027-01-04", window_to: "2027-01-05"})
+      |> render_submit()
+
+      assert has_element?(view, "#outcome", "Window proposed")
+      assert has_element?(view, "#waiting-for-customer", "KO-0095")
+    end
+
+    test "a proposal past two weeks is refused in one plain sentence", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0095")
+
+      view |> element("#propose") |> render_click()
+
+      view
+      |> form("#proposal", window: %{window_from: "2027-01-04", window_to: "2027-01-29"})
+      |> render_submit()
+
+      assert has_element?(view, "#refusal", "A window is at most two weeks")
+      assert has_element?(view, "#waiting-KO-0095")
+    end
+
+    test "an order answered elsewhere a moment ago is refused, and the page shows its answer", %{
+      conn: conn
+    } do
+      {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0095")
+      answer_elsewhere("KO-0095")
+
+      view |> element("#confirm") |> render_click()
+
+      assert has_element?(view, "#refusal", "Someone answered this order a moment ago.")
+      assert has_element?(view, "#outcome", "Window confirmed")
+    end
+
+    test "a new order from Sales drops in at the top", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/inbox")
+      hand_over(conn)
+
+      send(view.pid, :refresh)
+
+      assert view |> element("#waiting-count") |> render() =~ ~r/>\s*2\s*</
+      assert has_element?(view, ".inbox-row.arrive", "Harrow Build Ltd")
+    end
+  end
+
+  describe "who may open it" do
+    test "the warehouse goes to its kits", %{conn: conn} do
+      conn = sign_in_as(conn, :warehouse, "andy")
+
+      assert {:error, {:redirect, %{to: "/kitting"}}} = live(conn, ~p"/inbox")
+    end
+
+    test "a visitor is sent to sign in through EHOS" do
+      conn = build_conn() |> put_req_header("accept", "text/html") |> get(~p"/inbox")
+
+      assert redirected_to(conn, 302) == "/auth/ehos/sign-in?return_to=%2Finbox"
+    end
+  end
+
+  defp answer_elsewhere(reference) do
+    order = Enum.find(board(), &(&1.order_reference == reference))
+    token = credential("u-other-planner", capabilities(:planner))
+
+    accepted!(
+      command(build_conn(), token, "confirm_window", %{
+        order_id: order.order_id,
+        window_from: Date.to_iso8601(order.requested_from),
+        window_to: Date.to_iso8601(order.requested_from)
+      })
+    )
+  end
+
+  defp hand_over(conn) do
+    token = credential("u-sales", ["kestrow-field-service.accept_order"])
+    order = Map.put(KestrowFieldServiceWeb.Api.sales_order(), :order_id, Ecto.UUID.generate())
+    accepted!(command(conn |> recycle(), token, "accept_order", order))
+    EhOsContract.Testing.drain()
+  end
+
+  defp board do
+    actor = EhOsContract.Actor.credential("u-test", capabilities(:planner))
+
+    {:ok, board} =
+      EhOsContract.call({:query, "kestrow-field-service.schedule_board"}, %{}, actor: actor)
+
+    board
+  end
+end

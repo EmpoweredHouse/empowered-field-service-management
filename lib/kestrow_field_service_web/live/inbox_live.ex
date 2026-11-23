@@ -1,0 +1,156 @@
+defmodule KestrowFieldServiceWeb.InboxLive do
+  @moduledoc """
+  The planner's inbox, `/inbox`: each order Sales hands over, answered within four hours with a
+  confirmed window or another one proposed. `?order=KO-0093` chooses one. It asks again every few
+  seconds, since nothing tells a page that Sales handed an order over, and a new order drops in at
+  the top of the list.
+  """
+  use KestrowFieldServiceWeb, :live_view
+
+  alias EhOsContract.Auth.Session
+  alias KestrowFieldService.Inbox
+  alias KestrowFieldServiceWeb.InboxComponents
+
+  on_mount {KestrowFieldServiceWeb.SignedIn, :planner}
+
+  @refresh_ms 5_000
+
+  @impl true
+  def mount(_params, _session, socket) do
+    if connected?(socket), do: Process.send_after(self(), :refresh, @refresh_ms)
+
+    {:ok,
+     socket
+     |> assign(:page_title, "Orders to answer")
+     |> assign(:mode, :confirm)
+     |> assign(:proposal, nil)
+     |> assign(:refusal, nil)
+     |> assign(:seen, nil)
+     |> assign(:arrived, MapSet.new())
+     |> assign(:key, Ecto.UUID.generate())}
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    {:noreply, socket |> assign(:reference, params["order"]) |> load()}
+  end
+
+  @impl true
+  def handle_info(:refresh, socket) do
+    Process.send_after(self(), :refresh, @refresh_ms)
+    {:noreply, load(socket)}
+  end
+
+  @impl true
+  def handle_event("choose", %{"order" => reference}, socket) do
+    {:noreply,
+     socket
+     |> assign(mode: :confirm, proposal: nil, refusal: nil)
+     |> push_patch(to: ~p"/inbox?#{[order: reference]}")}
+  end
+
+  def handle_event("propose", _params, socket) do
+    {:noreply,
+     assign(socket,
+       mode: :propose,
+       refusal: nil,
+       proposal: InboxComponents.proposal(socket.assigns.view.chosen)
+     )}
+  end
+
+  def handle_event("cancel", _params, socket),
+    do: {:noreply, assign(socket, mode: :confirm, proposal: nil, refusal: nil)}
+
+  def handle_event("change", %{"window" => params}, socket) when is_map(params),
+    do: {:noreply, assign(socket, :proposal, params)}
+
+  def handle_event("change", _params, socket), do: {:noreply, socket}
+
+  def handle_event("confirm", _params, socket) do
+    order = socket.assigns.view.chosen
+    estimate = order.estimate
+
+    answer(socket, fn actor ->
+      Inbox.confirm(
+        actor,
+        order.order_id,
+        estimate.earliest_start,
+        estimate.estimated_end,
+        socket.assigns.key
+      )
+    end)
+  end
+
+  def handle_event("send", %{"window" => params}, socket) when is_map(params) do
+    order = socket.assigns.view.chosen
+    socket = assign(socket, :proposal, params)
+    answer(socket, &Inbox.propose(&1, order.order_id, params, socket.assigns.key))
+  end
+
+  def handle_event("send", _params, socket), do: handle_event("send", %{"window" => %{}}, socket)
+
+  def handle_event("retry", _params, socket), do: {:noreply, load(socket)}
+
+  defp answer(socket, issue) do
+    with {:ok, actor} <- Session.actor(socket.assigns.session),
+         {:ok, _receipt} <- issue.(actor) do
+      {:noreply,
+       socket
+       |> assign(mode: :confirm, proposal: nil, refusal: nil, key: Ecto.UUID.generate())
+       |> assign(:reference, socket.assigns.view.chosen.order_reference)
+       |> load()}
+    else
+      {:error, reason} -> {:noreply, socket |> assign(:refusal, reason) |> load()}
+    end
+  end
+
+  defp load(socket) do
+    with {:ok, actor} <- Session.actor(socket.assigns.session),
+         {:ok, view} <- Inbox.view(actor, socket.assigns.reference) do
+      ids = MapSet.new(view.waiting, & &1.order_id)
+      seen = socket.assigns.seen
+
+      arrived =
+        if seen,
+          do: MapSet.union(socket.assigns.arrived, MapSet.difference(ids, seen)),
+          else: socket.assigns.arrived
+
+      socket
+      |> assign(
+        view: view,
+        error: nil,
+        seen: MapSet.union(seen || MapSet.new(), ids),
+        arrived: arrived
+      )
+      |> assign(:counts, Map.put(socket.assigns.counts, :inbox, length(view.waiting)))
+    else
+      {:error, reason} -> assign(socket, error: reason, view: Map.get(socket.assigns, :view))
+    end
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app
+      flash={@flash}
+      person={@person}
+      nav={:inbox}
+      counts={@counts}
+      now={@view && @view.now}
+    >
+      <:crumbs>
+        <span>Orders</span><span aria-hidden="true">/</span><span class="here">Inbox</span>
+      </:crumbs>
+      <InboxComponents.page
+        view={@view}
+        error={@error}
+        mode={@mode}
+        proposal={@proposal}
+        refusal={@refusal}
+        arrived={@arrived}
+        key={@key}
+      />
+    </Layouts.app>
+    """
+  end
+end

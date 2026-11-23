@@ -1,0 +1,41 @@
+defmodule KestrowFieldService.Ask do
+  @moduledoc """
+  How the pages' contexts reach the contracts as the person signed in: a query or a command by
+  its name in the domain, through `EhOsContract.call/3`, so the engine asks whether they may
+  first. A command takes the form's params as the form sent them (`form: true`), with what the
+  page decided in `data:`.
+  """
+
+  alias EhOsContract.Actor
+
+  @domain "kestrow-field-service."
+
+  @doc "Asks query `name` with `params`: its rows, its one row, or why not."
+  @spec query(Actor.t(), String.t(), map()) :: {:ok, term()} | {:error, term()}
+  def query(%Actor{} = actor, name, params \\ %{}),
+    do: EhOsContract.call({:query, @domain <> name}, params, actor: actor)
+
+  @doc """
+  Issues command `name` with a form's `params` and the page's `data`, under `key`, the form's
+  idempotency key: the receipt, or the refusal.
+  """
+  @spec command(Actor.t(), String.t(), map(), map(), String.t()) ::
+          {:ok, EhOsContract.Receipt.t()} | {:error, term()}
+  def command(%Actor{} = actor, name, params, data, key) do
+    EhOsContract.call({:command, @domain <> name}, params,
+      actor: actor,
+      form: true,
+      data: data,
+      idempotency_key: key
+    )
+  end
+
+  @doc "The board, every order by its window, as `schedule_board` answers it."
+  @spec board(Actor.t()) :: {:ok, [map()]} | {:error, term()}
+  def board(actor), do: query(actor, "schedule_board")
+
+  @doc "The board's order whose reference or id is `ref`."
+  @spec find([map()], String.t() | nil) :: map() | nil
+  def find(_board, nil), do: nil
+  def find(board, ref), do: Enum.find(board, &(&1.order_reference == ref or &1.order_id == ref))
+end
