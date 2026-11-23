@@ -479,42 +479,10 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
     slot = @plot_w / n
     now = Enum.find_index(weeks, &(&1.week_of == view.this_week)) || view.back
 
-    {cols, softs, vals} =
-      weeks
-      |> Enum.with_index()
-      |> Enum.reduce({[], [], []}, fn {w, i}, {cols, softs, vals} ->
-        booked = round((w.booked_share || 0) * 100)
-        soft = round((w.soft_share || 0) * 100)
-        x = Float.round(i * slot + (slot - @bw) / 2, 1)
-        tone = if i < now, do: "var(--load-2)", else: "var(--load-3)"
-        name = "w/c #{Format.day_month(w.week_of)}"
-
-        col =
-          if booked > 0,
-            do: [
-              %{
-                tip:
-                  "#{name}: #{booked}% booked#{if soft > 0, do: ", #{soft}% waiting", else: ""}",
-                style:
-                  "left: #{x}px; width: #{@bw}px; height: #{pct_height(booked)}; background: #{tone}; border-radius: #{if soft > 0, do: "0", else: "4px 4px 0 0"}; --i: #{i};"
-              }
-            ],
-            else: []
-
-        soft_col =
-          if soft > 0,
-            do: [
-              %{
-                tip: "#{name}: #{booked}% booked, #{soft}% waiting or not dated",
-                style:
-                  "left: #{x}px; width: #{@bw}px; bottom: calc(#{pct_height(booked)} + #{if booked > 0, do: 2, else: 0}px); height: #{pct_height(soft)}; border-radius: 4px 4px 0 0; box-shadow: inset 0 0 0 1px var(--border-soft); --i: #{i + 2};"
-              }
-            ],
-            else: []
-
-        val = value_label(w, i, now, booked, soft, slot)
-        {cols ++ col, softs ++ soft_col, vals ++ val}
-      end)
+    marks = weeks |> Enum.with_index() |> Enum.map(&marks(&1, now, slot))
+    cols = Enum.flat_map(marks, & &1.col)
+    softs = Enum.flat_map(marks, & &1.soft)
+    vals = Enum.flat_map(marks, & &1.val)
 
     demo? = Enum.any?(weeks, & &1.demo?)
     history = if demo?, do: "Last #{view.back} weeks · demo data", else: "Last #{view.back} weeks"
@@ -543,6 +511,38 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
         %{x: round((now + 3) * slot) + 4, text: "Forecast", tip: ""}
       ],
       xl: x_labels(weeks, slot, now)
+    }
+  end
+
+  # One week's column, its hatched top and its value label.
+  defp marks({w, i}, now, slot) do
+    booked = round((w.booked_share || 0) * 100)
+    soft = round((w.soft_share || 0) * 100)
+    x = Float.round(i * slot + (slot - @bw) / 2, 1)
+    tone = if i < now, do: "var(--load-2)", else: "var(--load-3)"
+    name = "w/c #{Format.day_month(w.week_of)}"
+    waiting = if soft > 0, do: ", #{soft}% waiting", else: ""
+    radius = if soft > 0, do: "0", else: "4px 4px 0 0"
+    gap = if booked > 0, do: 2, else: 0
+
+    %{
+      col:
+        for _col <- [booked], booked > 0 do
+          %{
+            tip: "#{name}: #{booked}% booked#{waiting}",
+            style:
+              "left: #{x}px; width: #{@bw}px; height: #{pct_height(booked)}; background: #{tone}; border-radius: #{radius}; --i: #{i};"
+          }
+        end,
+      soft:
+        for _col <- [soft], soft > 0 do
+          %{
+            tip: "#{name}: #{booked}% booked, #{soft}% waiting or not dated",
+            style:
+              "left: #{x}px; width: #{@bw}px; bottom: calc(#{pct_height(booked)} + #{gap}px); height: #{pct_height(soft)}; border-radius: 4px 4px 0 0; box-shadow: inset 0 0 0 1px var(--border-soft); --i: #{i + 2};"
+          }
+        end,
+      val: value_label(w, i, now, booked, soft, slot)
     }
   end
 
@@ -586,43 +586,39 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
 
   # The firm week that runs lowest, under 60%, and why: who has nothing booked, who cannot be.
   defp low_week(view) do
-    firm =
-      view.utilisation
-      |> Enum.filter(&(Date.compare(&1.week_of, view.this_week) == :gt))
-      |> Enum.take(2)
+    view.utilisation
+    |> Enum.filter(&(Date.compare(&1.week_of, view.this_week) == :gt))
+    |> Enum.take(2)
+    |> Enum.min_by(&(&1.booked_share || 1), fn -> nil end)
+    |> low_week_text(view.load)
+  end
 
-    low = Enum.min_by(firm, &(&1.booked_share || 1), fn -> nil end)
+  defp low_week_text(%{booked_share: share} = week, load) when is_number(share) and share < 0.6 do
+    idle = whole_week(load, week.week_of, :free)
+    barred = whole_week(load, week.week_of, :unbookable)
 
-    if low && (low.booked_share || 1) < 0.6 do
-      days = fn row -> Enum.filter(row.days, &(Date.diff(&1.day, low.week_of) in 0..4)) end
+    reasons =
+      [
+        idle != [] &&
+          "#{Format.and_list(idle)} #{if length(idle) == 1, do: "has", else: "have"} nothing booked",
+        barred != [] && "#{Format.and_list(barred)} cannot be booked"
+      ]
+      |> Enum.filter(& &1)
+      |> Enum.join(" and ")
 
-      idle =
-        for row <- view.load,
-            d = days.(row),
-            d != [],
-            Enum.all?(d, &(&1.state == :free)),
-            do: Format.first_name(row.name)
+    ending = if reasons == "", do: ".", else: ": #{reasons}."
+    "w/c #{Format.day_month(week.week_of)}, #{round(share * 100)}%#{ending}"
+  end
 
-      barred =
-        for row <- view.load,
-            d = days.(row),
-            d != [],
-            Enum.all?(d, &(&1.state == :unbookable)),
-            do: Format.first_name(row.name)
+  defp low_week_text(_week, _load), do: "Every firm week is booked over 60%."
 
-      reasons =
-        [
-          idle != [] &&
-            "#{Format.and_list(idle)} #{if length(idle) == 1, do: "has", else: "have"} nothing booked",
-          barred != [] && "#{Format.and_list(barred)} cannot be booked"
-        ]
-        |> Enum.filter(& &1)
-        |> Enum.join(" and ")
-
-      "w/c #{Format.day_month(low.week_of)}, #{round(low.booked_share * 100)}%#{if reasons == "", do: ".", else: ": #{reasons}."}"
-    else
-      "Every firm week is booked over 60%."
-    end
+  # The installers whose every weekday of the week of `monday` is in `state`, by first name.
+  defp whole_week(load, monday, state) do
+    for row <- load,
+        days = Enum.filter(row.days, &(Date.diff(&1.day, monday) in 0..4)),
+        days != [],
+        Enum.all?(days, &(&1.state == state)),
+        do: Format.first_name(row.name)
   end
 
   defp decisions(view) do
