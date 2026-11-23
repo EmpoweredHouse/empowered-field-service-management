@@ -226,3 +226,17 @@
 .kfs button.crew-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent-mark); }
 .kfs .crew-pair { text-align: left; font: inherit; color: inherit; cursor: pointer; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding: 13px 14px; border-radius: 10px; width: 100%; transition: background var(--dur-hover) var(--ease), border-color var(--dur-hover) var(--ease); }
 .kfs .crew-pair:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent-mark); }
+
+/* ---------- 5 · schedule ---------- */
+.kfs .sg-row { display: grid; grid-template-columns: 355px 770px; height: 40px; border-bottom: 1px solid var(--border-faint); position: relative; }
+.kfs .sg-row:hover { background: var(--surface-2); }
+.kfs .sg-label { display: grid; grid-template-columns: 66px minmax(0, 1fr) 52px; align-items: center; gap: 8px; padding: 0 12px 0 16px; min-width: 0; }
+.kfs .sg-cust { font-size: 13px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.kfs .sg-meta { font-size: 13px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.kfs .sg-track { position: relative; height: 34px; margin-top: 3px; }
+.kfs .sg-bar { position: absolute; }
+.kfs .sg-ref { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--text-primary); text-decoration: none; }
+.kfs a.sg-ref:hover { text-decoration: underline; text-decoration-color: var(--accent-mark); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.kfs .sg-dia { position: absolute; width: 9px; height: 9px; transform: rotate(45deg); top: 12.5px; box-shadow: 0 0 0 2px var(--surface-1); }
+.kfs .sg-key { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.kfs .sg-note { position: absolute; top: 8px; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--text-tertiary); }
