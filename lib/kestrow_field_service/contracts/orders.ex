@@ -119,7 +119,8 @@ defmodule KestrowFieldService.Contracts.Orders do
         :accepted_order_unchanged,
         :window_in_order,
         :order_has_lines,
-        :quantities_at_least_one
+        :quantities_at_least_one,
+        :figures_within_reason
       ] do
       field(:quote_reference, :string)
       field(:customer_name, :string)
@@ -134,6 +135,12 @@ defmodule KestrowFieldService.Contracts.Orders do
       constraint(
         :quantities_at_least_one,
         "Every line, and every component of it, has a quantity of at least one"
+      )
+
+      constraint(
+        :figures_within_reason,
+        "A line or a component counts at most 1,000 units, a component arrives within 365 " <>
+          "days, and fitting one unit takes 0 to 2,400 crew minutes"
       )
     end
 
@@ -662,6 +669,32 @@ defmodule KestrowFieldService.Contracts.Orders do
     })
 
     rejected(:quantities_at_least_one)
+  end
+
+  scenario "a lead time of years is refused" do
+    command(:accept_order, %{
+      quote_reference: "Q-2026-0416",
+      customer_name: "Harrow Build Ltd",
+      site_address: "Unit 4, Canal Wharf, Leeds",
+      postcode: "LS11 5QR",
+      requested_from: "2027-01-11",
+      requested_to: "2027-01-22",
+      lines: [
+        %{
+          line_id: "line-1",
+          product_label: "FD60 fire doorset",
+          configuration: [],
+          quantity: 1,
+          components: [
+            %{sku: "KD-FD60-LEAF", label: "FD60 door leaf", quantity: 2, lead_days: 3_000_000}
+          ],
+          required_qualifications: [],
+          install_minutes_per_unit: 240
+        }
+      ]
+    })
+
+    rejected(:figures_within_reason)
   end
 
   scenario "a requested window that ends before it starts is refused" do

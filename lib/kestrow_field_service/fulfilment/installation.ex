@@ -11,6 +11,9 @@ defmodule KestrowFieldService.Fulfilment.Installation do
   use KestrowFieldService.Contracts.Orders, aggregate: :installation
 
   @longest_window_days 14
+  @most_units 1_000
+  @longest_lead_days 365
+  @most_minutes_per_unit 2_400
 
   @impl true
   def accept_order(%AcceptOrder{lines: []}, _state), do: reject(:order_has_lines)
@@ -18,6 +21,7 @@ defmodule KestrowFieldService.Fulfilment.Installation do
   def accept_order(%AcceptOrder{} = command, state) do
     cond do
       not quantities_at_least_one?(command.lines) -> reject(:quantities_at_least_one)
+      not figures_within_reason?(command.lines) -> reject(:figures_within_reason)
       before?(command.requested_to, command.requested_from) -> reject(:window_in_order)
       state.accepted == nil -> accepted(command)
       state.accepted == digest(command) -> emit([])
@@ -120,6 +124,17 @@ defmodule KestrowFieldService.Fulfilment.Installation do
   defp quantities_at_least_one?(lines) do
     Enum.all?(lines, fn line ->
       line.quantity >= 1 and Enum.all?(line.components, &(&1.quantity >= 1))
+    end)
+  end
+
+  # Generous for any doorset Kestrow sells; what it keeps out is a figure that would push a kit's
+  # date past the calendar, or a crew's minutes past what a row can hold.
+  defp figures_within_reason?(lines) do
+    Enum.all?(lines, fn line ->
+      line.quantity <= @most_units and line.install_minutes_per_unit in 0..@most_minutes_per_unit and
+        Enum.all?(line.components, fn component ->
+          component.quantity <= @most_units and component.lead_days in 0..@longest_lead_days
+        end)
     end)
   end
 
