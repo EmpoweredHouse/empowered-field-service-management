@@ -24,16 +24,17 @@ defmodule KestrowFieldService.Fulfilment.Crew do
 
   @doc """
   How `installer` fits the crew of `order_id` for the window `from`..`to`, needing `required`:
-  the first of these that holds, in this order.
+  the first of these that holds, in this order. A conflict comes before `:on_the_crew`, so a
+  crew member whose leave or certificate changed after the booking shows it.
   """
   @spec fit(installer(), [atom()], Date.t(), Date.t(), String.t()) :: fit()
   def fit(installer, required, from, to, order_id) do
     cond do
-      Map.has_key?(installer.bookings, order_id) -> :on_the_crew
       missing(installer, required) != [] -> :missing_qualification
       not qualified_through?(installer, required, to) -> :qualification_expires
       unavailable?(installer, from, to) -> :unavailable
       booked?(installer, from, to, order_id) -> :booked
+      Map.has_key?(installer.bookings, order_id) -> :on_the_crew
       true -> :suitable
     end
   end
