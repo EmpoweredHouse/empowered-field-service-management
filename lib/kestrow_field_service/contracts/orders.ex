@@ -378,7 +378,9 @@ defmodule KestrowFieldService.Contracts.Orders do
           {["2026-12-25"], false},
           {["2026-12-28"], false},
           {["2027-01-01"], false},
-          {["2027-01-04"], true}
+          {["2027-01-04"], true},
+          {["2028-01-03"], false},
+          {["2028-12-26"], false}
         ]
       )
     end

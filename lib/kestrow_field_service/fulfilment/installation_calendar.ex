@@ -5,8 +5,9 @@ defmodule KestrowFieldService.Fulfilment.InstallationCalendar do
   `KestrowFieldService.Contracts.Orders.DomainServices.InstallationCalendar`, which holds the
   arguments and results to their types.
 
-  The bank holidays are England's for 2026 and 2027, as GOV.UK publishes them; a later year is
-  added here before a window reaches it.
+  The bank holidays are England's for 2026 to 2028, as GOV.UK publishes them. The estimate looks
+  a year ahead, so a year is added here before the end of the one before it: after the last
+  listed day, every weekday counts as a working day.
   """
 
   use KestrowFieldService.Contracts.Orders, domain_service: :installation_calendar
@@ -27,7 +28,15 @@ defmodule KestrowFieldService.Fulfilment.InstallationCalendar do
                    ~D[2027-05-31],
                    ~D[2027-08-30],
                    ~D[2027-12-27],
-                   ~D[2027-12-28]
+                   ~D[2027-12-28],
+                   ~D[2028-01-03],
+                   ~D[2028-04-14],
+                   ~D[2028-04-17],
+                   ~D[2028-05-01],
+                   ~D[2028-05-29],
+                   ~D[2028-08-28],
+                   ~D[2028-12-25],
+                   ~D[2028-12-26]
                  ])
 
   # Two installers, eight hours each.
