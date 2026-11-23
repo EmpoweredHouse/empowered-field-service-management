@@ -6,9 +6,10 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
   qualification valid through the job, are free for the job's working days. The job's last day
   is its end. It is an estimate, never a commitment: nothing is booked.
 
-  It looks a year ahead; past that, and for a job longer than a year, it has no start to give.
-  Parts already in, a negative lead time, count from today. A day off or a booking keeps an
-  installer from the job only on one of its working days.
+  It looks 366 days ahead of the first possible start; past that, and for a job of more than 366
+  working days, it has no start to give. Parts already in, a negative lead time, count from
+  today. A day off or a booking keeps an installer from the job only on one of its working days,
+  as it keeps them off a crew (`KestrowFieldService.Fulfilment.Crew`).
   """
 
   alias KestrowFieldService.Contracts.Orders.DomainServices.InstallationCalendar
@@ -105,16 +106,17 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
   end
 
   defp crew_free?(pool, required, job) do
+    start = List.first(job)
     finish = List.last(job)
 
     free =
       pool
       |> Stream.filter(
-        &(Crew.qualified_through?(&1, required, finish) and Crew.free_on?(&1, job))
+        &(Crew.qualified_through?(&1, required, finish) and Crew.free?(&1, start, finish))
       )
       |> Enum.take(@crew_size)
 
-    match?([_, _ | _], free)
+    length(free) == @crew_size
   end
 
   defp count_qualified(pool, required, day),
@@ -126,10 +128,12 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
   defp job_days(start, days),
     do: [start | job_days(next_working_day(Date.add(start, 1)), days - 1)]
 
-  # The day qualifications are counted through when no start was found: the job's last day from
-  # the first possible start, or that start itself for a job longer than the horizon.
-  defp last_considered(first, days) when days > @horizon_days, do: first
-  defp last_considered(first, days), do: List.last(job_days(first, days))
+  # The day qualifications are counted through when no start was found: the last day of a job
+  # from the first possible start, at most the horizon's end, so a longer job never counts more.
+  defp last_considered(first, days) when days > @horizon_days, do: Date.add(first, @horizon_days)
+
+  defp last_considered(first, days),
+    do: earlier(List.last(job_days(first, days)), Date.add(first, @horizon_days))
 
   defp next_working_day(day) do
     if InstallationCalendar.working_day(day),
@@ -138,4 +142,5 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
   end
 
   defp later(a, b), do: if(Date.compare(a, b) == :lt, do: b, else: a)
+  defp earlier(a, b), do: if(Date.compare(a, b) == :gt, do: b, else: a)
 end

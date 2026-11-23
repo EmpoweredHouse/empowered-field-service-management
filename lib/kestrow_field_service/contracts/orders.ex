@@ -287,8 +287,16 @@ defmodule KestrowFieldService.Contracts.Orders do
         "the window"
     )
 
-    invariant(:free_in_the_window, "A crew member is booked on no other order in the window")
-    invariant(:available_in_the_window, "A crew member has no unavailable day in the window")
+    invariant(
+      :free_in_the_window,
+      "A crew member is booked on no other order on a working day of the window"
+    )
+
+    invariant(
+      :available_in_the_window,
+      "A crew member has no unavailable day on a working day of the window"
+    )
+
     invariant(:on_the_crew_once, "An installer is on an order's crew once")
     invariant(:only_a_crew_member_is_released, "Only an installer on the crew is released")
 
@@ -944,6 +952,21 @@ defmodule KestrowFieldService.Contracts.Orders do
     rejected(:available_in_the_window)
   end
 
+  scenario "leave on the weekend inside a window keeps nobody off the crew" do
+    given(:order_accepted, @accepted)
+    given(:window_confirmed, %{window_from: "2027-01-15", window_to: "2027-01-18"})
+    given(:installer_registered, %{name: "Dan Okafor", region: :north})
+    given(:qualification_recorded, %{code: :fire_door_installer, valid_until: "2027-06-30"})
+
+    given(:unavailability_recorded, %{
+      unavailable_from: "2027-01-16",
+      unavailable_to: "2027-01-17"
+    })
+
+    command(:assign_installer)
+    expect(:installer_assigned, %{window_from: "2027-01-15", window_to: "2027-01-18"})
+  end
+
   scenario "an installer booked on another order in the window is not booked twice" do
     given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
 
@@ -1033,6 +1056,39 @@ defmodule KestrowFieldService.Contracts.Orders do
 
     command(:release_installer, %{reason: :planner_decision})
     expect(:installer_released, %{reason: :planner_decision})
+  end
+
+  scenario "a rescheduled window releases a booking made for the old one" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    given(:window_confirmed, %{
+      order_id: "order-1",
+      window_from: "2027-01-12",
+      window_to: "2027-01-13"
+    })
+
+    given(:installer_assigned, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      installer_name: "Dan Okafor",
+      window_from: "2027-01-12",
+      window_to: "2027-01-13"
+    })
+
+    given(:window_rescheduled, %{
+      order_id: "order-1",
+      window_from: "2027-01-19",
+      window_to: "2027-01-20",
+      reason: :customer_request
+    })
+
+    command(:release_installer, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      reason: :window_rescheduled
+    })
+
+    expect(:installer_released, %{reason: :window_rescheduled})
   end
 
   scenario "a release for the old window keeps a booking made for the new one" do
@@ -1231,7 +1287,14 @@ defmodule KestrowFieldService.Contracts.Orders do
       %{
         order_id: "order-early",
         stage: :scheduled,
-        crew: [%{installer_id: "inst-dan", name: "Dan Okafor"}]
+        crew: [
+          %{
+            installer_id: "inst-dan",
+            name: "Dan Okafor",
+            window_from: "2027-01-12",
+            window_to: "2027-01-13"
+          }
+        ]
       },
       %{order_id: "order-late", stage: :window_confirmed, crew: []},
       %{order_id: "order-new", stage: :received, status: :received}

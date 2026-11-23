@@ -97,7 +97,7 @@ quantity` of each SKU, summed over the order's lines.
   refused, `accepted_order_unchanged`: an order changes here, not by sending it again.
 - **Refused** `order_has_lines` with no line, `quantities_at_least_one` for a line or a component
   of quantity 0, `figures_within_reason` for more than 1,000 units of a line or a component, a
-  lead time outside 0 to 365 days or more than 2,400 crew minutes a unit, and `window_in_order`
+  lead time outside 0 to 365 days or crew minutes a unit outside 0 to 2,400, and `window_in_order`
   when `requested_to` is before `requested_from`.
 - Within four hours a planner confirms a window or proposes another (the process's promise);
   `order_status` shows which.
@@ -121,7 +121,8 @@ It answers one row: `earliest_start` and `estimated_end` (dates), `limited_by` (
 
 - **The start** is the first working day on or after the later of `as_of + parts_lead_days` and
   `requested_from`, on which two installers, each holding every required qualification valid
-  through the job, are free (no unavailable day, no booking) on each of the job's working days.
+  through the job, are free (no unavailable day, no booking) on each of the job's working days,
+  as the planner's booking of a crew requires.
   The job takes `install_hours / 16` working days, rounded up: two installers, eight hours each.
   A negative `parts_lead_days` counts as 0.
 - **Working days** are Monday to Friday, except England's bank holidays.
@@ -133,8 +134,10 @@ It answers one row: `earliest_start` and `estimated_end` (dates), `limited_by` (
   start moved later.
 - **`qualified_installers`** counts the region's installers holding every required qualification
   valid through the estimated end.
-- With no crew free within a year, a job longer than a year, or a code nobody holds,
-  `earliest_start` and `estimated_end` are `null` and `limited_by` is `"crew"`.
+- With no crew free within 366 days of the first possible start, a job of more than 366 working
+  days, or a code nobody holds, `earliest_start` and `estimated_end` are `null`, `limited_by` is
+  `"crew"`, and `qualified_installers` counts through the end of a job from that first start, at
+  most 366 days ahead.
 
 ## `order_status`
 
@@ -148,12 +151,14 @@ Param `order_id`. Answers `{"row": null}` for an order never handed over, and ot
 | `proposed_from`, `proposed_to` | another window proposed to the customer, or `null` |
 | `kit_status` | `to_order`, `on_order`, `to_pick`, `ready`, or `null` before the kit opens |
 | `kit_ready_by` | the day the kit will be ready |
-| `crew_assigned` | `true` once an installer is booked |
+| `crew_assigned` | `true` while an installer is booked for the confirmed window |
 | `received_at`, `window_confirmed_at`, `kitting_at`, `kitted_at`, `scheduled_at`, `on_site_at`, `installed_at` | when each stage was first reached, `null` until then |
 
 The row holds more (the order as accepted, the crew's names, the requested window), which the
-planner's board reads; Sales may ignore it. A stage that no longer holds falls back: a window
-rescheduled shows no crew at once, since its crew is released. A stage's timestamp stays.
+planner's board reads; Sales may ignore it. Each crew member carries the window they were booked
+for: a window rescheduled to other days keeps them in `crew`, with the old window and
+`crew_assigned: false`, until the application releases them. A stage that no longer holds falls
+back, and its timestamp stays.
 
 ## Decisions
 

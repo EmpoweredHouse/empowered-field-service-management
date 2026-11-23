@@ -149,9 +149,13 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       })
     )
 
-    # Before the releases arrive, the board shows no crew for the new window.
-    assert %{"crew" => [], "crew_assigned" => false, "stage" => "window_confirmed"} =
-             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+    # Before the releases arrive, the board shows the booking with its old window, and nobody
+    # booked for the new one.
+    assert %{
+             "crew" => [%{"installer_id" => ^dan, "window_from" => "2027-01-12"}],
+             "crew_assigned" => false,
+             "stage" => "window_confirmed"
+           } = row(query(conn, t.planner, "order_status", %{order_id: order_id}))
 
     EhOsContract.Testing.drain()
 
@@ -160,6 +164,44 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
     # Dan is free for the new window again, and can be booked on it.
     ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
+  end
+
+  test "a window rescheduled to the same days keeps its crew", %{conn: conn, tokens: t} do
+    dan = register(conn, t.planner, "Dan Okafor", "2027-06-30")
+    order_id = confirmed_order(conn, t)
+    ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
+
+    ok!(
+      command(conn, t.installer, "report_site_not_ready", %{
+        order_id: order_id,
+        problem: "no_power"
+      })
+    )
+
+    EhOsContract.Testing.drain()
+
+    ok!(
+      command(conn, t.planner, "reschedule_window", %{
+        order_id: order_id,
+        window_from: "2027-01-12",
+        window_to: "2027-01-13",
+        reason: "site_not_ready"
+      })
+    )
+
+    EhOsContract.Testing.drain()
+
+    assert %{
+             "crew" => [%{"installer_id" => ^dan}],
+             "crew_assigned" => true,
+             "stage" => "scheduled"
+           } =
+             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+
+    assert %{"rejected" => "on_the_crew_once"} =
+             conn
+             |> command(t.planner, "assign_installer", %{order_id: order_id, installer_id: dan})
+             |> json_response(422)
   end
 
   test "leave recorded in a window keeps the installer off its crew", %{conn: conn, tokens: t} do

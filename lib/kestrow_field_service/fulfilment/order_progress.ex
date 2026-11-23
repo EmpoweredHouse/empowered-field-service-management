@@ -3,7 +3,8 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
   `Orders`' `order_progress`: a row for each order, where it stands, written in the transaction
   of each event, so Sales and the planner read a command's result as soon as it returns. The kit
   comes from `Kitting`'s events, each of which carries the kit's status; the crew from the
-  bookings.
+  bookings, each with the window it was made for, and `crew_assigned` says whether one of them
+  is for the confirmed window.
   """
 
   use KestrowFieldService.Contracts.Orders, read_model: :order_progress
@@ -52,6 +53,7 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
         status: :window_confirmed,
         confirmed_from: event.window_from,
         confirmed_to: event.window_to,
+        crew_assigned: booked_for?(row.crew, event.window_from, event.window_to),
         window_confirmed_at: row.window_confirmed_at || at(event)
       ]
     end)
@@ -59,15 +61,14 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
 
   @impl true
   def window_rescheduled(%WindowRescheduled{} = event) do
-    # A rescheduled window releases every booking of the old one (`installation_window`), so the
-    # row shows no crew from now, not from when the releases arrive.
-    change(event, fn _row ->
+    # A booking keeps the window it was made for until `installation_window` releases it, as
+    # `crew_booking` holds it: the crew is assigned again only if a booking is for the new one.
+    change(event, fn row ->
       [
         status: :window_confirmed,
         confirmed_from: event.window_from,
         confirmed_to: event.window_to,
-        crew: [],
-        crew_assigned: false
+        crew_assigned: booked_for?(row.crew, event.window_from, event.window_to)
       ]
     end)
   end
@@ -86,11 +87,21 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
 
   @impl true
   def installer_assigned(%InstallerAssigned{} = event) do
-    member = %CrewMember{installer_id: event.installer_id, name: event.installer_name}
+    member = %CrewMember{
+      installer_id: event.installer_id,
+      name: event.installer_name,
+      window_from: event.window_from,
+      window_to: event.window_to
+    }
 
     change(event, fn row ->
       crew = Enum.reject(row.crew, &(&1.installer_id == event.installer_id)) ++ [member]
-      [crew: crew, crew_assigned: true, scheduled_at: row.scheduled_at || at(event)]
+
+      [
+        crew: crew,
+        crew_assigned: booked_for?(crew, row.confirmed_from, row.confirmed_to),
+        scheduled_at: row.scheduled_at || at(event)
+      ]
     end)
   end
 
@@ -98,7 +109,7 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
   def installer_released(%InstallerReleased{} = event) do
     change(event, fn row ->
       crew = Enum.reject(row.crew, &(&1.installer_id == event.installer_id))
-      [crew: crew, crew_assigned: crew != []]
+      [crew: crew, crew_assigned: booked_for?(crew, row.confirmed_from, row.confirmed_to)]
     end)
   end
 
@@ -156,6 +167,10 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
         :ok
     end
   end
+
+  # Whether someone on the crew is booked for the window `from`..`to`.
+  defp booked_for?(crew, from, to),
+    do: Enum.any?(crew, &(&1.window_from == from and &1.window_to == to))
 
   defp at(event), do: event.__meta__.occurred_at
   defp repo, do: EhOsContract.Config.fetch!(:repo)

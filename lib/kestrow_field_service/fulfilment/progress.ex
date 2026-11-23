@@ -7,7 +7,7 @@ defmodule KestrowFieldService.Fulfilment.Progress do
 
   @type standing :: %{
           required(:status) => atom(),
-          required(:crew) => list(),
+          required(:crew_assigned) => boolean(),
           required(:kit_status) => atom() | nil,
           required(:kitting_at) => DateTime.t() | nil,
           optional(atom()) => term()
@@ -19,7 +19,7 @@ defmodule KestrowFieldService.Fulfilment.Progress do
     cond do
       standing.status == :installed -> :installed
       standing.status == :on_site -> :on_site
-      standing.crew != [] -> :scheduled
+      standing.crew_assigned -> :scheduled
       standing.kit_status == :ready -> :kitted
       standing.kitting_at != nil -> :kitting
       standing.status in [:window_confirmed, :site_not_ready] -> :window_confirmed

@@ -5,8 +5,12 @@ defmodule KestrowFieldService.Fulfilment.Crew do
   estimate read with it, so the three agree.
 
   An installer here is a map: `qualifications`, a code to the last day it is valid;
-  `unavailable`, a list of `{from, to}`; and `bookings`, an order to its `{from, to}`.
+  `unavailable`, a list of `{from, to}`; and `bookings`, an order to its `{from, to}`. Days off
+  and bookings count only on working days: leave over a weekend inside a window keeps nobody off
+  its crew.
   """
+
+  alias KestrowFieldService.Contracts.Orders.DomainServices.InstallationCalendar
 
   @type range :: {Date.t(), Date.t()}
   @type installer :: %{
@@ -50,17 +54,10 @@ defmodule KestrowFieldService.Fulfilment.Crew do
     end)
   end
 
-  @doc "Whether `installer` can work every day of `from`..`to`: unavailable on none, booked on none."
+  @doc "Whether `installer` can work every working day of `from`..`to`: unavailable on none, booked on none."
   @spec free?(installer(), Date.t(), Date.t()) :: boolean()
   def free?(installer, from, to),
     do: not unavailable?(installer, from, to) and not booked?(installer, from, to, nil)
-
-  @doc "Whether `installer` can work each of `days`: unavailable on none, booked on none."
-  @spec free_on?(installer(), [Date.t()]) :: boolean()
-  def free_on?(installer, days) do
-    taken = installer.unavailable ++ Map.values(installer.bookings)
-    not Enum.any?(days, fn day -> Enum.any?(taken, &overlap?(&1, {day, day})) end)
-  end
 
   @doc "The earliest day one of `required` that `installer` holds stops being valid, or nil."
   @spec first_expiry(installer(), [atom()]) :: Date.t() | nil
@@ -71,10 +68,25 @@ defmodule KestrowFieldService.Fulfilment.Crew do
     |> Enum.min(Date, fn -> nil end)
   end
 
-  @doc "Whether two ranges of days share a day."
+  @doc "Whether two ranges of days share a working day."
   @spec overlap?(range(), range()) :: boolean()
-  def overlap?({a_from, a_to}, {b_from, b_to}),
-    do: Date.compare(a_from, b_to) != :gt and Date.compare(b_from, a_to) != :gt
+  def overlap?({a_from, a_to}, {b_from, b_to}) do
+    first = latest(a_from, b_from)
+    last = earliest(a_to, b_to)
+    Date.compare(first, last) != :gt and working_day_by?(first, last)
+  end
+
+  # Whether a working day falls in `day`..`last`: at most a long weekend is stepped over.
+  defp working_day_by?(day, last) do
+    cond do
+      Date.compare(day, last) == :gt -> false
+      InstallationCalendar.working_day(day) -> true
+      true -> working_day_by?(Date.add(day, 1), last)
+    end
+  end
+
+  defp latest(a, b), do: if(Date.compare(a, b) == :lt, do: b, else: a)
+  defp earliest(a, b), do: if(Date.compare(a, b) == :gt, do: b, else: a)
 
   defp missing(installer, required),
     do: Enum.reject(required, &Map.has_key?(installer.qualifications, &1))

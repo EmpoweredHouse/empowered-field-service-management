@@ -191,6 +191,8 @@ defmodule KestrowFieldService.Domain do
   value :crew_member, label: "Crew member" do
     field(:installer_id, :id)
     field(:name, :string)
+    field(:window_from, :date, label: "First day of the window booked for")
+    field(:window_to, :date, label: "Last day of the window booked for")
   end
 
   value :kit_line_view, label: "Kit line, as the kit sees it" do
