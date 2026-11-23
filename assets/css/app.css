@@ -1,0 +1,50 @@
+/* See the Tailwind configuration guide for advanced usage
+   https://tailwindcss.com/docs/configuration */
+
+@import "tailwindcss" source(none);
+
+/* ehos_app:design-system: the EmpoweredHouse design system, this application's default look. Its
+   tokens, their Tailwind utilities (bg-surface-1, text-fg-secondary, border-line-faint, …), one
+   daisyUI theme made of them, and its fonts, which the endpoint serves. Override a token at the
+   end of this file. For a look of your own, remove the import below and keep this comment, which
+   tells ehos_app's installer not to add it back; then turn daisyUI's themes back on, remove the
+   endpoint's Plug.Static for ehos_design, the two font preloads in the root layout, the
+   @source of its templates below, the import of its hooks and ...designHooks in
+   assets/js/app.js, and the dependency, and delete the page at /design-system, if there is one,
+   which shows the design system. */
+@import "../../deps/ehos_design/packages/ehos_design/priv/css/ehos_design.css";
+@import "phoenix-colocated/kestrow_field_service/colocated.css";
+@source "../css";
+@source "../js";
+@source "../../lib/kestrow_field_service_web";
+@source "../../deps/ehos_design/packages/ehos_design/lib";
+/* Required for Tailwind to automatically pick up changes in colocated CSS files in dev */
+@source "../../_build/dev/phoenix-colocated/kestrow_field_service/*/";
+
+/* A Tailwind plugin that makes "hero-#{ICON}" classes available.
+   The heroicons installation itself is managed by your mix.exs */
+@plugin "../vendor/heroicons";
+
+/* daisyUI Tailwind Plugin. */
+@plugin "daisyui/packages/bundle/daisyui" {
+  themes: false;
+}
+
+/* Add variants based on LiveView classes */
+@custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
+@custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
+@custom-variant phx-change-loading (.phx-change-loading&, .phx-change-loading &);
+
+/* Use the data attribute for dark mode  */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Make LiveView wrapper divs transparent for layout */
+[data-phx-session], [data-phx-teleported-src] { display: contents }
+
+/* This file is for your main application CSS */
+
+/* ehos_app:own-styles: this application's own styles. A token of the design system is overridden
+   here, after it, on :root; one that differs between the themes is overridden wherever the
+   tokens set it (deps/ehos_design/packages/ehos_design/README.md, "Changing the look"):
+
+   :root { --lime: #7dd3fc; } */

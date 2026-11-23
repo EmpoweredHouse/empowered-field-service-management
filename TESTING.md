@@ -1,0 +1,141 @@
+# Testing
+
+How the tests of KestrowFieldService are run and written. What a test is for in a given area is in that
+area's `AGENTS.md`.
+
+<!-- ehos_app:testing -->
+`ehos_app`, the template the application was generated from, writes this section, and an upgrade
+of the template rewrites it. Write this application's own conventions below it.
+
+## Running
+
+| What | Command |
+| --- | --- |
+| One test, while working on it | `mix test test/kestrow_field_service_web/health_test.exs:12` |
+| The suite | `mix test` |
+| Everything before a commit | `mix precommit` |
+| What CI runs | `ehosctl verify` |
+| The docs alone | `mix test test/harness_test.exs` |
+
+The suite needs PostgreSQL, as `config/test.exs` configures it: the one `mix setup` starts from
+`compose.yaml`. `ehosctl verify` runs CI's gates
+with the test environment's dependencies alone: `mix.lock` up to date, the dependency audit (from
+`ehosctl` 0.29.0), formatting, a compile with warnings as errors, Credo where `mix.lock` has it
+(from `ehosctl` 0.28.0), the tests, `mix eh_os_contract.check`, the schema check and the manifest.
+`mix precommit` runs the tests with warnings as errors, as it compiles.
+
+Dialyzer is not one of the gates. On a new project its first run builds a PLT for about a minute,
+later runs take seconds, and it reports a pattern that can never match at line 1 of a Phoenix
+controller, from Phoenix's macros, not the application's code. An application that wants it adds
+`{:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}`, ignores that line in
+`.dialyzer_ignore.exs`, runs `dialyzer` in `precommit`, and caches the PLT in CI.
+
+## Dependency advisories
+
+`mix precommit` starts with `mix hex.audit`, and CI's `ehosctl verify` runs it: a package in
+`mix.lock` that is retired or has a security advisory fails both, where `mix deps.get` only prints
+it. The fix is usually a patch release inside the requirement `mix.exs` already states:
+`mix deps.update <package>`.
+
+- **Hex 2.6.0 or later** (`mix hex.info`; `mix local.hex --force` updates it), which `precommit`
+  and CI's `ehosctl verify` refuse to run without. Hex before 2.6 passes an audit whose registry
+  fetch failed, without checking the package, and Hex before 2.5 checks retirements alone.
+- **A finding that does not reach the application** is acknowledged under `hex:` in `project/0`,
+  with a comment saying why: an advisory by any ID `mix hex.audit` prints for it, never its
+  package (`ignore_advisories: ["GHSA-…"]`), a retired package under
+  `ignore_retirements: [:package]`.
+- **A new advisory fails `main` and a hotfix too**, since the image is built only once `check`
+  passes: the hotfix carries the update or the acknowledgement.
+- **It needs the network.** Hex 2.6 fails when it cannot fetch the registry, where 2.5 audits
+  against its cache without saying so; `HEX_OFFLINE=1 mix precommit` audits against the cache.
+- `precommit` runs it through `hex_audit/1` in `mix.exs`, as a process of its own: as a task of
+  the alias it is not found after `compile`, and a finding would not stop the steps after it.
+
+## The loop
+
+Red, green, refactor. Write the failing test first, and watch it fail for the reason you expect.
+Write the least code that passes, then clean up with the test green. Run the one file you are
+working on while you iterate, and `mix precommit` once before the pull request.
+
+## Testing a contract
+
+A contract is tested at three levels, cheapest first.
+
+1. **Its scenarios.** Every `scenario` in a contract is an example of its behaviour, and every
+   invariant has a `rejected` one. A test file with
+   `use EhOsContract.ScenarioCase, contract: <Contract>` runs each scenario against the
+   implementation, as a test of its own.
+2. **Its properties**, where a contract's state is worth exploring:
+   `use EhOsContract.PropertyCase, contract: <Contract>` folds generated histories and checks that
+   every command decides within the contract. It needs `{:stream_data, "~> 1.1", only: :test}`.
+3. **Its commands, as a caller reaches them**: through `/api`, with a credential.
+   `EhOsContract.Auth.Testing` gives a test a key the application trusts (`pin_keys: true` in
+   `config/test.exs`) and `credential/2`, which issues a credential with the capabilities named.
+   `test/kestrow_field_service_web/entries_api_test.exs` is the pattern:
+   - one test with a credential that holds the command's capability, which succeeds;
+   - `assert_every_entry_refuses/2` over the contracts, which checks that every command refuses a
+     credential without its capability;
+   - one call without a credential, refused with 401.
+
+Every append to the engine's log takes one lock, held for the sandbox's whole transaction, so a
+test that dispatches is `async: false`. `config/test.exs` sets `subscriptions: :manual`: reactions
+do not run on their own in tests, and a test that needs one drains it with
+`EhOsContract.Testing.drain/1`.
+
+## Tests the template wrote
+
+- `test/kestrow_field_service_web/health_test.exs`: the health endpoints, live always, and ready once the
+  application holds a key.
+- `test/kestrow_field_service_web/sign_in_test.exs`: signing in answers 503 where EHOS is not configured,
+  and the development sign-in is neither compiled nor turned on outside development.
+- `KestrowFieldServiceWeb.AccessControllerTest`: `/access` sends a visitor to sign in
+  and refuses a request that is not a page's; the page, rendered from an actor, shows who is
+  signed in and what their sign-in grants, or that it grants nothing here.
+- `test/harness_test.exs`: the docs. Relative links and `docs/*.md` paths resolve; `AGENTS.md`,
+  `README.md`, `VISION.md` and a skill's `SKILL.md` stay within 200 lines, `ARCHITECTURE.md`,
+  `DEVELOPMENT.md` and `docs/*.md` within 400, `TESTING.md` within 300; nothing cites an ADR. It
+  is the application's once written, so a project generated by an earlier template keeps the
+  checks it was generated with.
+
+## Doubles
+
+[docs/elixir.md](docs/elixir.md), "Behaviours", says what is a behaviour; this is how a test
+replaces one. The `ehos-app:elixir` skill has the examples.
+
+- **A mock per behaviour**, declared with `Hammox.defmock/2` in `test/support/mocks.ex` and named in
+  `config/test.exs`. Hammox checks each `expect` and `stub` against the behaviour's types; a
+  default from `stub_with/2` is not checked.
+  `KestrowFieldService.ClockMock` is one, and `test/kestrow_field_service/clock_test.exs` holds the real clock to its
+  behaviour with `Hammox.Protect`. A test
+  never swaps an implementation with `Application.put_env/3` or `System.put_env/2`, and is never
+  made non-async for it.
+- **`setup_mocks/1`**, which `DataCase` and `ConnCase` call, sets Mox's mode from the test
+  (private when `async`, global otherwise), verifies expectations when the test ends, and stubs
+  the defaults `mocks.ex` names. A process the test did not start needs `allow/3`.
+- **`expect/4` for the call a test is about**, in `mock_<function>` helpers at the bottom of the
+  file; `expect(mock, :fun, 0, ...)` for a call that must not happen. `Hammox.Protect` holds an
+  implementation to its behaviour in its own test.
+- **Mock at the level the code under test calls.** A page's test runs the real context, or mocks
+  the context function it calls; never what lies beneath it, and never the sign-in pipeline.
+  `KestrowFieldServiceWeb.AccessControllerTest` goes through the real sign-in, a visitor's case included.
+- **Data from factories**, in `test/support/factories.ex` (ExMachina), imported by the cases: a
+  factory for every struct more than one test builds, and no `sample_x/1` builders in test files.
+  A test overrides only the fields its scenario is about (`insert(:order, total: 0)`), and reads
+  the rest from what the factory built, never as a literal repeating the factory's default.
+- **A test's name is its scenario**, never the implementation's (`impl`), and it compares the
+  whole answer with `==`. The happy path comes first in a `describe`; `defp` and the `mock_*`
+  helpers come last in the file.
+
+## Rules
+
+- **A test must fail when what it guards is removed.** Undo the fix, run the test, and see it red
+  before you push.
+- **No network, no wall clock, no state shared between tests**, unless the test is about them.
+  The clock and the environment are ways out where a test must say what they hold.
+<!-- /ehos_app:testing -->
+
+## This application's tests
+
+<!-- What holds for this application's tests beyond the above: the ways out it mocks and the
+defaults `setup_mocks/1` gives them, fixtures beyond the factories, tests that are slow or need
+setup. -->

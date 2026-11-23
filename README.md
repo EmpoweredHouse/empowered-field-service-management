@@ -1,0 +1,71 @@
+# KestrowFieldService
+
+<!-- One sentence: what this application does, and for whom. VISION.md holds the rest. -->
+
+<!-- ehos_app:readme -->
+This application runs on [EHOS](https://github.com/EmpoweredHouse/eh-os), a platform for the
+software a company runs its business on. Its business rules are written as contracts, in
+`lib/kestrow_field_service/contracts/`. EHOS deploys it from what `ehos.yaml` declares, and every action
+taken through it is authorised and recorded. [VISION.md](VISION.md) says what that means for this
+application.
+
+`ehos_app`, the template the application was generated from, writes this section, and an upgrade
+of the template rewrites it. The rest of the file is the application's.
+
+## Quick start
+
+You need [mise](https://mise.jdx.dev), Docker, which runs PostgreSQL from `compose.yaml`, and
+`ehosctl`, the command-line tool for EHOS:
+
+```sh
+mise use -g github:EmpoweredHouse/ehos-tools   # ehosctl
+mise install                                    # the Erlang and Elixir .tool-versions pins
+mix setup                                       # dependencies, the database, the assets
+mix phx.server
+```
+
+The application answers at [localhost:4000](http://localhost:4000), and
+its health checks at `localhost:4001/health/ready`. People sign in through EHOS;
+locally, at the `/dev/sign-in` address the terminal prints ([DEVELOPMENT.md](DEVELOPMENT.md)), and
+the tests sign in with a test credential.
+
+## Everyday commands
+
+| What | Command |
+| --- | --- |
+| Run the tests | `mix test` |
+| Check everything before a commit | `mix precommit` |
+| Check what CI checks, and have EHOS check `ehos.yaml` and the manifest | `ehosctl verify` |
+| See the domain and its contracts as a tree | `mix eh_os_contract.view --details` |
+| Deploy a build | `ehosctl deploy kestrow-field-service --env <env> --image <image> --manifest <file> [--graph <file>]…` |
+| See whether the template, the engine or EHOS has a newer release | `ehosctl versions` |
+
+How a change is made, built and deployed, step by step: [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## Read next
+
+| Doc | What it holds |
+| --- | --- |
+| [VISION.md](VISION.md) | What the application is for, and what EHOS asks of it |
+| [DEVELOPMENT.md](DEVELOPMENT.md) | The development cycle, contract first; running, building, deploying, upgrading |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How a request flows, what starts in what order, what EHOS gives the application |
+| [TESTING.md](TESTING.md) | How tests are run and written |
+| [AGENTS.md](AGENTS.md) | The rules for coding agents, which hold for people too |
+
+## What it is built on
+
+| Part | What it is | Its docs |
+| --- | --- | --- |
+| [EHOS](https://github.com/EmpoweredHouse/eh-os) | The platform: identity, deployment, governance | Its [vision](https://github.com/EmpoweredHouse/eh-os/blob/main/docs/VISION.md), [architecture](https://github.com/EmpoweredHouse/eh-os/blob/main/docs/ARCHITECTURE.md) and [`ehos.yaml`](https://github.com/EmpoweredHouse/eh-os/blob/main/docs/ehos-yaml.md) |
+| [`ehosctl`](https://github.com/EmpoweredHouse/ehos-tools/blob/main/packages/ehosctl/README.md) | The command-line tool: verify, deploy, call, upgrade | `ehosctl help <command>` |
+| [`eh_os_contract`](https://github.com/EmpoweredHouse/eh-os-contract) | The contract engine: the domain and contract DSLs, dispatch, the event log | `deps/eh_os_contract/packages/eh_os_contract/docs/contract.md`, and the rest of `docs/` beside it |
+| `eh_os_contract_auth` | Verifies the credentials EHOS issues, and signs people in | `deps/eh_os_contract_auth/packages/eh_os_contract_auth/README.md` |
+| `ehos_design` | The EmpoweredHouse design system, the default look | `deps/ehos_design/packages/ehos_design/README.md` |
+| [`ehos_app`](https://github.com/EmpoweredHouse/ehos-tools) | The template, kept as a dependency so it can be upgraded | `deps/ehos_app/packages/ehos_app/README.md` |
+
+The paths are under `deps/`, at the versions `mix.lock` holds, once `mix deps.get` has run.
+<!-- /ehos_app:readme -->
+
+## License
+
+See [LICENSE](LICENSE).

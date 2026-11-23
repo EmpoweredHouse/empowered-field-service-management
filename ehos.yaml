@@ -1,0 +1,39 @@
+# What this application needs from EHOS in order to run, and nothing about how EHOS provides
+# it. EHOS defines this format, https://github.com/empoweredhouse/eh-os/blob/main/docs/ehos-yaml.md
+# explains every field, and the schema below is EHOS's, as eh_os_contract_auth carries it: an
+# editor finds it once `mix deps.get` has run. The application's name is its contract domain's,
+# so it is not written here.
+# yaml-language-server: $schema=deps/eh_os_contract_auth/packages/eh_os_contract_auth/priv/schemas/ehos.yaml/v7.json
+schema: ehos.yaml/v7
+needs:
+  database:
+    engine: postgres
+    version: ">= 16"
+    migrate: [/app/bin/migrate]
+    # Run in an ephemeral environment only, never in production, after the migration and at
+    # every start, so it must be idempotent: priv/repo/seeds.exs, through KestrowFieldService.Seed.
+    seed: [/app/bin/kestrow_field_service, eval, "KestrowFieldService.Seed.run()"]
+  # The CPU and memory its containers ask for. Without it each takes its environment's defaults;
+  # a workload that needs more says so, and a deployment its environment's quota has no room for
+  # is refused. `memory` is also the most a container may use.
+  # compute:
+  #   cpu: 250m
+  #   memory: 1Gi
+  # The utility services it calls, each an entry with the service's name. It takes
+  # `schema: ehos.yaml/v8` and v8.json in the comment above, and EHOS 0.29.0 or later; the
+  # address comes in EHOS_SERVICE_<NAME>_URL once a service agreement holds (ARCHITECTURE.md,
+  # "Calling a utility service").
+  # services:
+  #   - name: invoice-converter
+serves:
+  - name: web
+    port: 4000
+    public: true
+# People sign in to the pages `web` serves through EHOS, which returns them there. `{}` asks for
+# this application's credential alone; `applications:` names the others the pages call as the
+# person, each of which agrees on its own side in EHOS first.
+sign_in: {}
+health:
+  port: 4001
+  ready: /health/ready
+  live: /health/live
