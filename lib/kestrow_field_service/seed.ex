@@ -33,11 +33,14 @@ defmodule KestrowFieldService.Seed do
   # (ehos-tools#646).
   @not_seeded %{
     KestrowFieldService.Contracts.Orders.Commands.ReleaseInstaller =>
-      "it undoes a booking, and the story keeps every crew it books"
+      "it undoes a booking, and the story keeps every crew it books",
+    KestrowFieldService.Contracts.Orders.Commands.ReportInstalled =>
+      "no order of the design's demo data is installed yet: KO-0089's crew is on site"
   }
 
   # Refusals that mean a step's fact is already there, under a key of its own: the seed done.
-  @already [:line_opened_once]
+  # The series' first number is set once, and stands from a run before.
+  @already [:line_opened_once, :numbers_start_once]
 
   @doc "Runs the seed as EHOS does, with the application's configuration (`run/1`)."
   @spec run() :: :ok
