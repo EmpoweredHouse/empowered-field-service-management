@@ -5,7 +5,9 @@ defmodule KestrowFieldService.Fulfilment.OrderTimeline do
 
   The plan: received on acceptance; the window answered within four hours (the promise); kitting
   once the window is confirmed; kitted by the day the kit's latest event says; scheduled by the
-  day before the window; on site on its first day; installed by the end of its last.
+  day before the window; on site on its first day; installed by the end of its last. A plan that
+  changes, a window rescheduled or a kit's day moved, keeps the one it replaced in
+  `previous_planned_at`, so the timeline shows the slip. Each row carries the order's reference.
   """
 
   use KestrowFieldService.Contracts.Orders, read_model: :order_timeline
