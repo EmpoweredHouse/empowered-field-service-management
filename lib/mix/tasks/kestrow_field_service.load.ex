@@ -14,7 +14,8 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
     `KESTROW_LOAD_TOKEN_<ROLE>` for their role (`PLANNER`, `WAREHOUSE`, `SALES_COORDINATOR`,
     `INSTALLER`).
   - `--until handover` stops before Sales hands KQ-0147 over, for a demonstration that hands it
-    over live.
+    over live; `--until <time>`, an ISO 8601 time in UTC, before that moment of the story, such
+    as `2026-11-25T10:13:00Z` for the inbox at 10:14, with KO-0093 handed over and not answered.
   - `--remote` lets it load an address other than this machine's; without it the task refuses.
   - `--dev` signs in as each of the story's people through the development sign-in of a
     `mix phx.server` on this machine, with the `EH_OS_CONTRACT_DEV_TOKEN` it printed, instead of
@@ -59,7 +60,16 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
 
   defp steps(nil), do: Story.steps()
   defp steps("handover"), do: Story.steps(Story.handover())
-  defp steps(other), do: Mix.raise("--until knows handover, not #{other}")
+
+  defp steps(moment) do
+    case DateTime.from_iso8601(moment) do
+      {:ok, at, 0} ->
+        Story.steps(at)
+
+      _other ->
+        Mix.raise("--until takes handover or a time in UTC (2026-11-25T10:13:00Z), not #{moment}")
+    end
+  end
 
   defp local!(url, remote?, dev?) do
     local? = URI.parse(url).host in ["localhost", "127.0.0.1", "::1"]

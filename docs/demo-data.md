@@ -48,6 +48,7 @@ export KESTROW_LOAD_TOKEN_KASIA=…    # or KESTROW_LOAD_TOKEN_INSTALLER, for bo
 export KESTROW_LOAD_TOKEN_TOM=…
 mix kestrow_field_service.load --remote                    # the whole story
 mix kestrow_field_service.load --remote --until handover   # stop before KQ-0147
+mix kestrow_field_service.load --dev --until 2026-11-25T10:13:00Z   # the inbox at 10:14
 ```
 
 - **A credential** is `ehosctl credential kestrow-field-service`, for the person signed in to
