@@ -157,6 +157,8 @@ defmodule KestrowFieldServiceWeb.History do
   """
   @spec stages(map()) :: [map()]
   def stages(%{stages: stages, order: order, history: history}) do
+    stages = Enum.map(stages, &moved_arrival/1)
+
     now_position =
       stages |> Enum.filter(& &1.reached_at) |> Enum.map(& &1.position) |> Enum.max(fn -> 0 end)
 
@@ -182,6 +184,20 @@ defmodule KestrowFieldServiceWeb.History do
       }
     end
   end
+
+  @doc """
+  The stage as it stands for the window in force: a crew's arrival for a window that moved
+  (reached before the plan now in force) is the plan replaced, not the stage reached.
+  """
+  @spec moved_arrival(map()) :: map()
+  def moved_arrival(
+        %{stage: :on_site, reached_at: %DateTime{} = at, planned_at: %DateTime{} = planned} =
+          stage
+      ) do
+    if DateTime.compare(at, planned) == :lt, do: %{stage | reached_at: nil}, else: stage
+  end
+
+  def moved_arrival(stage), do: stage
 
   @doc "A stage's name."
   @spec name(atom()) :: String.t()

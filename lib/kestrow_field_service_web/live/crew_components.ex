@@ -203,7 +203,9 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
                                                                                    do: "is",
                                                                                    else: "are"} on {@view.order.order_reference} for {Format.range(
                     @view.window_from,
-                    @view.window_to, year: true)}.
+                    @view.window_to,
+                    year: true
+                  )}.
                 </span>
                 <div style="display: flex; gap: 8px; margin-top: 10px;">
                   <.link navigate={~p"/schedule"} class="btn btn-primary btn-sm">Open the schedule</.link>

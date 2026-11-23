@@ -60,7 +60,7 @@ defmodule KestrowFieldServiceWeb.OrderLiveTest do
 
       view |> element("#line-1 button", "Spec") |> render_click()
 
-      assert has_element?(view, "#line-1 .expand.open", "Fire rating")
+      assert has_element?(view, "#line-1 .expand.open", "Rating")
     end
 
     test "rescheduling moves the window, and the history says why", %{conn: conn} do

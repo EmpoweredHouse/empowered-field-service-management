@@ -402,6 +402,7 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
     order = view.order
 
     view.stages
+    |> Enum.map(&History.moved_arrival/1)
     |> Enum.with_index()
     |> Enum.map(fn {stage, i} ->
       planned = planned_day(stage)

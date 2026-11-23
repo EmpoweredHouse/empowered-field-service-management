@@ -2,8 +2,9 @@ defmodule KestrowFieldService.Record do
   @moduledoc """
   How the promises and the work have gone, week by week, for the pages' figures: the engine's
   verdicts for each week the log holds (`KestrowFieldService.Planning.promise_outcomes/3`), and
-  `KestrowFieldService.DemoHistory` for a week before the log began, which the page labels as
-  demo data. The log begins on the Monday of the first order the board knows.
+  `KestrowFieldService.DemoHistory` for the twelve weeks before 23 November 2026, which the page
+  labels as demo data: the demo's story records facts in those weeks too, and they are not
+  counted twice.
   """
 
   alias EhOsContract.Actor
@@ -28,29 +29,19 @@ defmodule KestrowFieldService.Record do
   @spec monday(Date.t()) :: Date.t()
   def monday(%Date{} = day), do: Date.add(day, 1 - Date.day_of_week(day))
 
-  @doc "The Monday of the week the log began, from the board's first order; `today`'s with none."
-  @spec log_began([map()], Date.t()) :: Date.t()
-  def log_began(board, today) do
-    board
-    |> Enum.map(&DateTime.to_date(&1.received_at))
-    |> Enum.min(Date, fn -> today end)
-    |> monday()
-  end
-
   @doc """
-  The `count` whole weeks before the week of `today`, oldest first: the fixture's for a week
-  before the log began, the engine's verdicts otherwise. Kit ready by the start and a site not
+  The `count` whole weeks before the week of `today`, oldest first: the fixture's for a week it
+  has, the engine's verdicts otherwise. Kit ready by the start and a site not
   ready come from the board's timestamps for a week of the log.
   """
   @spec weeks(Actor.t(), [map()], Date.t(), pos_integer()) :: {:ok, [week()]} | {:error, term()}
   def weeks(%Actor{} = actor, board, today, count) do
     this_week = monday(today)
-    began = log_began(board, today)
     mondays = for n <- count..1//-1, do: Date.add(this_week, -7 * n)
-    logged = Enum.filter(mondays, &(Date.compare(&1, began) != :lt))
+    logged = Enum.reject(mondays, &DemoHistory.week/1)
 
     with {:ok, outcomes} <- outcomes(actor, logged) do
-      {:ok, Enum.map(mondays, &week(&1, began, outcomes, board))}
+      {:ok, Enum.map(mondays, &week(&1, outcomes, board))}
     end
   end
 
@@ -65,17 +56,9 @@ defmodule KestrowFieldService.Record do
     Planning.promise_outcomes(actor, List.first(mondays), Date.add(List.last(mondays), 6))
   end
 
-  defp week(monday, began, outcomes, board) do
-    if Date.compare(monday, began) == :lt do
-      from_fixture(monday)
-    else
-      from_log(monday, outcomes, board)
-    end
-  end
-
-  defp from_fixture(monday) do
+  defp week(monday, outcomes, board) do
     case DemoHistory.week(monday) do
-      nil -> empty(monday, true)
+      nil -> from_log(monday, outcomes, board)
       week -> Map.put(week, :demo?, true)
     end
   end

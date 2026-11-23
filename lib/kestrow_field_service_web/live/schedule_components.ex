@@ -389,7 +389,12 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
     end
   end
 
-  defp on_site(%{on_site_at: %DateTime{} = at, installed_at: installed}, days, today) do
+  defp on_site(
+         %{status: status, on_site_at: %DateTime{} = at, installed_at: installed},
+         days,
+         today
+       )
+       when status in [:on_site, :installed] do
     day = Format.local_day(at)
     until = if installed, do: Format.local_day(installed), else: today
 
@@ -415,7 +420,7 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
 
   defp diamond(%{order: %{confirmed_from: nil}}, _days), do: []
   defp diamond(%{order: %{kit_ready_by: nil}}, _days), do: []
-  defp diamond(%{order: %{on_site_at: %DateTime{}}}, _days), do: []
+  defp diamond(%{order: %{status: :on_site}}, _days), do: []
 
   defp diamond(%{order: order} = row, days) do
     {background, ring} =

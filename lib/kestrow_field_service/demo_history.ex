@@ -1,9 +1,9 @@
 defmodule KestrowFieldService.DemoHistory do
   @moduledoc """
-  The twelve weeks before the log began, as the UI design's demo data has them (w/c 31 August to
+  The twelve weeks before 23 November 2026, as the UI design's demo data has them (w/c 31 August to
   w/c 16 November 2026): a fixture of the pages, never facts of the log (docs/planning.md, "No
-  imported history"). A page uses a week of it only where the log holds nothing yet, for a week
-  before the first order the board knows, and labels what it draws from it as demo data.
+  imported history"). A page uses a week of it in place of what the log holds for that week, and
+  labels what it draws from it as demo data: "history before 23 Nov is demo data".
 
   Each week: orders answered and how many within four hours, windows ended and how many
   installed within them, starts and how many had the kit ready, visits to a site not ready and

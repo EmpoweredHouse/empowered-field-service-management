@@ -8,6 +8,68 @@ config :eh_os_contract_auth,
   granter: EhOsContract.Auth.Grants.Local,
   mail_sender: EhOsContract.Auth.Mail.Local
 
+# The people of the demo's story (KestrowFieldService.Seed.Story.people/0), so the pages name the
+# person signed in and who acted: sign in at /dev/sign-in with one's id as the subject, e.g.
+# Rachel Hirst, the planner, as 6f1c2a90-4e7b-4d21-8c3a-5e9d00000001 (docs/demo-data.md).
+config :eh_os_contract_auth, EhOsContract.Auth.People.Directory.Static,
+  people: [
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000001",
+      email: "rachel@kestrow.example",
+      name: "Rachel Hirst"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000002",
+      email: "andy@kestrow.example",
+      name: "Andy Kaye"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000003",
+      email: "ruth@kestrow.example",
+      name: "Ruth Ellison"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000011",
+      email: "dan@kestrow.example",
+      name: "Dan Whitfield"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000012",
+      email: "priya@kestrow.example",
+      name: "Priya Nair"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000013",
+      email: "tom@kestrow.example",
+      name: "Tom Ashworth"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000014",
+      email: "gareth@kestrow.example",
+      name: "Gareth Lloyd"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000015",
+      email: "kasia@kestrow.example",
+      name: "Kasia Nowak"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000016",
+      email: "liam@kestrow.example",
+      name: "Liam O'Connor"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000017",
+      email: "sam@kestrow.example",
+      name: "Sam Okafor"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000018",
+      email: "joe@kestrow.example",
+      name: "Joe Barraclough"
+    }
+  ]
+
 # Configure your database
 config :kestrow_field_service, KestrowFieldService.Repo,
   username: "postgres",

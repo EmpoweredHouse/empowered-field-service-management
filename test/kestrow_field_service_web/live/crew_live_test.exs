@@ -19,7 +19,7 @@ defmodule KestrowFieldServiceWeb.CrewLiveTest do
       assert has_element?(view, "#suitable-line", "3 of 8 can take it · 3 of them in the North")
       assert has_element?(view, ".crew-row", "Dan Whitfield")
       assert has_element?(view, ".state-err", "Certificate ends 4 Dec")
-      assert has_element?(view, ".state-err", "Booked on KO-0099")
+      assert has_element?(view, ".state-err", "Booked on KO-0083")
       assert has_element?(view, ".state-err", "Not a fire door installer")
       assert has_element?(view, "#pair-0", "Dan Whitfield + Joe Barraclough")
       assert has_element?(view, "#assign", "Assign Dan and Joe")

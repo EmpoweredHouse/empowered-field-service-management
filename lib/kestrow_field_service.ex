@@ -17,6 +17,7 @@ defmodule KestrowFieldService do
       OrderView,
       People,
       Planning,
+      Load,
       Schedule,
       Seed.Load,
       Seed.Story,
