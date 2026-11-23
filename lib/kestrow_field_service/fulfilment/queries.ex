@@ -75,7 +75,11 @@ defmodule KestrowFieldService.Fulfilment.EstimateInstallationWindowQuery do
 
     answer =
       CrewCalendar.installers(:estimate)
-      |> Estimate.estimate(request, params.as_of || Clock.current().today())
+      |> Estimate.estimate(
+        request,
+        params.as_of || Clock.current().today(),
+        CrewCalendar.holds()
+      )
 
     struct(Row, answer)
   end
