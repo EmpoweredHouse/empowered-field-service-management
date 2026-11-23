@@ -671,31 +671,42 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
     "Certificates valid to #{dates}"
   end
 
-  defp pair_line(pair, view) do
-    [a, b] = pair.installers
+  defp pair_line(%{installers: [a | _] = installers, in_region: 2} = pair, view) do
+    back = Enum.find(installers, & &1.back_from_leave)
+    homes = homes(pair)
+    region = Orders.region(a.region)
     days = length(view.working_days)
-    back = Enum.find(pair.installers, & &1.back_from_leave)
 
     cond do
-      pair.in_region == 2 and back ->
-        "Both #{Orders.region(a.region)}; #{Format.first_name(back.installer_name)} is back from leave on #{Format.day(back.back_from_leave)}."
+      back ->
+        "Both #{region}; #{Format.first_name(back.installer_name)} is back from leave on #{Format.day(back.back_from_leave)}."
 
-      pair.in_region == 2 and homes(pair) ->
-        "Both #{Orders.region(a.region)}, from #{homes(pair)}, and free all #{days} days."
-
-      pair.in_region == 2 ->
-        "Both #{Orders.region(a.region)}, and free all #{days} days."
-
-      pair.in_region == 0 and homes(pair) != nil ->
-        "From #{homes(pair)}: #{Format.plural(nights(view.working_days), "night", "nights")} away each."
-
-      pair.in_region == 0 and a.region == b.region ->
-        "Both #{Orders.region(a.region)}: #{Format.plural(nights(view.working_days), "night", "nights")} away each."
+      homes ->
+        "Both #{region}, from #{homes}, and free all #{days} days."
 
       true ->
-        "From the #{Orders.region(a.region)} and the #{Orders.region(b.region)}: free all #{days} days."
+        "Both #{region}, and free all #{days} days."
     end
   end
+
+  defp pair_line(%{installers: [a, b], in_region: 0} = pair, view) do
+    nights = Format.plural(nights(view.working_days), "night", "nights")
+
+    cond do
+      homes = homes(pair) ->
+        "From #{homes}: #{nights} away each."
+
+      a.region == b.region ->
+        "Both #{Orders.region(a.region)}: #{nights} away each."
+
+      true ->
+        "From the #{Orders.region(a.region)} and the #{Orders.region(b.region)}: #{nights} away each."
+    end
+  end
+
+  defp pair_line(%{installers: [a, b]}, view),
+    do:
+      "From the #{Orders.region(a.region)} and the #{Orders.region(b.region)}: free all #{length(view.working_days)} days."
 
   # The nights a crew stays away for the window's working days: home at each weekend.
   defp nights(days) do
