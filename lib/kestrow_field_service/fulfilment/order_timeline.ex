@@ -36,6 +36,15 @@ defmodule KestrowFieldService.Fulfilment.OrderTimeline do
   end
 
   @impl true
+  def order_numbered(%OrderNumbered{order_id: order_id, order_reference: reference}) do
+    repo().update_all(from(r in Row, where: r.order_id == ^order_id),
+      set: [order_reference: reference]
+    )
+
+    :ok
+  end
+
+  @impl true
   def window_confirmed(%WindowConfirmed{} = event) do
     reached(event, :window_confirmed)
     plan(event.order_id, :kitting, at(event), only_unplanned: true)
@@ -97,10 +106,24 @@ defmodule KestrowFieldService.Fulfilment.OrderTimeline do
     plan(order_id, :installed, Progress.start_of(Date.add(to, 1)))
   end
 
-  defp plan(order_id, stage, planned_at, opts \\ []) do
-    query = from(r in Row, where: r.order_id == ^order_id and r.stage == ^stage)
-    query = if opts[:only_unplanned], do: where(query, [r], is_nil(r.planned_at)), else: query
-    repo().update_all(query, set: [planned_at: planned_at])
+  # A stage not planned yet takes the plan; one planned already keeps what it replaces in
+  # `previous_planned_at`, so the timeline shows a slip. `only_unplanned:` leaves a plan alone.
+  defp plan(order_id, stage, planned_at, opts \\ [])
+
+  defp plan(_order_id, _stage, nil, _opts), do: :ok
+
+  defp plan(order_id, stage, planned_at, opts) do
+    stage_row = from(r in Row, where: r.order_id == ^order_id and r.stage == ^stage)
+
+    repo().update_all(where(stage_row, [r], is_nil(r.planned_at)), set: [planned_at: planned_at])
+
+    unless opts[:only_unplanned] do
+      stage_row
+      |> where([r], not is_nil(r.planned_at) and r.planned_at != ^planned_at)
+      |> update([r], set: [previous_planned_at: r.planned_at, planned_at: ^planned_at])
+      |> repo().update_all([])
+    end
+
     :ok
   end
 

@@ -27,6 +27,7 @@ defmodule KestrowFieldServiceWeb.ApiTest do
         unavailable_to: "2026-12-24"
       },
       "accept_order" => Map.put(sales_order(), :order_id, @order),
+      "start_order_numbers" => %{series: "KO", first_number: 84},
       "propose_window" => window,
       "confirm_window" => window,
       "reschedule_window" => Map.put(window, :reason, "customer_request"),
@@ -49,6 +50,7 @@ defmodule KestrowFieldServiceWeb.ApiTest do
       "installers" => %{},
       "expiring_qualifications" => %{},
       "order_status" => %{order_id: @order},
+      "order_numbering" => %{},
       "schedule_board" => %{},
       "order_timeline" => %{},
       "estimate_installation_window" => estimate_params(),

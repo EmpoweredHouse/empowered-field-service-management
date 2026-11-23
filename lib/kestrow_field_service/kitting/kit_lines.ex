@@ -12,6 +12,7 @@ defmodule KestrowFieldService.Kitting.KitLines do
   def line_opened(%LineOpened{} = event) do
     row = %{
       order_id: event.order_id,
+      order_reference: event.order_reference,
       sku: event.sku,
       label: event.label,
       quantity: event.quantity,

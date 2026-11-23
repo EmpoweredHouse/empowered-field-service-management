@@ -25,6 +25,7 @@
       label: [type: :string],
       lead_days: [type: :integer],
       order_id: [type: :id],
+      order_reference: [type: :string, optional: true],
       quantity: [type: :integer],
       ready_by: [type: :date],
       sku: [type: :id]
@@ -74,6 +75,12 @@
       reason: [type: {:enum, [:planner_decision, :window_rescheduled]}]
     ]
   },
+  "kestrow-field-service.orders.numbering_started" => %{
+    1 => [
+      first_number: [type: :integer],
+      series: [type: :id]
+    ]
+  },
   "kestrow-field-service.orders.order_accepted" => %{
     1 => [
       customer_name: [type: :string],
@@ -108,7 +115,7 @@
       ],
       order_id: [type: :id],
       postcode: [type: :string],
-      quote_reference: [type: :string],
+      quote_reference: [type: :string, optional: true],
       requested_from: [type: :date],
       requested_to: [type: :date],
       site_address: [type: :string]
@@ -117,6 +124,14 @@
   "kestrow-field-service.orders.order_installed" => %{
     1 => [
       order_id: [type: :id]
+    ]
+  },
+  "kestrow-field-service.orders.order_numbered" => %{
+    1 => [
+      number: [type: :integer],
+      order_id: [type: :id],
+      order_reference: [type: :string],
+      series: [type: :id]
     ]
   },
   "kestrow-field-service.orders.site_found_not_ready" => %{

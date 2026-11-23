@@ -26,10 +26,26 @@ defmodule KestrowFieldService.Domain do
           "site, and the dates the customer asked for"
     )
 
+    term("Order reference",
+      definition:
+        "The number field service gives an order when it accepts it, in acceptance order: " <>
+          "the series and four digits, KO-0084"
+    )
+
+    term("Series", definition: "The letters every order reference starts with: KO")
+
+    term("Direct order",
+      definition:
+        "An order field service takes in itself, with no Sales quote: a security doorset, which " <>
+          "Sales does not sell"
+    )
+
     term("Order line",
       definition:
         "One configured product of an order, with its quantity and what fitting it takes"
     )
+
+    term("History", definition: "Every fact of an order, in the order it happened, and who acted")
 
     term("Configuration",
       definition: "The choices that make an order line's product, by attribute"

@@ -128,3 +128,15 @@ defmodule KestrowFieldService.Fulfilment.SuggestCrewQuery do
     )
   end
 end
+
+defmodule KestrowFieldService.Fulfilment.OrderNumberingQuery do
+  @moduledoc "`Orders`' `order_numbering` query: each series, by its letters."
+
+  use KestrowFieldService.Contracts.Orders, query: :order_numbering
+
+  import Ecto.Query
+
+  @impl true
+  def order_numbering(%OrderNumbering{}, _ctx),
+    do: EhOsContract.Config.fetch!(:repo).all(from(r in Row, order_by: r.series))
+end

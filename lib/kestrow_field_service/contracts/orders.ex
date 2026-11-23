@@ -122,7 +122,8 @@ defmodule KestrowFieldService.Contracts.Orders do
         :quantities_at_least_one,
         :figures_within_reason
       ] do
-      field(:quote_reference, :string)
+      # Absent for a direct order, which no Sales quote precedes.
+      field(:quote_reference, :string, optional: true)
       field(:customer_name, :string)
       field(:site_address, :string)
       field(:postcode, :string)
@@ -214,7 +215,7 @@ defmodule KestrowFieldService.Contracts.Orders do
     )
 
     event :order_accepted, "Order accepted" do
-      field(:quote_reference, :string)
+      field(:quote_reference, :string, optional: true)
       field(:customer_name, :string)
       field(:site_address, :string)
       field(:postcode, :string)
@@ -248,6 +249,55 @@ defmodule KestrowFieldService.Contracts.Orders do
 
     event(:order_installed, "Order installed")
   end
+
+  # Field service numbers each order it accepts, Sales' and direct ones alike, in the order it
+  # accepts them: KO-0084, KO-0085, … One series, so one unit, which every acceptance waits for;
+  # the log's append lock already makes them wait for one another.
+  aggregate :order_numbers, "The order references of a series" do
+    identity(:series)
+
+    state do
+      field(:first_number, :integer, optional: true)
+      field(:last_number, :integer, optional: true)
+    end
+
+    invariant(
+      :numbers_start_once,
+      "The first number is set once, and before any order is numbered"
+    )
+
+    # The demo starts at 84, so the design's KO-0084 is the first; with none set, numbers start
+    # at 1.
+    command :start_order_numbers, "Set the number order references start from",
+      by: [:planner, :sample_data],
+      emits: :numbering_started,
+      rejects: [:numbers_start_once, :first_number_in_range] do
+      field(:first_number, :integer)
+      constraint(:first_number_in_range, "The first number is 1 to 9,999")
+    end
+
+    # Issued by `number_each_order` in the transaction that accepts the order, never by a person.
+    command :number_order, "Give an accepted order the next reference", emits: :order_numbered do
+      field(:order_id, :id)
+    end
+
+    event :numbering_started, "Order numbers started" do
+      field(:first_number, :integer)
+    end
+
+    event :order_numbered, "Order numbered" do
+      field(:order_id, :id)
+      field(:number, :integer)
+      field(:order_reference, :string)
+    end
+  end
+
+  # An order takes the number after the last one given, or the first number when it is the
+  # first: KO and four digits.
+  policy(:number_each_order, "Each accepted order takes the next reference of the series",
+    handles: :order_accepted,
+    issues: :number_order
+  )
 
   dcb :crew_booking, "An installer booked on an order's crew" do
     identity([:order_id, :installer_id])
@@ -397,6 +447,7 @@ defmodule KestrowFieldService.Contracts.Orders do
   read_model :order_progress, "Each order, where it stands",
     projects: [
       :order_accepted,
+      :order_numbered,
       :window_proposed,
       :window_confirmed,
       :window_rescheduled,
@@ -414,10 +465,12 @@ defmodule KestrowFieldService.Contracts.Orders do
     table: "order_progress",
     key: :order_id do
     field(:order_id, :id)
-    field(:quote_reference, :string)
+    field(:order_reference, :string, optional: true, label: "KO-0084, once numbered")
+    field(:quote_reference, :string, optional: true, label: "None for a direct order")
     field(:customer_name, :string)
     field(:site_address, :string)
     field(:postcode, :string)
+    field(:region, :region, optional: true, label: "The postcode's region; none outside both")
     field(:requested_from, :date)
     field(:requested_to, :date)
     field(:required_qualifications, {:list, :qualification_code})
@@ -441,9 +494,20 @@ defmodule KestrowFieldService.Contracts.Orders do
     field(:installed_at, :timestamp, optional: true)
   end
 
+  read_model :order_numbering, "Where each series of order references stands",
+    projects: [:numbering_started, :order_numbered],
+    table: "order_numbering",
+    key: :series do
+    field(:series, :string)
+    field(:first_number, :integer)
+    field(:last_reference, :string, optional: true, label: "The last reference given")
+    field(:next_reference, :string, label: "The reference the next order accepted takes")
+  end
+
   read_model :order_timeline, "Each order's stages, planned and reached",
     projects: [
       :order_accepted,
+      :order_numbered,
       :window_confirmed,
       :window_rescheduled,
       :crew_arrived_on_site,
@@ -458,9 +522,16 @@ defmodule KestrowFieldService.Contracts.Orders do
     table: "order_timeline",
     key: [:order_id, :stage] do
     field(:order_id, :id)
+    field(:order_reference, :string, optional: true)
     field(:stage, :stage)
     field(:position, :integer, label: "The stage's place in the process, from 1")
     field(:planned_at, :timestamp, optional: true)
+
+    field(:previous_planned_at, :timestamp,
+      optional: true,
+      label: "What was planned before the latest change of plan"
+    )
+
     field(:reached_at, :timestamp, optional: true)
   end
 
@@ -521,6 +592,8 @@ defmodule KestrowFieldService.Contracts.Orders do
         "unconfirmed by the date requested"
     )
   end
+
+  query(:order_numbering, "Where order references stand", reads: :order_numbering, by: :planner)
 
   query :order_timeline, "Each order's stages, planned and reached",
     reads: :order_timeline,
@@ -727,6 +800,87 @@ defmodule KestrowFieldService.Contracts.Orders do
     })
 
     rejected(:window_in_order)
+  end
+
+  scenario "field service takes in a direct order, with no Sales quote" do
+    command(:accept_order, Map.delete(@accepted, :quote_reference))
+    expect(:order_accepted, %{quote_reference: nil, customer_name: "Harrow Build Ltd"})
+  end
+
+  scenario "order references start where the planner sets them" do
+    command(:start_order_numbers, %{series: "KO", first_number: 84})
+    expect(:numbering_started, %{first_number: 84})
+  end
+
+  scenario "the first number is not set again" do
+    given(:numbering_started, %{series: "KO", first_number: 84})
+    command(:start_order_numbers, %{series: "KO", first_number: 1})
+    rejected(:numbers_start_once)
+  end
+
+  scenario "the first number is not set once orders are numbered" do
+    given(:order_numbered, %{
+      series: "KO",
+      order_id: "order-1",
+      number: 1,
+      order_reference: "KO-0001"
+    })
+
+    command(:start_order_numbers, %{series: "KO", first_number: 84})
+    rejected(:numbers_start_once)
+  end
+
+  scenario "a first number past four digits is refused" do
+    command(:start_order_numbers, %{series: "KO", first_number: 10_000})
+    rejected(:first_number_in_range)
+  end
+
+  scenario "the first order accepted takes the first number" do
+    given(:numbering_started, %{series: "KO", first_number: 84})
+    command(:number_order, %{series: "KO", order_id: "order-1"})
+    expect(:order_numbered, %{order_id: "order-1", number: 84, order_reference: "KO-0084"})
+  end
+
+  scenario "the next order takes the next number" do
+    given(:numbering_started, %{series: "KO", first_number: 84})
+
+    given(:order_numbered, %{
+      series: "KO",
+      order_id: "order-1",
+      number: 84,
+      order_reference: "KO-0084"
+    })
+
+    command(:number_order, %{series: "KO", order_id: "order-2"})
+    expect(:order_numbered, %{order_id: "order-2", number: 85, order_reference: "KO-0085"})
+  end
+
+  scenario "with no first number set, orders are numbered from 1" do
+    command(:number_order, %{series: "KO", order_id: "order-1"})
+    expect(:order_numbered, %{number: 1, order_reference: "KO-0001"})
+  end
+
+  scenario "the planner sees which reference the next order takes" do
+    given(:numbering_started, %{series: "KO", first_number: 84})
+
+    given(:order_numbered, %{
+      series: "KO",
+      order_id: "order-1",
+      number: 84,
+      order_reference: "KO-0084"
+    })
+
+    query(:order_numbering)
+
+    answers([
+      %{series: "KO", first_number: 84, last_reference: "KO-0084", next_reference: "KO-0085"}
+    ])
+  end
+
+  scenario "an accepted order is numbered" do
+    target(:number_each_order)
+    on(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+    issues(:number_order, %{series: "KO", order_id: "order-1"})
   end
 
   scenario "a planner confirms days inside the requested window" do
@@ -1237,6 +1391,8 @@ defmodule KestrowFieldService.Contracts.Orders do
     query(:order_status, %{order_id: "order-1"})
 
     answers(%{
+      order_reference: nil,
+      region: :north,
       stage: :kitting,
       confirmed_from: "2027-01-12",
       confirmed_to: "2027-01-13",
@@ -1247,6 +1403,82 @@ defmodule KestrowFieldService.Contracts.Orders do
       kitting_at: "2026-11-23T11:00:00.000000Z",
       installed_at: nil
     })
+  end
+
+  scenario "Sales reads the reference field service gave an order" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    given(:order_numbered, %{
+      series: "KO",
+      order_id: "order-1",
+      number: 93,
+      order_reference: "KO-0093"
+    })
+
+    query(:order_status, %{order_id: "order-1"})
+    answers(%{order_reference: "KO-0093", quote_reference: "Q-2026-0412", stage: :received})
+  end
+
+  scenario "a direct order's status names no quote" do
+    given(
+      :order_accepted,
+      @accepted |> Map.delete(:quote_reference) |> Map.put(:order_id, "order-1")
+    )
+
+    query(:order_status, %{order_id: "order-1"})
+    answers(%{quote_reference: nil, status: :received})
+  end
+
+  scenario "a rescheduled window keeps what the timeline planned before" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2026-11-23T09:00:00Z")
+
+    given(:order_numbered, %{
+      series: "KO",
+      order_id: "order-1",
+      number: 84,
+      order_reference: "KO-0084"
+    })
+
+    given(
+      :window_confirmed,
+      %{order_id: "order-1", window_from: "2027-01-12", window_to: "2027-01-13"},
+      at: "2026-11-23T10:30:00Z"
+    )
+
+    given(
+      :window_rescheduled,
+      %{
+        order_id: "order-1",
+        window_from: "2027-01-19",
+        window_to: "2027-01-20",
+        reason: :customer_request
+      },
+      at: "2026-11-24T10:30:00Z"
+    )
+
+    query(:order_timeline, %{order_id: "order-1"})
+
+    answers([
+      %{stage: :received, order_reference: "KO-0084", previous_planned_at: nil},
+      %{stage: :window_confirmed, previous_planned_at: nil},
+      %{stage: :kitting, previous_planned_at: nil},
+      %{stage: :kitted, previous_planned_at: nil},
+      %{
+        stage: :scheduled,
+        planned_at: "2027-01-18T00:00:00.000000Z",
+        previous_planned_at: "2027-01-11T00:00:00.000000Z"
+      },
+      %{
+        stage: :on_site,
+        planned_at: "2027-01-19T00:00:00.000000Z",
+        previous_planned_at: "2027-01-12T00:00:00.000000Z"
+      },
+      %{
+        stage: :installed,
+        planned_at: "2027-01-21T00:00:00.000000Z",
+        previous_planned_at: "2027-01-14T00:00:00.000000Z"
+      }
+    ])
   end
 
   scenario "an order Sales never handed over has no status" do

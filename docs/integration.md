@@ -45,7 +45,7 @@ dates in it are the customer's request, not a commitment.
 | Field | Type | |
 | --- | --- | --- |
 | `order_id` | UUID | Sales' own id of the order, which identifies it here too |
-| `quote_reference` | string | |
+| `quote_reference` | string, optional | the quote the customer accepted, `KQ-0147`; field service's direct orders have none |
 | `customer_name` | string | |
 | `site_address` | string | |
 | `postcode` | string | decides the region, below |
@@ -92,6 +92,9 @@ quantity` of each SKU, summed over the order's lines.
 }
 ```
 
+- **Field service numbers the order** as it accepts it, in acceptance order: `KO-0093`. The
+  receipt does not carry it; `order_status` does, as `order_reference`, from the moment
+  `accept_order` answers. Sales shows that number, never one of its own.
 - **Idempotent on `order_id`.** The same order sent again under a new key, field for field, is
   accepted with no event (`"events": []`). Another order under an `order_id` already accepted is
   refused, `accepted_order_unchanged`: an order changes here, not by sending it again.
@@ -145,6 +148,8 @@ Param `order_id`. Answers `{"row": null}` for an order never handed over, and ot
 
 | Field | |
 | --- | --- |
+| `order_reference` | field service's number of the order, `KO-0093` |
+| `quote_reference` | the quote it came from, or `null` for a direct order |
 | `stage` | the furthest stage reached: `received`, `window_confirmed`, `kitting`, `kitted`, `scheduled`, `on_site`, `installed` |
 | `status` | `received`, `window_proposed`, `window_confirmed`, `on_site`, `site_not_ready`, `installed` |
 | `confirmed_from`, `confirmed_to` | the confirmed window, `null` until a planner confirms one |
@@ -172,3 +177,9 @@ back, and its timestamp stays.
   the start, it says `"parts"`, meaning the dates. A third value, `"requested"`, would say it
   exactly; it waits for Sales to want it, since Sales built against two.
 - **The estimate's optional `as_of`** lets a test or a demo fix "today"; Sales leaves it out.
+- **Field service numbers orders, not Sales** (Michał, 23 Nov 2026): one series for Sales'
+  orders and the direct ones, so the numbers follow acceptance with no gap. Rejected: Sales
+  sending its own order number, which a direct order would not have.
+- **A direct order has no `quote_reference`**, rather than a word such as `"direct"` in it: the
+  field holds a quote's reference or nothing, and a page shows "direct order" where it is
+  `null`. Security doorsets are direct orders, since Sales sells fire doors only.

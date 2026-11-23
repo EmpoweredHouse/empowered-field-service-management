@@ -14,7 +14,8 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
   @planner ~w(register_installer record_qualification record_unavailability propose_window
               confirm_window reschedule_window assign_installer release_installer installers
               expiring_qualifications order_status schedule_board order_timeline
-              estimate_installation_window suggest_crew kit_lines stock_levels)
+              estimate_installation_window suggest_crew kit_lines stock_levels
+              start_order_numbers order_numbering)
   @warehouse ~w(record_stock mark_in_stock mark_ordered mark_received kit_lines stock_levels)
   @installer ~w(report_on_site report_site_not_ready report_installed)
 
@@ -105,6 +106,48 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
              ~w(received window_confirmed kitting kitted scheduled on_site installed)
 
     assert Enum.all?(timeline, & &1["reached_at"])
+  end
+
+  test "orders are numbered from where the planner starts the series, in acceptance order",
+       %{conn: conn, tokens: t} do
+    ok!(command(conn, t.planner, "start_order_numbers", %{series: "KO", first_number: 84}))
+
+    [first, second] =
+      for _ <- 1..2 do
+        order_id = Ecto.UUID.generate()
+        ok!(command(conn, t.sales, "accept_order", Map.put(sales_order(), :order_id, order_id)))
+        order_id
+      end
+
+    EhOsContract.Testing.drain()
+
+    assert %{"order_reference" => "KO-0084", "region" => "north"} =
+             row(query(conn, t.planner, "order_status", %{order_id: first}))
+
+    assert %{"order_reference" => "KO-0085"} =
+             row(query(conn, t.planner, "order_status", %{order_id: second}))
+
+    assert [%{"order_reference" => "KO-0085"}, %{"order_reference" => "KO-0085"}] =
+             rows(query(conn, t.warehouse, "kit_lines", %{order_id: second}))
+
+    assert Enum.all?(
+             rows(query(conn, t.planner, "order_timeline", %{order_id: first})),
+             &(&1["order_reference"] == "KO-0084")
+           )
+
+    assert rows(query(conn, t.planner, "order_numbering")) == [
+             %{
+               "series" => "KO",
+               "first_number" => 84,
+               "last_reference" => "KO-0085",
+               "next_reference" => "KO-0086"
+             }
+           ]
+
+    assert %{"rejected" => "numbers_start_once"} =
+             conn
+             |> command(t.planner, "start_order_numbers", %{series: "KO", first_number: 1})
+             |> json_response(422)
   end
 
   test "a booked installer is not booked onto another order in the same days",

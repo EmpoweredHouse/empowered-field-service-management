@@ -30,6 +30,8 @@ defmodule KestrowFieldServiceWeb.SalesApiTest do
 
     assert %{
              "row" => %{
+               "order_reference" => "KO-0001",
+               "quote_reference" => "Q-2026-0412",
                "stage" => "received",
                "confirmed_from" => nil,
                "confirmed_to" => nil,

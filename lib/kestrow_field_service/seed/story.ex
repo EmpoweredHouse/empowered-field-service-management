@@ -27,6 +27,7 @@ defmodule KestrowFieldService.Seed.Story do
   alias KestrowFieldService.Contracts.Orders.Commands, as: Order
   alias KestrowFieldService.Contracts.Workforce.Commands, as: Roster
   alias KestrowFieldService.Domain.Values.{Component, ConfigurationChoice, OrderLine}
+  alias KestrowFieldService.Fulfilment.OrderNumbers
 
   @installers [
     {"dan", "5b0e7a10-3c41-4f6e-9d2a-7e1f00000001", "Dan Okafor", :north,
@@ -64,7 +65,11 @@ defmodule KestrowFieldService.Seed.Story do
   @doc "The profile's steps, `{key, contract, command}`, in the order they are issued."
   @spec steps() :: [{String.t(), module(), struct()}]
   def steps do
-    installers() ++
+    [
+      {"order-numbers", Orders,
+       %Order.StartOrderNumbers{series: OrderNumbers.series(), first_number: 84}}
+    ] ++
+      installers() ++
       unavailable() ++
       stock() ++
       sheffield() ++

@@ -33,6 +33,7 @@ defmodule KestrowFieldService.Kitting.KitLine do
 
       emit(%LineOpened{
         order_id: command.order_id,
+        order_reference: state.order_reference,
         sku: command.sku,
         label: command.label,
         quantity: command.quantity,
@@ -92,6 +93,10 @@ defmodule KestrowFieldService.Kitting.KitLine do
     do: put_line(state, sku, :received, day_of(event))
 
   def evolve(state, %StockCounted{on_hand: on_hand}), do: %{state | on_hand: on_hand}
+
+  def evolve(state, %OrderNumbered{order_reference: reference}),
+    do: %{state | order_reference: reference}
+
   def evolve(state, _), do: state
 
   defp confirm_in_stock(command, lines, :ready) do

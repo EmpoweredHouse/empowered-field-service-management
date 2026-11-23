@@ -12,7 +12,7 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
   import Ecto.Query
 
   alias KestrowFieldService.Domain.Values.CrewMember
-  alias KestrowFieldService.Fulfilment.Progress
+  alias KestrowFieldService.Fulfilment.{Progress, Regions}
 
   @impl true
   def order_accepted(%OrderAccepted{} = event) do
@@ -22,6 +22,7 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
       customer_name: event.customer_name,
       site_address: event.site_address,
       postcode: event.postcode,
+      region: Regions.of_postcode(event.postcode),
       requested_from: event.requested_from,
       requested_to: event.requested_to,
       required_qualifications:
@@ -38,6 +39,10 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
     repo().insert_all(Row, [row], on_conflict: :nothing, conflict_target: [:order_id])
     :ok
   end
+
+  @impl true
+  def order_numbered(%OrderNumbered{} = event),
+    do: change(event, fn _row -> [order_reference: event.order_reference] end)
 
   @impl true
   def window_proposed(%WindowProposed{} = event) do

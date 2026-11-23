@@ -18,7 +18,7 @@ defmodule KestrowFieldService.Contracts.Kitting do
     context: :fulfilment,
     id: "kestrow-field-service.kitting"
 
-  consumes(KestrowFieldService.Contracts.Orders, [:order_accepted])
+  consumes(KestrowFieldService.Contracts.Orders, [:order_accepted, :order_numbered])
 
   aggregate :stock_item, "Stock of a SKU" do
     identity(:sku)
@@ -39,7 +39,9 @@ defmodule KestrowFieldService.Contracts.Kitting do
   dcb :kit_line, "A line of an order's kit" do
     identity([:order_id, :sku])
 
-    # Every line of the order, to know the kit's status, and the latest count of this SKU.
+    # Every line of the order, to know the kit's status, the latest count of this SKU, and the
+    # order's reference, which each line opened carries.
+    consults(:order_numbered, match: :order_id)
     consults(:line_opened, match: :order_id)
     consults(:line_confirmed_in_stock, match: :order_id)
     consults(:line_ordered, match: :order_id)
@@ -49,6 +51,7 @@ defmodule KestrowFieldService.Contracts.Kitting do
     state do
       field(:lines, {:list, :kit_line_view}, default: [])
       field(:on_hand, :integer, optional: true)
+      field(:order_reference, :string, optional: true)
     end
 
     invariant(:line_opened_once, "A kit line is opened once")
@@ -86,6 +89,7 @@ defmodule KestrowFieldService.Contracts.Kitting do
     )
 
     event :line_opened, "Kit line opened" do
+      field(:order_reference, :string, optional: true)
       field(:label, :string)
       field(:quantity, :integer)
       field(:lead_days, :integer)
@@ -131,6 +135,7 @@ defmodule KestrowFieldService.Contracts.Kitting do
     table: "kit_lines",
     key: [:order_id, :sku] do
     field(:order_id, :id)
+    field(:order_reference, :string, optional: true)
     field(:sku, :id)
     field(:label, :string)
     field(:quantity, :integer)
@@ -231,6 +236,25 @@ defmodule KestrowFieldService.Contracts.Kitting do
     })
 
     expect(:line_opened, %{from_stock: true, kit_status: :to_pick})
+  end
+
+  scenario "a kit line carries its order's reference" do
+    given(:order_numbered, %{
+      series: "KO",
+      order_id: "order-1",
+      number: 93,
+      order_reference: "KO-0093"
+    })
+
+    command(:open_kit_line, %{
+      order_id: "order-1",
+      sku: "KD-FD60-LEAF",
+      label: "FD60 door leaf",
+      quantity: 8,
+      lead_days: 15
+    })
+
+    expect(:line_opened, %{order_reference: "KO-0093", from_stock: false})
   end
 
   scenario "a SKU with no stock record opens to be ordered, ready after its lead days" do

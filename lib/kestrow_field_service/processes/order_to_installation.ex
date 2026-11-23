@@ -41,8 +41,11 @@ defmodule KestrowFieldService.Processes.OrderToInstallation do
     ]
   }
 
-  # The kit's lines open with the order; the warehouse works on them once it is answered.
-  stage(:received, "Received", include: [{Orders, :order_accepted}, {Kitting, :line_opened}])
+  # The order is numbered as it is accepted, and the kit's lines open with it; the warehouse works
+  # on them once it is answered.
+  stage(:received, "Received",
+    include: [{Orders, [:order_accepted, :order_numbered]}, {Kitting, :line_opened}]
+  )
 
   stage(:window_confirmed, "Window confirmed",
     include: [{Orders, [:window_proposed, :window_confirmed, :window_rescheduled]}]
