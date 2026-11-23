@@ -609,8 +609,12 @@ defmodule KestrowFieldService.Contracts.Orders do
       :installer_registered,
       :qualification_recorded,
       :unavailability_recorded,
+      :order_accepted,
+      :window_confirmed,
+      :window_rescheduled,
       :installer_assigned,
-      :installer_released
+      :installer_released,
+      :order_installed
     ] do
     field(:earliest_start, :date, optional: true)
     field(:estimated_end, :date, optional: true)
@@ -722,6 +726,13 @@ defmodule KestrowFieldService.Contracts.Orders do
         "and the requested date, on which two installers of the postcode's region, each " <>
         "holding every required qualification valid through the job, are free for the job's " <>
         "working days"
+    )
+
+    constraint(
+      :promised_days_held,
+      "A confirmed window that has no crew of two yet holds the missing installers of its " <>
+        "region, needing the same qualifications, on its working days: the estimate never " <>
+        "offers days the planner has promised"
     )
 
     constraint(
@@ -1871,6 +1882,50 @@ defmodule KestrowFieldService.Contracts.Orders do
     answers(%{
       earliest_start: "2027-01-18",
       estimated_end: "2027-01-19",
+      limited_by: :crew,
+      qualified_installers: 2
+    })
+  end
+
+  scenario "a window confirmed with no crew yet keeps the region's only pair from the estimate",
+    illustrates: [:promised_days_held, :parts_or_crew] do
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north})
+
+    given(:qualification_recorded, %{
+      installer_id: "inst-dan",
+      code: :fire_door_installer,
+      valid_until: "2027-06-30"
+    })
+
+    given(:installer_registered, %{installer_id: "inst-ana", name: "Ana Kowal", region: :north})
+
+    given(:qualification_recorded, %{
+      installer_id: "inst-ana",
+      code: :fire_door_installer,
+      valid_until: "2027-06-30"
+    })
+
+    # Four FD60 doorsets for Leeds, confirmed for 11–13 January, with no crew booked.
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-promised"))
+
+    given(:window_confirmed, %{
+      order_id: "order-promised",
+      window_from: "2027-01-11",
+      window_to: "2027-01-13"
+    })
+
+    query(:estimate_installation_window, %{
+      required_qualifications: "fire_door_installer",
+      install_hours: 20,
+      parts_lead_days: 5,
+      requested_from: "2027-01-11",
+      postcode: "LS11 5QR",
+      as_of: "2026-11-23"
+    })
+
+    answers(%{
+      earliest_start: "2027-01-14",
+      estimated_end: "2027-01-15",
       limited_by: :crew,
       qualified_installers: 2
     })

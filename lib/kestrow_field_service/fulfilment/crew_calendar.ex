@@ -2,8 +2,9 @@ defmodule KestrowFieldService.Fulfilment.CrewCalendar do
   @moduledoc """
   The calendars `installation_estimate` and `crew_suggestions` compute their answers from, in
   tables of their own: a row per installer, with their region, what they hold, their unavailable
-  days and their bookings, and, for the suggestions, a row per order with what it requires and
-  its window. Each read model keeps its own calendar (`:estimate` or `:suggestions`), so
+  days and their bookings; for the suggestions, a row per order with what it requires and its
+  window; and for the estimate, a row per order with its region, what it requires, its confirmed
+  window and the crew booked for it, for the days a window with no crew yet holds. Each read model keeps its own calendar (`:estimate` or `:suggestions`), so
   rebuilding one never touches the other's.
 
   Only the two read models write here, and only their queries read.
@@ -16,6 +17,8 @@ defmodule KestrowFieldService.Fulfilment.CrewCalendar do
     suggestions: "crew_suggestions_calendar"
   }
   @orders "crew_suggestions_orders"
+  @holds "installation_estimate_holds"
+  @crew_size 2
 
   @type calendar :: :estimate | :suggestions
   @type installer :: %{
@@ -99,10 +102,11 @@ defmodule KestrowFieldService.Fulfilment.CrewCalendar do
     |> Enum.map(&installer/1)
   end
 
-  @doc "Empties `calendar`, and with the suggestions' the orders too."
+  @doc "Empties `calendar`, and the orders it keeps beside it."
   @spec reset(calendar()) :: :ok
   def reset(:estimate) do
     repo().delete_all(@calendars.estimate)
+    repo().delete_all(@holds)
     :ok
   end
 
@@ -110,6 +114,95 @@ defmodule KestrowFieldService.Fulfilment.CrewCalendar do
     repo().delete_all(@calendars.suggestions)
     repo().delete_all(@orders)
     :ok
+  end
+
+  @doc """
+  Records an accepted order the estimate may hold days for: its region (nil outside both) and
+  what it requires, once.
+  """
+  @spec put_hold(String.t(), atom() | nil, [atom()]) :: :ok
+  def put_hold(order_id, region, required) do
+    row = %{
+      order_id: order_id,
+      region: region && Atom.to_string(region),
+      required_qualifications: Enum.map(required, &Atom.to_string/1),
+      crew: []
+    }
+
+    repo().insert_all(@holds, [row], on_conflict: :nothing, conflict_target: [:order_id])
+    :ok
+  end
+
+  @doc "Moves the days an order holds to its window confirmed or rescheduled."
+  @spec hold_window(String.t(), Date.t(), Date.t()) :: :ok
+  def hold_window(order_id, from, to) do
+    repo().update_all(from(h in @holds, where: h.order_id == ^order_id),
+      set: [window_from: from, window_to: to]
+    )
+
+    :ok
+  end
+
+  @doc "Adds an installer to the crew booked on an order the estimate holds days for, once."
+  @spec hold_crew_add(String.t(), String.t()) :: :ok
+  def hold_crew_add(order_id, installer_id) do
+    repo().update_all(
+      from(h in @holds,
+        where: h.order_id == ^order_id and ^installer_id not in h.crew,
+        update: [push: [crew: ^installer_id]]
+      ),
+      []
+    )
+
+    :ok
+  end
+
+  @doc "Takes an installer off the crew booked on an order the estimate holds days for."
+  @spec hold_crew_remove(String.t(), String.t()) :: :ok
+  def hold_crew_remove(order_id, installer_id) do
+    repo().update_all(
+      from(h in @holds, where: h.order_id == ^order_id, update: [pull: [crew: ^installer_id]]),
+      []
+    )
+
+    :ok
+  end
+
+  @doc "Stops an installed order holding days."
+  @spec drop_hold(String.t()) :: :ok
+  def drop_hold(order_id) do
+    repo().delete_all(from(h in @holds, where: h.order_id == ^order_id))
+    :ok
+  end
+
+  @doc """
+  The days confirmed windows hold for crews not booked yet: each window with fewer than two
+  booked, its region, what it requires, and how many installers it still needs.
+  """
+  @spec holds() :: [
+          %{region: atom() | nil, required: [atom()], from: Date.t(), to: Date.t(), missing: 1..2}
+        ]
+  def holds do
+    from(h in @holds,
+      where: not is_nil(h.window_from) and fragment("cardinality(?)", h.crew) < @crew_size,
+      select: %{
+        region: h.region,
+        required: h.required_qualifications,
+        from: h.window_from,
+        to: h.window_to,
+        booked: fragment("cardinality(?)", h.crew)
+      }
+    )
+    |> repo().all()
+    |> Enum.map(fn hold ->
+      %{
+        region: hold.region && String.to_existing_atom(hold.region),
+        required: Enum.map(hold.required, &String.to_existing_atom/1),
+        from: hold.from,
+        to: hold.to,
+        missing: @crew_size - hold.booked
+      }
+    end)
   end
 
   @doc "Records an accepted order's requirements, postcode and requested window, once."

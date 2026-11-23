@@ -32,6 +32,46 @@ defmodule KestrowFieldService.Fulfilment.EstimateTest do
              Estimate.estimate(crew, request(%{}), @today)
   end
 
+  describe "a confirmed window with no crew yet" do
+    setup do
+      %{crew: [installer(:north), installer(:north), installer(:north)]}
+    end
+
+    test "holds a pair on its days, which the estimate does not offer", %{crew: crew} do
+      held = [hold(:north, [:fire_door_installer], 2)]
+
+      assert Estimate.estimate(crew, request(%{}), @today, held) == %{
+               earliest_start: ~D[2026-12-10],
+               estimated_end: ~D[2026-12-14],
+               limited_by: :crew,
+               qualified_installers: 3
+             }
+    end
+
+    test "with one installer booked, holds only the one it still needs", %{crew: crew} do
+      held = [hold(:north, [:fire_door_installer], 1)]
+
+      assert Estimate.estimate(crew, request(%{}), @today, held) == %{
+               earliest_start: ~D[2026-12-08],
+               estimated_end: ~D[2026-12-10],
+               limited_by: :parts,
+               qualified_installers: 3
+             }
+    end
+
+    test "of another region, or needing other qualifications, holds nothing here",
+         %{crew: crew} do
+      held = [hold(:midlands, [:fire_door_installer], 2), hold(:north, [:electrician], 2)]
+
+      assert Estimate.estimate(crew, request(%{}), @today, held) == %{
+               earliest_start: ~D[2026-12-08],
+               estimated_end: ~D[2026-12-10],
+               limited_by: :parts,
+               qualified_installers: 3
+             }
+    end
+  end
+
   test "a code nobody knows is held by nobody" do
     assert [:fire_door_installer, :unknown] =
              Estimate.qualification_codes(" fire_door_installer, plumber ,", [
@@ -110,6 +150,16 @@ defmodule KestrowFieldService.Fulfilment.EstimateTest do
 
   defp installer(region, unavailable \\ []),
     do: %{region: region, qualifications: @valid, unavailable: unavailable, bookings: %{}}
+
+  # A window confirmed for 8–9 December, still needing `missing` installers.
+  defp hold(region, required, missing),
+    do: %{
+      region: region,
+      required: required,
+      from: ~D[2026-12-08],
+      to: ~D[2026-12-09],
+      missing: missing
+    }
 
   defp request(overrides) do
     Map.merge(

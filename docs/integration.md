@@ -128,6 +128,11 @@ It answers one row: `earliest_start` and `estimated_end` (dates), `limited_by` (
   as the planner's booking of a crew requires.
   The job takes `install_hours / 16` working days, rounded up: two installers, eight hours each.
   A negative `parts_lead_days` counts as 0.
+- **Promised days are held.** A window a planner has confirmed but not crewed yet holds the
+  installers it still needs (two, or one when one is booked), of its region and needing the same
+  qualifications, on its working days: on each day of the job, the free qualified installers must
+  leave that many over the two. So the estimate never offers days field service has promised to
+  another customer (KQ-0142 in the demo: from Thu 17 Dec, after KO-0088's 14–16 Dec).
 - **Working days** are Monday to Friday, except England's bank holidays.
 - **The region**: a postcode in the Midlands (`B`, `CV`, `DE`, `NG`, …) or the North (`LS`, `M`,
   `S`, `HX`, …) counts only the installers of that region; a postcode in neither counts every
