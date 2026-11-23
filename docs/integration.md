@@ -1,0 +1,163 @@
+# Integration with Sales
+
+What `kestrow-sales` may call here, and what it gets back. Field service owns this interface: the
+code that serves it is `lib/kestrow_field_service/contracts/orders.ex`, and
+`test/kestrow_field_service_web/sales_api_test.exs` calls it the way Sales does.
+
+## How Sales calls
+
+No event crosses between two applications on EHOS yet, and no application calls another as
+itself. So Sales calls as the person signed in there, with the credential EHOS issues for this
+application (`EhOsContract.Auth.Session.credential/3` on Sales' side), and that person holds the
+role `kestrow-field-service.sales_coordinator`. The role grants three capabilities and no more:
+
+| Capability | Kind | What for |
+| --- | --- | --- |
+| `kestrow-field-service.estimate_installation_window` | query | before the customer accepts a quote |
+| `kestrow-field-service.accept_order` | command | once the customer accepts it |
+| `kestrow-field-service.order_status` | query | after, to show where the order stands |
+
+- **A command** is `POST /api/commands/<capability>`, with `content-type: application/json` and
+  its fields as a JSON object. `idempotency-key` makes a retry safe (send the `order_id`), and
+  `x-correlation-id`, a UUID, follows one piece of work across both applications' logs.
+- **A query** is `GET /api/queries/<capability>?<param>=<value>&…`.
+- **Every call** carries `authorization: Bearer <credential>`.
+- Dates are ISO 8601 days, `"2027-01-11"`; timestamps are ISO 8601 in UTC; ids are UUIDs.
+
+| Answer | Status | Body |
+| --- | --- | --- |
+| a command accepted | 200 | the receipt: `events`, each with its `type` and `position`, `identity`, `duplicate` |
+| a query answered | 200 | `{"row": {…}}`, or `{"row": null}` |
+| refused on a rule | 422 | `{"rejected": "<rule>"}` |
+| fields that do not fit | 422 | `{"invalid": {"<field>": "<reason>"}}`, e.g. `"required"` |
+| the capability not granted | 403 | |
+| no credential | 401 | |
+| a conflict, or an idempotency key reused for another command | 409 | |
+
+## `accept_order`
+
+Hands an order over once the customer accepted the quote. The order is then field service's; the
+dates in it are the customer's request, not a commitment.
+
+| Field | Type | |
+| --- | --- | --- |
+| `order_id` | UUID | Sales' own id of the order, which identifies it here too |
+| `quote_reference` | string | |
+| `customer_name` | string | |
+| `site_address` | string | |
+| `postcode` | string | decides the region, below |
+| `requested_from`, `requested_to` | date | the window the customer asked for, `to` on or after `from` |
+| `lines` | list of lines | at least one |
+
+Each line:
+
+| Field | Type | |
+| --- | --- | --- |
+| `line_id` | id | Sales' id of the quote line |
+| `product_label` | string | |
+| `configuration` | list of `{"attribute": string, "value": string}` | the configured choices, in Sales' words |
+| `quantity` | integer | at least 1 |
+| `components` | list of components | what the kit needs for one unit of the line |
+| `required_qualifications` | list of codes | `fire_door_installer`, `security_door_installer`, `electrician` |
+| `install_minutes_per_unit` | integer | crew minutes to fit one unit |
+
+Each component: `sku` (the warehouse's code), `label`, `quantity` (per unit of the line, at least
+1) and `lead_days` (days from ordering it to having it). The kit needs `line quantity × component
+quantity` of each SKU, summed over the order's lines.
+
+```json
+{
+  "order_id": "0b6f4d5e-6c1d-4a59-9a4e-3f0a7e2c1d01",
+  "quote_reference": "Q-2026-0412",
+  "customer_name": "Harrow Build Ltd",
+  "site_address": "Unit 4, Canal Wharf, Leeds",
+  "postcode": "LS11 5QR",
+  "requested_from": "2027-01-11",
+  "requested_to": "2027-01-22",
+  "lines": [{
+    "line_id": "4d6c9b8a-1f2e-4a3b-8c7d-6e5f4a3b2c01",
+    "product_label": "FD60 fire doorset, double leaf",
+    "configuration": [{"attribute": "fire_rating", "value": "FD60"}],
+    "quantity": 4,
+    "components": [
+      {"sku": "KD-FD60-LEAF", "label": "FD60 door leaf", "quantity": 2, "lead_days": 15},
+      {"sku": "KD-HINGE-SS", "label": "Stainless hinge", "quantity": 6, "lead_days": 2}
+    ],
+    "required_qualifications": ["fire_door_installer"],
+    "install_minutes_per_unit": 240
+  }]
+}
+```
+
+- **Idempotent on `order_id`.** The same order sent again, field for field, is accepted with no
+  event (`"events": []`). Another order under an `order_id` already accepted is refused,
+  `accepted_order_unchanged`: an order changes here, not by sending it again.
+- **Refused** `order_has_lines` with no line, `quantities_at_least_one` for a line or a component
+  of quantity 0, `window_in_order` when `requested_to` is before `requested_from`.
+- Within four hours a planner confirms a window or proposes another (the process's promise);
+  `order_status` shows which.
+
+## `estimate_installation_window`
+
+An estimate for a quote not yet accepted: the earliest a qualified crew could start. It books
+nothing and promises nothing; only a planner confirming a window does.
+
+| Param | Type | |
+| --- | --- | --- |
+| `required_qualifications` | string | codes, comma-separated: `fire_door_installer,electrician` |
+| `install_hours` | integer | crew hours for the whole job |
+| `parts_lead_days` | integer | days until the parts are in |
+| `requested_from` | date | the earliest the customer wants |
+| `postcode` | string | the site's |
+| `as_of` | date, optional | the day to estimate from; today when left out |
+
+It answers one row: `earliest_start` and `estimated_end` (dates), `limited_by` (`"parts"` or
+`"crew"`) and `qualified_installers` (integer).
+
+- **The start** is the first working day on or after the later of `as_of + parts_lead_days` and
+  `requested_from`, on which two installers, each holding every required qualification valid
+  through the job, are free (no unavailable day, no booking) for the job's working days. The job
+  takes `install_hours / 16` working days, rounded up: two installers, eight hours each.
+- **Working days** are Monday to Friday, except England's bank holidays.
+- **The region**: a postcode in the Midlands (`B`, `CV`, `DE`, `NG`, …) or the North (`LS`, `M`,
+  `S`, `HX`, …) counts only the installers of that region; a postcode in neither counts every
+  installer. `KestrowFieldService.Fulfilment.Regions` lists the areas.
+- **`limited_by`** is `"parts"` when the start is the first working day the two dates allow (the
+  parts or the requested date decided), and `"crew"` when no qualified crew was free then and the
+  start moved later.
+- **`qualified_installers`** counts the region's installers holding every required qualification
+  valid through the estimated end.
+- With no crew free within a year, or a code nobody holds, `earliest_start` and `estimated_end`
+  are `null` and `limited_by` is `"crew"`.
+
+## `order_status`
+
+Param `order_id`. Answers `{"row": null}` for an order never handed over, and otherwise:
+
+| Field | |
+| --- | --- |
+| `stage` | the furthest stage reached: `received`, `window_confirmed`, `kitting`, `kitted`, `scheduled`, `on_site`, `installed` |
+| `status` | `received`, `window_proposed`, `window_confirmed`, `on_site`, `site_not_ready`, `installed` |
+| `confirmed_from`, `confirmed_to` | the confirmed window, `null` until a planner confirms one |
+| `proposed_from`, `proposed_to` | another window proposed to the customer, or `null` |
+| `kit_status` | `to_order`, `on_order`, `to_pick`, `ready`, or `null` before the kit opens |
+| `kit_ready_by` | the day the kit will be ready |
+| `crew_assigned` | `true` once an installer is booked |
+| `received_at`, `window_confirmed_at`, `kitting_at`, `kitted_at`, `scheduled_at`, `on_site_at`, `installed_at` | when each stage was first reached, `null` until then |
+
+The row holds more (the order as accepted, the crew's names, the requested window), which the
+planner's board reads; Sales may ignore it. A stage that no longer holds falls back (a window
+rescheduled releases the crew), and its timestamp stays.
+
+## Decisions
+
+- **One `accept_order` with typed lines**, not a header, a command per line and a submit: the
+  contract types a list of structured values (`{:list, :order_line}`), each line and its
+  components checked when the order arrives, so an order is accepted whole or not at all.
+- **`configuration` is a list of `{attribute, value}` pairs**, not an object of attribute to
+  value: the contract has no type for a map of free keys. This is the one change to the interface
+  first agreed with Sales.
+- **`limited_by` keeps two values.** When the customer's requested date, not the parts, decides
+  the start, it says `"parts"`, meaning the dates. A third value, `"requested"`, would say it
+  exactly; it waits for Sales to want it, since Sales built against two.
+- **The estimate's optional `as_of`** lets a test or a demo fix "today"; Sales leaves it out.

@@ -24,8 +24,6 @@ defmodule KestrowFieldService.Seed do
   """
 
   alias EhOsContract.{Actor, Receipt, Rejection}
-  alias KestrowFieldService.Contracts.Entries
-  alias KestrowFieldService.Contracts.Entries.Commands.{FlagEntry, RecordEntry}
 
   @app :kestrow_field_service
   @profiles ["empty", "small"]
@@ -33,13 +31,13 @@ defmodule KestrowFieldService.Seed do
   # The commands a person may issue that no profile issues, with why: for example
   # `AddCustomer => "its event holds a personal field, which the seed cannot seal yet"`
   # (ehos-tools#646).
-  @not_seeded %{}
+  @not_seeded %{
+    KestrowFieldService.Contracts.Orders.Commands.ReleaseInstaller =>
+      "it undoes a booking, and the story keeps every crew it books"
+  }
 
   # Refusals that mean a step's fact is already there, under a key of its own: the seed done.
-  @already []
-
-  @rent "6f1c2a52-5d1e-4c3b-9a7e-0e6b1f9c2d01"
-  @fuel "6f1c2a52-5d1e-4c3b-9a7e-0e6b1f9c2d02"
+  @already [:line_opened_once]
 
   @doc "Runs the seed as EHOS does, with the application's configuration (`run/1`)."
   @spec run() :: :ok
@@ -119,13 +117,7 @@ defmodule KestrowFieldService.Seed do
   # `fn %{"company" => r} -> ... end`.
   defp steps("empty"), do: []
 
-  defp steps("small") do
-    [
-      {"entry-rent", Entries, %RecordEntry{entry_id: @rent, amount: 1200}},
-      {"entry-fuel", Entries, %RecordEntry{entry_id: @fuel, amount: 340}},
-      {"flag-fuel", Entries, %FlagEntry{entry_id: @fuel}}
-    ]
-  end
+  defp steps("small"), do: KestrowFieldService.Seed.Story.steps()
 
   defp step({key, contract, build}, receipts) do
     command = command(build, receipts)

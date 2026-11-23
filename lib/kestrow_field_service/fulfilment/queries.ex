@@ -1,0 +1,130 @@
+defmodule KestrowFieldService.Fulfilment.OrderStatusQuery do
+  @moduledoc "`Orders`' `order_status` query: where one order stands, or nil for one never handed over."
+
+  use KestrowFieldService.Contracts.Orders, query: :order_status
+
+  @impl true
+  def order_status(%OrderStatus{order_id: order_id}, _ctx),
+    do: EhOsContract.Config.fetch!(:repo).get(Row, order_id)
+end
+
+defmodule KestrowFieldService.Fulfilment.ScheduleBoardQuery do
+  @moduledoc "`Orders`' `schedule_board` query: every order, the open ones first, by window."
+
+  use KestrowFieldService.Contracts.Orders, query: :schedule_board
+
+  import Ecto.Query
+
+  @impl true
+  def schedule_board(%ScheduleBoard{}, _ctx) do
+    from(r in Row,
+      order_by: [
+        asc: not is_nil(r.installed_at),
+        asc_nulls_last: r.confirmed_from,
+        asc: r.requested_from,
+        asc: r.order_id
+      ]
+    )
+    |> EhOsContract.Config.fetch!(:repo).all()
+  end
+end
+
+defmodule KestrowFieldService.Fulfilment.OrderTimelineQuery do
+  @moduledoc "`Orders`' `order_timeline` query: one order's stages, or every order's, in order."
+
+  use KestrowFieldService.Contracts.Orders, query: :order_timeline
+
+  import Ecto.Query
+
+  @impl true
+  def order_timeline(%OrderTimeline{order_id: order_id}, _ctx) do
+    Row
+    |> for_order(order_id)
+    |> order_by([r], [r.order_id, r.position])
+    |> EhOsContract.Config.fetch!(:repo).all()
+  end
+
+  defp for_order(query, nil), do: query
+  defp for_order(query, order_id), do: where(query, [r], r.order_id == ^order_id)
+end
+
+defmodule KestrowFieldService.Fulfilment.EstimateInstallationWindowQuery do
+  @moduledoc """
+  `Orders`' `estimate_installation_window` query: the estimate
+  `KestrowFieldService.Fulfilment.Estimate` computes from the installers' calendar, as of the
+  day given or today.
+  """
+
+  use KestrowFieldService.Contracts.Orders, query: :estimate_installation_window
+
+  alias KestrowFieldService.{Clock, Domain}
+  alias KestrowFieldService.Fulfilment.{CrewCalendar, Estimate}
+
+  @impl true
+  def estimate_installation_window(%EstimateInstallationWindow{} = params, _ctx) do
+    known = Keyword.keys(Domain.members(:qualification_code))
+
+    request = %{
+      required_qualifications:
+        Estimate.qualification_codes(params.required_qualifications, known),
+      install_hours: params.install_hours,
+      parts_lead_days: params.parts_lead_days,
+      requested_from: params.requested_from,
+      postcode: params.postcode
+    }
+
+    answer =
+      CrewCalendar.installers(:estimate)
+      |> Estimate.estimate(request, params.as_of || Clock.current().today())
+
+    struct(Row, answer)
+  end
+end
+
+defmodule KestrowFieldService.Fulfilment.SuggestCrewQuery do
+  @moduledoc """
+  `Orders`' `suggest_crew` query: how each installer fits an order's crew, for its confirmed
+  window, or the requested one while none is: the suitable ones first, those of the order's
+  region before the others, then the rest, each with what keeps them off. An order never handed
+  over has no suggestions.
+  """
+
+  use KestrowFieldService.Contracts.Orders, query: :suggest_crew
+
+  alias KestrowFieldService.Fulfilment.{Crew, CrewCalendar, Regions}
+
+  @fits [
+    :suitable,
+    :qualification_expires,
+    :unavailable,
+    :booked,
+    :missing_qualification,
+    :on_the_crew
+  ]
+
+  @impl true
+  def suggest_crew(%SuggestCrew{order_id: order_id}, _ctx),
+    do: suggest(order_id, CrewCalendar.order(order_id))
+
+  defp suggest(_order_id, nil), do: []
+
+  defp suggest(order_id, order) do
+    region = Regions.of_postcode(order.postcode)
+
+    :suggestions
+    |> CrewCalendar.installers()
+    |> Enum.map(fn installer ->
+      %Row{
+        installer_id: installer.installer_id,
+        installer_name: installer.name,
+        region: installer.region,
+        in_region: installer.region == region,
+        fit: Crew.fit(installer, order.required, order.from, order.to, order_id),
+        valid_until: Crew.first_expiry(installer, order.required)
+      }
+    end)
+    |> Enum.sort_by(
+      &{Enum.find_index(@fits, fn fit -> fit == &1.fit end), not &1.in_region, &1.installer_name}
+    )
+  end
+end

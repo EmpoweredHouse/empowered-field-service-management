@@ -53,7 +53,7 @@ defmodule KestrowFieldServiceWeb.AccessControllerTest do
     %{
       name: "kestrow-field-service.example",
       kind: :command,
-      roles: ["kestrow-field-service.clerk"],
+      roles: ["kestrow-field-service.planner"],
       held?: held?
     }
   end

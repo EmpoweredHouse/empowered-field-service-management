@@ -3,7 +3,8 @@ defmodule KestrowFieldService.SeedTest do
   use KestrowFieldService.DataCase, async: false
 
   alias EhOsContract.{Model, Registry}
-  alias KestrowFieldService.Contracts.Entries.Commands.{FlagEntry, RecordEntry}
+  alias KestrowFieldService.Contracts.Orders.Commands.{AcceptOrder, AssignInstaller}
+  alias KestrowFieldService.Contracts.Workforce.Commands.RegisterInstaller
   alias KestrowFieldService.Seed
 
   @production [environment: "production", production_environments: ["production"]]
@@ -12,11 +13,12 @@ defmodule KestrowFieldService.SeedTest do
 
   describe "add/2" do
     test "adds the small profile's facts to a database with none" do
-      assert Seed.add("small") == [
-               {"entry-rent", RecordEntry, :added},
-               {"entry-fuel", RecordEntry, :added},
-               {"flag-fuel", FlagEntry, :added}
-             ]
+      added = Seed.add("small")
+
+      assert Enum.all?(added, &match?({_key, _command, :added}, &1))
+      assert {"installer-dan", RegisterInstaller, :added} in added
+      assert {"canal-wharf-accept", AcceptOrder, :added} in added
+      assert {"manchester-crew-sam", AssignInstaller, :added} in added
     end
 
     test "adds nothing the second time, in every profile" do

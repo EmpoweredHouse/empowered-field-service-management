@@ -3,15 +3,178 @@
 # version's fields change in place only where rows written with them still read with
 # today's declaration. Commit this file.
 %{
-  "kestrow-field-service.entries.flagged" => %{
+  "kestrow-field-service.kitting.kitting_completed" => %{
     1 => [
-      entry_id: [type: :id]
+      order_id: [type: :id],
+      sku: [type: :id]
     ]
   },
-  "kestrow-field-service.entries.recorded" => %{
+  "kestrow-field-service.kitting.line_confirmed_in_stock" => %{
     1 => [
-      amount: [type: :integer],
-      entry_id: [type: :id]
+      kit_ready_by: [type: :date],
+      kit_status: [type: {:enum, [:on_order, :ready, :to_order, :to_pick]}],
+      order_id: [type: :id],
+      sku: [type: :id]
+    ]
+  },
+  "kestrow-field-service.kitting.line_opened" => %{
+    1 => [
+      from_stock: [type: :boolean],
+      kit_ready_by: [type: :date],
+      kit_status: [type: {:enum, [:on_order, :ready, :to_order, :to_pick]}],
+      label: [type: :string],
+      lead_days: [type: :integer],
+      order_id: [type: :id],
+      quantity: [type: :integer],
+      ready_by: [type: :date],
+      sku: [type: :id]
+    ]
+  },
+  "kestrow-field-service.kitting.line_ordered" => %{
+    1 => [
+      expected_on: [type: :date],
+      kit_ready_by: [type: :date],
+      kit_status: [type: {:enum, [:on_order, :ready, :to_order, :to_pick]}],
+      order_id: [type: :id],
+      sku: [type: :id]
+    ]
+  },
+  "kestrow-field-service.kitting.line_received" => %{
+    1 => [
+      kit_ready_by: [type: :date],
+      kit_status: [type: {:enum, [:on_order, :ready, :to_order, :to_pick]}],
+      order_id: [type: :id],
+      sku: [type: :id]
+    ]
+  },
+  "kestrow-field-service.kitting.stock_counted" => %{
+    1 => [
+      on_hand: [type: :integer],
+      sku: [type: :id]
+    ]
+  },
+  "kestrow-field-service.orders.crew_arrived_on_site" => %{
+    1 => [
+      order_id: [type: :id]
+    ]
+  },
+  "kestrow-field-service.orders.installer_assigned" => %{
+    1 => [
+      installer_id: [type: :id],
+      installer_name: [type: :string],
+      order_id: [type: :id],
+      window_from: [type: :date],
+      window_to: [type: :date]
+    ]
+  },
+  "kestrow-field-service.orders.installer_released" => %{
+    1 => [
+      installer_id: [type: :id],
+      order_id: [type: :id],
+      reason: [type: {:enum, [:planner_decision, :window_rescheduled]}]
+    ]
+  },
+  "kestrow-field-service.orders.order_accepted" => %{
+    1 => [
+      customer_name: [type: :string],
+      lines: [
+        type:
+          {:list,
+           {:fields,
+            [
+              components: [
+                type:
+                  {:list,
+                   {:fields,
+                    [
+                      label: [type: :string],
+                      lead_days: [type: :integer],
+                      quantity: [type: :integer],
+                      sku: [type: :id]
+                    ]}}
+              ],
+              configuration: [
+                type: {:list, {:fields, [attribute: [type: :string], value: [type: :string]]}}
+              ],
+              install_minutes_per_unit: [type: :integer],
+              line_id: [type: :id],
+              product_label: [type: :string],
+              quantity: [type: :integer],
+              required_qualifications: [
+                type:
+                  {:list, {:enum, [:electrician, :fire_door_installer, :security_door_installer]}}
+              ]
+            ]}}
+      ],
+      order_id: [type: :id],
+      postcode: [type: :string],
+      quote_reference: [type: :string],
+      requested_from: [type: :date],
+      requested_to: [type: :date],
+      site_address: [type: :string]
+    ]
+  },
+  "kestrow-field-service.orders.order_installed" => %{
+    1 => [
+      order_id: [type: :id]
+    ]
+  },
+  "kestrow-field-service.orders.site_found_not_ready" => %{
+    1 => [
+      order_id: [type: :id],
+      problem: [
+        type: {:enum, [:no_access, :no_power, :openings_not_ready, :other, :other_trades_on_site]}
+      ]
+    ]
+  },
+  "kestrow-field-service.orders.window_confirmed" => %{
+    1 => [
+      order_id: [type: :id],
+      window_from: [type: :date],
+      window_to: [type: :date]
+    ]
+  },
+  "kestrow-field-service.orders.window_opened" => %{
+    1 => [
+      order_id: [type: :id]
+    ]
+  },
+  "kestrow-field-service.orders.window_proposed" => %{
+    1 => [
+      order_id: [type: :id],
+      window_from: [type: :date],
+      window_to: [type: :date]
+    ]
+  },
+  "kestrow-field-service.orders.window_rescheduled" => %{
+    1 => [
+      order_id: [type: :id],
+      reason: [
+        type: {:enum, [:crew_unavailable, :customer_request, :parts_late, :site_not_ready]}
+      ],
+      window_from: [type: :date],
+      window_to: [type: :date]
+    ]
+  },
+  "kestrow-field-service.workforce.qualification_recorded" => %{
+    1 => [
+      code: [type: {:enum, [:electrician, :fire_door_installer, :security_door_installer]}],
+      installer_id: [type: :id],
+      valid_until: [type: :date]
+    ]
+  },
+  "kestrow-field-service.workforce.registered" => %{
+    1 => [
+      installer_id: [type: :id],
+      name: [type: :string],
+      region: [type: {:enum, [:midlands, :north]}]
+    ]
+  },
+  "kestrow-field-service.workforce.unavailability_recorded" => %{
+    1 => [
+      installer_id: [type: :id],
+      unavailable_from: [type: :date],
+      unavailable_to: [type: :date]
     ]
   }
 }

@@ -1,0 +1,230 @@
+defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
+  @moduledoc """
+  An order through fulfilment as the people who work it call `/api`: the planner, the warehouse
+  and the installer, each with their role's capabilities, and the reactions that run after the
+  commit drained as they would run.
+  """
+
+  # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
+  use KestrowFieldServiceWeb.ConnCase, async: false
+  use EhOsContract.Auth.Testing
+
+  import KestrowFieldServiceWeb.Api
+
+  @planner ~w(register_installer record_qualification record_unavailability propose_window
+              confirm_window reschedule_window assign_installer release_installer installers
+              expiring_qualifications order_status schedule_board order_timeline
+              estimate_installation_window suggest_crew kit_lines stock_levels)
+  @warehouse ~w(record_stock mark_in_stock mark_ordered mark_received kit_lines stock_levels)
+  @installer ~w(report_on_site report_site_not_ready report_installed)
+
+  setup %{conn: conn} do
+    # The first drain is the deploy: what the log holds before it is history.
+    EhOsContract.Testing.drain()
+
+    tokens = %{
+      planner: credential("u-planner", Enum.map(@planner, &capability/1)),
+      warehouse: credential("u-warehouse", Enum.map(@warehouse, &capability/1)),
+      installer: credential("u-installer", Enum.map(@installer, &capability/1)),
+      sales: credential("u-sales", [capability("accept_order")])
+    }
+
+    {:ok, conn: conn, tokens: tokens}
+  end
+
+  test "an order is kitted, crewed and installed", %{conn: conn, tokens: t} do
+    dan = register(conn, t.planner, "Dan Okafor", "2027-06-30")
+    ana = register(conn, t.planner, "Ana Kowal", "2027-06-30")
+    ok!(command(conn, t.warehouse, "record_stock", %{sku: "KD-HINGE-SS", on_hand: 200}))
+
+    order_id = Ecto.UUID.generate()
+    ok!(command(conn, t.sales, "accept_order", Map.put(sales_order(), :order_id, order_id)))
+    EhOsContract.Testing.drain()
+
+    # The kit opened, one line per SKU: the hinges from stock, the leaves to order.
+    assert [
+             %{
+               "sku" => "KD-FD60-LEAF",
+               "quantity" => 8,
+               "from_stock" => false,
+               "status" => "open"
+             },
+             %{"sku" => "KD-HINGE-SS", "quantity" => 24, "from_stock" => true, "status" => "open"}
+           ] = rows(query(conn, t.warehouse, "kit_lines", %{order_id: order_id}))
+
+    window = %{order_id: order_id, window_from: "2027-01-12", window_to: "2027-01-13"}
+    ok!(command(conn, t.planner, "confirm_window", window))
+
+    line = &%{order_id: order_id, sku: &1}
+
+    ok!(
+      command(
+        conn,
+        t.warehouse,
+        "mark_ordered",
+        Map.put(line.("KD-FD60-LEAF"), :expected_on, "2026-12-04")
+      )
+    )
+
+    ok!(command(conn, t.warehouse, "mark_in_stock", line.("KD-HINGE-SS")))
+
+    assert %{"stage" => "kitting", "kit_status" => "on_order", "kit_ready_by" => "2026-12-04"} =
+             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+
+    ok!(command(conn, t.warehouse, "mark_received", line.("KD-FD60-LEAF")))
+    EhOsContract.Testing.drain()
+
+    assert [
+             %{"installer_id" => ^ana, "fit" => "suitable"},
+             %{"installer_id" => ^dan, "fit" => "suitable"}
+           ] =
+             rows(query(conn, t.planner, "suggest_crew", %{order_id: order_id}))
+
+    ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
+    ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: ana}))
+
+    assert %{
+             "stage" => "scheduled",
+             "kit_status" => "ready",
+             "crew_assigned" => true,
+             "crew" => [_, _]
+           } =
+             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+
+    ok!(command(conn, t.installer, "report_on_site", %{order_id: order_id}))
+    ok!(command(conn, t.installer, "report_installed", %{order_id: order_id}))
+
+    assert %{"stage" => "installed", "installed_at" => installed_at} =
+             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+
+    assert installed_at
+
+    timeline = rows(query(conn, t.planner, "order_timeline", %{order_id: order_id}))
+
+    assert Enum.map(timeline, & &1["stage"]) ==
+             ~w(received window_confirmed kitting kitted scheduled on_site installed)
+
+    assert Enum.all?(timeline, & &1["reached_at"])
+  end
+
+  test "a booked installer is not booked onto another order in the same days",
+       %{conn: conn, tokens: t} do
+    dan = register(conn, t.planner, "Dan Okafor", "2027-06-30")
+    [first, second] = for _ <- 1..2, do: confirmed_order(conn, t)
+
+    ok!(command(conn, t.planner, "assign_installer", %{order_id: first, installer_id: dan}))
+
+    assert %{"rejected" => "free_in_the_window"} =
+             conn
+             |> command(t.planner, "assign_installer", %{order_id: second, installer_id: dan})
+             |> json_response(422)
+  end
+
+  test "a certificate that expires before the window keeps its holder off the crew",
+       %{conn: conn, tokens: t} do
+    sam = register(conn, t.planner, "Sam Whitfield", "2026-12-04")
+    order_id = confirmed_order(conn, t)
+
+    assert %{"rejected" => "holds_every_qualification"} =
+             conn
+             |> command(t.planner, "assign_installer", %{order_id: order_id, installer_id: sam})
+             |> json_response(422)
+
+    assert [%{"installer_id" => ^sam}] =
+             rows(query(conn, t.planner, "expiring_qualifications", %{as_of: "2026-11-23"}))
+  end
+
+  test "a rescheduled window releases the crew booked for the old one", %{conn: conn, tokens: t} do
+    dan = register(conn, t.planner, "Dan Okafor", "2027-06-30")
+    order_id = confirmed_order(conn, t)
+    ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
+    EhOsContract.Testing.drain()
+
+    ok!(
+      command(conn, t.planner, "reschedule_window", %{
+        order_id: order_id,
+        window_from: "2027-01-19",
+        window_to: "2027-01-20",
+        reason: "customer_request"
+      })
+    )
+
+    EhOsContract.Testing.drain()
+
+    assert %{"crew" => [], "crew_assigned" => false, "confirmed_from" => "2027-01-19"} =
+             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+  end
+
+  test "a window opens on its first day", %{conn: conn, tokens: t} do
+    today = Date.utc_today()
+    order_id = Ecto.UUID.generate()
+
+    order =
+      sales_order()
+      |> Map.merge(%{order_id: order_id, requested_from: today, requested_to: Date.add(today, 7)})
+
+    ok!(command(conn, t.sales, "accept_order", order))
+    window = %{order_id: order_id, window_from: today, window_to: Date.add(today, 1)}
+    ok!(command(conn, t.planner, "confirm_window", window))
+    EhOsContract.Testing.drain()
+    EhOsContract.Testing.drain()
+
+    on_site =
+      Enum.find(
+        rows(query(conn, t.planner, "order_timeline", %{order_id: order_id})),
+        &(&1["stage"] == "on_site")
+      )
+
+    assert on_site["planned_at"] =~ Date.to_iso8601(today)
+    assert [_opened] = events(order_id, "kestrow-field-service.orders.window_opened")
+  end
+
+  defp register(conn, planner, name, valid_until) do
+    id = Ecto.UUID.generate()
+
+    ok!(
+      command(conn, planner, "register_installer", %{
+        installer_id: id,
+        name: name,
+        region: "north"
+      })
+    )
+
+    ok!(
+      command(conn, planner, "record_qualification", %{
+        installer_id: id,
+        code: "fire_door_installer",
+        valid_until: valid_until
+      })
+    )
+
+    EhOsContract.Testing.drain()
+    id
+  end
+
+  defp confirmed_order(conn, t) do
+    order_id = Ecto.UUID.generate()
+    ok!(command(conn, t.sales, "accept_order", Map.put(sales_order(), :order_id, order_id)))
+
+    ok!(
+      command(conn, t.planner, "confirm_window", %{
+        order_id: order_id,
+        window_from: "2027-01-12",
+        window_to: "2027-01-13"
+      })
+    )
+
+    order_id
+  end
+
+  defp ok!(conn), do: json_response(conn, 200)
+  defp row(conn), do: json_response(conn, 200)["row"]
+  defp rows(conn), do: json_response(conn, 200)["rows"]
+
+  defp events(order_id, type) do
+    KestrowFieldService.Repo.query!(
+      "SELECT 1 FROM eh_os_contract_events WHERE type = $1 AND payload->>'order_id' = $2",
+      [type, order_id]
+    ).rows
+  end
+end
