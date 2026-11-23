@@ -70,7 +70,7 @@ does ([conformance.md](../deps/eh_os_contract/packages/eh_os_contract/docs/confo
   asks `installers` and `schedule_board` as the person, so the engine still asks whether they
   may. Rejected: four read models of the views' shapes.
 - **The hours rule front-loads**, 8 hours a day, rather than spreading every share evenly: a
-  planner reads a crew's last days as the slack of the window. The design's own figures spread
-  some jobs (KO-0090, KO-0092, KO-0099) and front-load the others; this rule gives one answer.
+  planner reads a crew's last days as the slack of the window. Rejected: spreading each share
+  evenly, which the design drew for some jobs until 23 November.
 - **No imported history.** Production records through `/api`, which stamps the present, so the
   design's twelve weeks before the demo are a fixture of the pages, labelled as demo data.

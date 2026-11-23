@@ -4,7 +4,7 @@ defmodule KestrowFieldService.SeedTest do
 
   alias EhOsContract.{Model, Registry}
   alias KestrowFieldService.Seed
-  alias KestrowFieldService.Seed.Story
+  alias KestrowFieldService.Seed.{Step, Story}
 
   @production [environment: "production", production_environments: ["production"]]
   @in_production "sample data is an ephemeral environment's, never production's"
@@ -14,7 +14,7 @@ defmodule KestrowFieldService.SeedTest do
     test "adds the small profile's facts to a database with none" do
       assert Seed.add("small") ==
                for(
-                 {key, _contract, command} <- Story.steps(),
+                 %Step{key: key, command: command} <- Story.steps(),
                  do: {key, command.__struct__, :added}
                )
     end
