@@ -603,7 +603,9 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
   defp left_pct(order, now),
     do:
       :erlang.float_to_binary(
-        max(min(seconds_left(order, now) / @answer_seconds * 100, 100), 0) * 1.0, decimals: 2)
+        max(min(seconds_left(order, now) / @answer_seconds * 100, 100), 0) * 1.0,
+        decimals: 2
+      )
 
   defp due_day(order, now) do
     if Format.local_day(order.deadline_at) == Format.local_day(now),

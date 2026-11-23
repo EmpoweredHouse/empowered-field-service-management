@@ -18,6 +18,10 @@ defmodule KestrowFieldServiceWeb.Sites do
   @spec place(String.t()) :: String.t()
   def place(address), do: hd(parts(address))
 
+  @doc "Coventry CV1, the address's last part"
+  @spec district(String.t()) :: String.t()
+  def district(address), do: address |> parts() |> List.last()
+
   @doc "Coventry"
   @spec town(String.t()) :: String.t()
   def town(address) do

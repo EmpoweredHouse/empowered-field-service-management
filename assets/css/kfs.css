@@ -218,3 +218,11 @@
 .kfs .kit-line { display: grid; grid-template-columns: minmax(0, 1fr) 36px 132px 104px; align-items: center; gap: 10px; padding: 4px 18px; border-bottom: 1px solid var(--border-faint); }
 .kfs .kit-bar { height: 100%; border-radius: 3px; background: var(--text-primary); transition: width var(--dur-reveal) var(--ease), background var(--dur-reveal) var(--ease); }
 .kfs .kit-disc { width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--lime); display: grid; place-items: center; }
+
+/* ---------- 4 · crew assignment ---------- */
+.kfs .crew-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) 236px 14px; align-items: center; gap: 10px; padding: 0 14px; min-height: 46px; border: 0; border-bottom: 1px solid var(--border-faint); background: transparent; width: 100%; font: inherit; color: inherit; text-align: left; }
+.kfs button.crew-row { cursor: pointer; transition: background var(--dur-hover) var(--ease); }
+.kfs button.crew-row:hover { background: var(--surface-2); }
+.kfs button.crew-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent-mark); }
+.kfs .crew-pair { text-align: left; font: inherit; color: inherit; cursor: pointer; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding: 13px 14px; border-radius: 10px; width: 100%; transition: background var(--dur-hover) var(--ease), border-color var(--dur-hover) var(--ease); }
+.kfs .crew-pair:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent-mark); }
