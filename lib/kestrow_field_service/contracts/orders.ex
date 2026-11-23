@@ -371,7 +371,7 @@ defmodule KestrowFieldService.Contracts.Orders do
     # A planner releases one; `installation_window` releases the whole crew when the window is
     # rescheduled, since each booking holds the window it was made for.
     command :release_installer, "Release an installer from the crew",
-      by: :planner,
+      by: [:planner, :sample_data],
       emits: :installer_released,
       rejects: [:only_a_crew_member_is_released, :rescheduling_keeps_the_new_bookings] do
       field(:reason, :release_reason)

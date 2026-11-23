@@ -10,8 +10,9 @@ defmodule KestrowFieldService.Seed do
 
   - **A business fact**, an event a contract declares, is recorded through the contract's
     command: `add/2` issues each step of a profile as the system actor `:sample_data`, which the
-    command's `by:` names. `/ehos-app:sample-data` drafts the steps and keeps them in step with
-    every change to a contract.
+    command's `by:` names, stamped with the step's time in the story
+    (`KestrowFieldService.Seed.Step`). `/ehos-app:sample-data` drafts the steps and keeps them in
+    step with every change to a contract.
   - **A row the application owns itself** is written by the script, with an upsert or
     `on_conflict: :nothing`, never into the engine's tables.
   - **It runs at every start of the workload**, so each step is keyed `sample:<step>` and a
@@ -20,20 +21,21 @@ defmodule KestrowFieldService.Seed do
   - **It ships in every image**, production's included, so it holds no real data, credentials
     or secrets, and refuses the environments `:production_environments` names; `run/0` also
     refuses where `EHOS_ENVIRONMENT` names none, as EHOS always names one.
-  - **`EHOS_SEED_PROFILE` chooses what `add/2` adds**: `empty`, or `small`, the default.
+  - **`EHOS_SEED_PROFILE` chooses what `add/2` adds**: `empty`; `small`, the default, the UI
+    design's whole story to 15:30 on 25 November 2026; or `demo`, the story until Sales hands
+    KQ-0147 over, for a demonstration that hands it over live (`KestrowFieldService.Seed.Story`).
   """
 
-  alias EhOsContract.{Actor, Receipt, Rejection}
+  alias EhOsContract.{Actor, Clock, Receipt, Rejection}
+  alias KestrowFieldService.Seed.Step
 
   @app :kestrow_field_service
-  @profiles ["empty", "small"]
+  @profiles ["empty", "small", "demo"]
 
   # The commands a person may issue that no profile issues, with why: for example
   # `AddCustomer => "its event holds a personal field, which the seed cannot seal yet"`
   # (ehos-tools#646).
   @not_seeded %{
-    KestrowFieldService.Contracts.Orders.Commands.ReleaseInstaller =>
-      "it undoes a booking, and the story keeps every crew it books",
     KestrowFieldService.Contracts.Orders.Commands.ReportInstalled =>
       "no order of the design's demo data is installed yet: KO-0089's crew is on site"
   }
@@ -115,23 +117,27 @@ defmodule KestrowFieldService.Seed do
   @spec not_seeded() :: [module()]
   def not_seeded, do: Map.keys(@not_seeded)
 
-  # A step is `{key, contract, command}`. Its command is a struct, or a function of the receipts
-  # of the steps before it, keyed by step, for an identity the engine generated:
-  # `fn %{"company" => r} -> ... end`.
+  # A step's command is a struct, or a function of the receipts of the steps before it, keyed by
+  # step, for an identity the engine generated: `fn %{"company" => r} -> ... end`.
   defp steps("empty"), do: []
 
   defp steps("small"), do: KestrowFieldService.Seed.Story.steps()
 
-  defp step({key, contract, build}, receipts) do
+  defp steps("demo"),
+    do: KestrowFieldService.Seed.Story.steps(KestrowFieldService.Seed.Story.handover())
+
+  defp step(%Step{key: key, contract: contract, command: build, at: at}, receipts) do
     command = command(build, receipts)
 
     {outcome, receipt} =
-      contract
-      |> EhOsContract.dispatch(command,
-        actor: Actor.system(:sample_data),
-        idempotency_key: "sample:#{key}"
-      )
-      |> outcome(key)
+      Clock.at(at, fn ->
+        contract
+        |> EhOsContract.dispatch(command,
+          actor: Actor.system(:sample_data),
+          idempotency_key: "sample:#{key}"
+        )
+        |> outcome(key)
+      end)
 
     {{key, command.__struct__, outcome}, Map.put(receipts, key, receipt)}
   end

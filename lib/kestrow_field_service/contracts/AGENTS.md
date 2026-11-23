@@ -95,7 +95,7 @@ across three contracts. Kestrow's head of installation owns it and approves them
 - **An order's reference comes from one aggregate per series** (`order_numbers`, "KO"), which
   `number_each_order` asks in the transaction that accepts the order, so the numbers follow
   acceptance with no gap and `order_status` has one as soon as `accept_order` answers. The first
-  number is a command in the log (`start_order_numbers`), which the demo load issues with 84.
+  number is a command in the log (`start_order_numbers`), which the demo's data issues with 80.
   Rejected: a boundary consulting every `order_accepted` (`consults-without-match`), and a first
   number from configuration, which the log would not show.
 - **A direct order is a planner's `accept_order` with no `quote_reference`**: the process owner

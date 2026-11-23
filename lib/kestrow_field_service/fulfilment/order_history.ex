@@ -110,16 +110,16 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
   end
 
   @doc """
-  The role behind an actor the log keeps, `"actor:<subject>"`, `"system:<name>"` or
-  `"<reaction>:<name>"`, for `fact`: `{role, subject}`. A person's role is the one human actor
-  that the command recording `fact` names in `by:`; `:direct_order` stands for `:received` with no
-  quote, which a planner takes in.
+  The role behind an actor the log keeps, `"actor:<subject>"`, `"system:<name>"`,
+  `"policy:<name>"` or `"pm:<name>"` (a process manager), for `fact`: `{role, subject}`. A
+  person's role is the one human actor that the command recording `fact` names in `by:`;
+  `:direct_order` stands for `:received` with no quote, which a planner takes in.
   """
   @spec role(String.t() | nil, atom()) :: {atom() | nil, String.t() | nil}
   def role("actor:" <> subject, fact), do: {human_role(fact), subject}
   def role("system:sample_data", _fact), do: {:sample_data, nil}
   def role("policy:" <> _name, _fact), do: {:field_service, nil}
-  def role("process_manager:" <> _name, _fact), do: {:field_service, nil}
+  def role("pm:" <> _name, _fact), do: {:field_service, nil}
   def role(_unknown, _fact), do: {nil, nil}
 
   defp human_role(:received), do: :sales_coordinator
