@@ -513,7 +513,7 @@ defmodule KestrowFieldServiceWeb.LoadViews do
 
       now = div(holders, 2)
 
-      if (drop && drop.code == code) and div(holders - 1, 2) < now,
+      if drop != nil and drop.code == code and div(holders - 1, 2) < now,
         do: "#{now} → #{div(holders - 1, 2)}",
         else: Integer.to_string(now)
     end
@@ -1063,8 +1063,14 @@ defmodule KestrowFieldServiceWeb.LoadViews do
   defp long_site(_short, order),
     do: order.site_address |> String.replace(~r/\s+[A-Z]{1,2}\d[A-Z\d]?$/, "")
 
-  # What could go wrong in the next four weeks: errors first, each by the day it bites.
-  defp risks(view) do
+  @doc """
+  What could go wrong in the next four weeks, errors first, each by the day it bites: a kit late,
+  a certificate that ends with the window, a kit tight, a window too tight, no crew. `view` holds
+  the `board`, the `roster` by installer id and `today`. Region and risk lists them; Operations
+  counts them.
+  """
+  @spec risks(map()) :: [map()]
+  def risks(view) do
     until = Date.add(view.today, 28)
 
     view.board

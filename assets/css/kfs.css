@@ -316,3 +316,16 @@
 .kfs .tv td.r, .kfs .tv th.r { text-align: right; }
 .kfs .chk { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--border-strong); background: transparent; flex: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
 .kfs .chk-on { background: var(--accent-mark); border-color: var(--accent-mark); }
+
+/* ---------- 7 · operations ---------- */
+.kfs .op-key { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.kfs .op-tile { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 13px 18px 14px; }
+.kfs .op-pick { height: 36px; padding: 0 12px; border-radius: var(--radius-md); border: 1px solid var(--border-soft); background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: 14px; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; white-space: nowrap; transition: border-color var(--dur-hover) var(--ease), background var(--dur-hover) var(--ease); }
+.kfs .op-pick:hover { border-color: var(--border-strong); background: var(--surface-3); }
+.kfs .op-pick:focus-visible { outline: none; border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--focus-glow); }
+.kfs .op-option { display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: var(--radius-sm); font-size: 14px; color: var(--text-secondary); text-decoration: none; }
+.kfs .op-option:hover, .kfs .op-option[aria-selected="true"] { background: var(--surface-2); color: var(--text-primary); }
+.kfs .op-abs { position: absolute; }
+.kfs .op-axis { position: absolute; font-family: var(--mono); font-size: 10px; color: var(--text-tertiary); white-space: nowrap; line-height: 12px; }
+.kfs .op-col { position: absolute; bottom: 0; }
+.kfs .op-stage { display: grid; grid-template-columns: 158px minmax(0, 1fr); align-items: center; gap: 12px; height: 42px; }
