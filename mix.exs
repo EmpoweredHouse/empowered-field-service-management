@@ -124,7 +124,13 @@ defmodule KestrowFieldService.MixProject do
         "assets.setup",
         "assets.build"
       ],
-      "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
+      # The seed runs as EHOS runs it, with nothing of the application running, so no reaction
+      # races its steps or stamps them with today (KestrowFieldService.Seed).
+      "ecto.setup": [
+        "ecto.create",
+        "ecto.migrate",
+        "run --no-start -e KestrowFieldService.Seed.run()"
+      ],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],

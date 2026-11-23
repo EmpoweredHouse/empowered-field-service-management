@@ -222,7 +222,7 @@ towards the 51 EHOS allows an application's and an environment's names together 
 EHOS runs the seed `ehos.yaml` names in an ephemeral environment only, never in production: after
 the migration, at every start, as the schema's owner. Here it is `KestrowFieldService.Seed.run/0`, which,
 as the template writes it, runs `priv/repo/seeds.exs` with the repo and an Oban that runs no queue;
-`mix ecto.setup` runs the script too. Its `add/2` records the sample facts `EHOS_SEED_PROFILE`
+`mix ecto.setup` runs it the same way. Its `add/2` records the sample facts `EHOS_SEED_PROFILE`
 chooses through the contracts' commands, as `:sample_data`, each once at its time in the story
 (`KestrowFieldService.Seed.Story`), never in a production environment: `/ehos-app:sample-data`
 writes its steps, and moves a seed an earlier version wrote.

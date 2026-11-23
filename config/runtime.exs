@@ -1,8 +1,9 @@
 import Config
 
+# EHOS names the environment it seeds; `mix ecto.setup` seeds the one on this machine.
 config :kestrow_field_service, KestrowFieldService.Seed,
   profile: System.get_env("EHOS_SEED_PROFILE"),
-  environment: System.get_env("EHOS_ENVIRONMENT")
+  environment: System.get_env("EHOS_ENVIRONMENT", if(config_env() == :dev, do: "development"))
 
 # config/runtime.exs is executed for all environments, including
 # during releases. It is executed after compilation and before the
