@@ -38,7 +38,7 @@ defmodule KestrowFieldService.Planning do
           {:ok, [map()]} | {:error, term()}
   def crew_availability(%Actor{} = actor, required, from, to, postcode) do
     with {:ok, installers, board} <- crews(actor) do
-      {:ok, Plan.crew_availability(installers, references(board), required, from, to, postcode)}
+      {:ok, Plan.crew_availability(installers, board, required, from, to, postcode)}
     end
   end
 

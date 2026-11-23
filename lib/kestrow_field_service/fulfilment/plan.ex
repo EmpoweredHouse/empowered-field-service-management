@@ -90,32 +90,41 @@ defmodule KestrowFieldService.Fulfilment.Plan do
   For each working day of `from`..`to`: the installers free for a job needing `required`, in
   the region of `postcode` (every installer when it has none) and overall, in pairs, and why each
   of the rest is not: `:missing_qualification`, `:qualification_expired`, `:unavailable` or
-  `:booked`, with the order.
+  `:booked`, with the order. A confirmed window on `board` with no crew of two yet, needing the
+  same qualifications, holds the installers it still needs that day (`held`), as the estimate
+  holds them, so they are not counted free.
   """
   @spec crew_availability(
           [installer()],
-          %{String.t() => String.t()},
+          [map()],
           [atom()],
           Date.t(),
           Date.t(),
           String.t() | nil
         ) ::
           [map()]
-  def crew_availability(installers, references, required, from, to, postcode) do
+  def crew_availability(installers, board, required, from, to, postcode) do
     region = Regions.of_postcode(postcode)
+    references = references(board)
+    holds = promised(board, required)
 
     for day <- working_days(from, to) do
       checks = Enum.map(installers, &{&1, availability(&1, required, day)})
       free = for {installer, :free} <- checks, do: installer
       in_region = Enum.filter(free, &(region == nil or &1.region == region))
+      held = Enum.filter(holds, &within?(day, &1.window))
+      held_in_region = held |> Enum.filter(&(region == nil or &1.region == region)) |> needed()
+      free_in_region = max(length(in_region) - held_in_region, 0)
+      free_overall = max(length(free) - needed(held), 0)
 
       %{
         day: day,
         region: region,
-        free_in_region: length(in_region),
-        pairs_in_region: div(length(in_region), @crew_size),
-        free_overall: length(free),
-        pairs_overall: div(length(free), @crew_size),
+        free_in_region: free_in_region,
+        pairs_in_region: div(free_in_region, @crew_size),
+        free_overall: free_overall,
+        pairs_overall: div(free_overall, @crew_size),
+        held: Enum.map(held, &Map.delete(&1, :window)),
         blocked:
           for {installer, reason} <- checks, reason != :free do
             blocked(installer, reason, references, day)
@@ -123,6 +132,36 @@ defmodule KestrowFieldService.Fulfilment.Plan do
       }
     end
   end
+
+  # The confirmed windows needing exactly `required` that a crew of two has not been booked for
+  # yet, and how many installers each still needs.
+  defp promised(board, required) do
+    wanted = Enum.sort(required)
+
+    for order <- board,
+        order.status in [:window_confirmed, :on_site, :site_not_ready],
+        Enum.sort(order.required_qualifications) == wanted,
+        length(order.crew) < @crew_size do
+      %{
+        order_id: order.order_id,
+        order_reference: order.order_reference,
+        region: order.region,
+        installers: @crew_size - length(order.crew),
+        window: {order.confirmed_from, order.confirmed_to}
+      }
+    end
+  end
+
+  defp needed(holds), do: holds |> Enum.map(& &1.installers) |> Enum.sum()
+
+  defp references(board),
+    do:
+      for(
+        order <- board,
+        order.order_reference,
+        into: %{},
+        do: {order.order_id, order.order_reference}
+      )
 
   @doc """
   For each of `weeks` weeks from the week of `from`, and each qualification set the board's
