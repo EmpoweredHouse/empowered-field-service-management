@@ -15,7 +15,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
               confirm_window reschedule_window assign_installer release_installer installers
               expiring_qualifications order_status schedule_board order_timeline
               estimate_installation_window suggest_crew kit_lines stock_levels
-              start_order_numbers order_numbering order_lines order_history)
+              start_order_numbers order_numbering order_lines order_history accept_order)
   @warehouse ~w(record_stock mark_in_stock mark_ordered mark_received kit_lines stock_levels
                 order_lines)
   @installer ~w(report_on_site report_site_not_ready report_installed)
@@ -177,6 +177,28 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
            ]
 
     assert %{"site_problem" => "no_power"} = List.last(history)
+  end
+
+  test "a planner takes in a direct order, and its history names the planner",
+       %{conn: conn, tokens: t} do
+    order_id = Ecto.UUID.generate()
+
+    direct =
+      sales_order()
+      |> Map.delete(:quote_reference)
+      |> Map.put(:order_id, order_id)
+
+    ok!(command(conn, t.planner, "accept_order", direct))
+    EhOsContract.Testing.drain()
+
+    assert %{"quote_reference" => nil} =
+             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+
+    assert [
+             %{"fact" => "received", "actor_role" => "planner", "actor_subject" => "u-planner"}
+             | _
+           ] =
+             rows(query(conn, t.planner, "order_history", %{order_id: order_id}))
   end
 
   test "a booked installer is not booked onto another order in the same days",

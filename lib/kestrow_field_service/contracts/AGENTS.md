@@ -98,7 +98,10 @@ across three contracts. Kestrow's head of installation owns it and approves them
   number is a command in the log (`start_order_numbers`), which the demo load issues with 84.
   Rejected: a boundary consulting every `order_accepted` (`consults-without-match`), and a first
   number from configuration, which the log would not show.
-- **A direct order is an `accept_order` with no `quote_reference`.** Who may take one in is
-  still `accept_order`'s `by:`; whether a planner may, the process owner has not said.
+- **A direct order is a planner's `accept_order` with no `quote_reference`**: the process owner
+  agreed on 23 November 2026 that a planner takes in the security orders. `order_history` names
+  the planner for an order with no quote and Sales for one with a quote, since the log keeps the
+  person's subject and not their role. Rejected: a command of its own, which would record the
+  same fact.
 - **The promise to install counts 14 days from the window's first day**, with windows capped at
   14 days: a promise cannot end at a day an event names.

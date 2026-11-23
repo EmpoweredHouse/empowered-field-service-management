@@ -36,8 +36,8 @@ defmodule KestrowFieldService.Domain do
 
     term("Direct order",
       definition:
-        "An order field service takes in itself, with no Sales quote: a security doorset, which " <>
-          "Sales does not sell"
+        "An order a planner takes in, with no Sales quote: a security doorset, which Sales " <>
+          "does not sell"
     )
 
     term("Order line",

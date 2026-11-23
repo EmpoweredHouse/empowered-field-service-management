@@ -112,8 +112,8 @@ defmodule KestrowFieldService.Contracts.Orders do
 
     invariant(:installed_after_arrival, "An order is reported installed once the crew is on site")
 
-    command :accept_order, "Accept an order Sales hands over",
-      by: [:sales_coordinator, :sample_data],
+    command :accept_order, "Accept an order Sales hands over, or a planner's direct order",
+      by: [:sales_coordinator, :planner, :sample_data],
       emits: :order_accepted,
       rejects: [
         :accepted_order_unchanged,
@@ -902,7 +902,7 @@ defmodule KestrowFieldService.Contracts.Orders do
     rejected(:window_in_order)
   end
 
-  scenario "field service takes in a direct order, with no Sales quote" do
+  scenario "a planner takes in a direct order, with no Sales quote" do
     command(:accept_order, Map.delete(@accepted, :quote_reference))
     expect(:order_accepted, %{quote_reference: nil, customer_name: "Harrow Build Ltd"})
   end

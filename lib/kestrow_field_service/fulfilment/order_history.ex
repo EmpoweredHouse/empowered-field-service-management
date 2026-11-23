@@ -6,7 +6,9 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
   **Who acted** comes from the actor the log keeps with the event: a person's credential, which
   names an opaque subject and no name; the seed's `:sample_data`; or one of this application's
   reactions, `field_service`. A person's role is the one human actor the command's `by:` names,
-  so it follows from the fact (`role/1`).
+  so it follows from the fact (`role/2`). `accept_order` names two, and the log keeps no role: an
+  order with no quote is a planner's direct order, and one with a quote is Sales', which always
+  sends one.
 
   **What a fact replaced** is read from the rows before it: a rescheduled window names the
   window confirmed or rescheduled last, and a release the installer's name from their booking.
@@ -110,7 +112,8 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
   @doc """
   The role behind an actor the log keeps, `"actor:<subject>"`, `"system:<name>"` or
   `"<reaction>:<name>"`, for `fact`: `{role, subject}`. A person's role is the one human actor
-  that the command recording `fact` names in `by:`.
+  that the command recording `fact` names in `by:`; `:direct_order` stands for `:received` with no
+  quote, which a planner takes in.
   """
   @spec role(String.t() | nil, atom()) :: {atom() | nil, String.t() | nil}
   def role("actor:" <> subject, fact), do: {human_role(fact), subject}
@@ -120,6 +123,7 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
   def role(_unknown, _fact), do: {nil, nil}
 
   defp human_role(:received), do: :sales_coordinator
+  defp human_role(:direct_order), do: :planner
 
   defp human_role(fact)
        when fact in [:crew_on_site, :site_not_ready, :installed],
@@ -133,7 +137,7 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
 
   # A second delivery or a rebuild writes the same row again, and changes nothing.
   defp put(event, fact, details) do
-    {role, subject} = role(actor(event.__meta__.actor), fact)
+    {role, subject} = role(actor(event.__meta__.actor), taken_in(event, fact))
 
     row =
       Map.merge(
@@ -151,6 +155,9 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
     repo().insert_all(Row, [row], on_conflict: :nothing, conflict_target: [:order_id, :position])
     :ok
   end
+
+  defp taken_in(%OrderAccepted{quote_reference: nil}, :received), do: :direct_order
+  defp taken_in(_event, fact), do: fact
 
   defp actor(%EhOsContract.Actor{} = actor), do: EhOsContract.Actor.label(actor)
   defp actor(label), do: label
