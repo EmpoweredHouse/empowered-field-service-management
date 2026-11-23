@@ -517,32 +517,47 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
   end
 
   defp note(%{order: order} = row, view) do
-    spare =
-      order.kit_ready_by && order.kit_status != :ready &&
-        Kits.spare_days(order.kit_ready_by, order.confirmed_from)
+    spare = spare(order)
 
-    cond do
-      spare && spare < 0 ->
-        {"kit #{Format.plural(-spare, "day", "days")} late", " color: var(--error-ink);"}
+    Enum.find_value(
+      [
+        fn -> late_note(spare) end,
+        fn -> moved_note(row) end,
+        fn -> tight_note(spare) end,
+        fn ->
+          with(
+            ending when is_binary(ending) <- ending_certificate(order, view.roster),
+            do: {ending, ""}
+          )
+        end,
+        fn -> with(hours when is_float(hours) <- overtime(order), do: {"#{hours} h days", ""}) end
+      ],
+      & &1.()
+    )
+  end
 
-      Enum.any?(
-        row.history,
-        &(&1.fact == :window_rescheduled and &1.reschedule_reason == :site_not_ready)
-      ) and order.status != :on_site ->
-        {"site not ready · moved", ""}
+  defp spare(%{kit_ready_by: nil}), do: nil
+  defp spare(%{kit_status: :ready}), do: nil
+  defp spare(order), do: Kits.spare_days(order.kit_ready_by, order.confirmed_from)
 
-      spare && spare <= 1 ->
-        {"#{Format.plural(spare, "day", "days")} spare", ""}
+  defp late_note(spare) when is_integer(spare) and spare < 0,
+    do: {"kit #{Format.plural(-spare, "day", "days")} late", " color: var(--error-ink);"}
 
-      ending = ending_certificate(order, view.roster) ->
-        {ending, ""}
+  defp late_note(_spare), do: nil
 
-      hours = overtime(order) ->
-        {"#{hours} h days", ""}
+  defp tight_note(spare) when is_integer(spare) and spare in 0..1,
+    do: {"#{Format.plural(spare, "day", "days")} spare", ""}
 
-      true ->
-        nil
-    end
+  defp tight_note(_spare), do: nil
+
+  defp moved_note(%{order: %{status: :on_site}}), do: nil
+
+  defp moved_note(%{history: history}) do
+    if Enum.any?(
+         history,
+         &(&1.fact == :window_rescheduled and &1.reschedule_reason == :site_not_ready)
+       ),
+       do: {"site not ready · moved", ""}
   end
 
   defp ending_certificate(order, roster) do
