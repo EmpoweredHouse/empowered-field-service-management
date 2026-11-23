@@ -157,14 +157,15 @@ defmodule KestrowFieldService.Fulfilment.CrewCalendar do
     end
   end
 
+  # An installer the calendar does not have yet (one registered before it) changes nothing.
   defp change(calendar, installer_id, fun) do
-    table = @calendars[calendar]
-    query = from(c in table, where: c.installer_id == ^installer_id)
+    query = from(c in @calendars[calendar], where: c.installer_id == ^installer_id)
 
-    case repo().one(select(query, [c], c.calendar)) do
-      nil -> :ok
-      days -> repo().update_all(query, set: [calendar: fun.(days)]) |> then(fn _ -> :ok end)
+    with days when is_map(days) <- repo().one(select(query, [c], c.calendar)) do
+      repo().update_all(query, set: [calendar: fun.(days)])
     end
+
+    :ok
   end
 
   defp installer(row) do

@@ -394,6 +394,6 @@ until it is updated or acknowledged ([TESTING.md](TESTING.md), "Dependency advis
 
 ## This application's notes
 
-<!-- What holds for this application beyond the cycle above: the installation it runs on and its
-addresses, its environments and who deploys there, data a deploy must take care of, steps a
-release needs beyond `ehosctl deploy`. -->
+- **Mix runs through the pinned toolchain**, `mise exec -- mix …`; it serves on 4100 and 4101, its database on 5437.
+- **Production is the `kestrow` installation's.** The seed never runs there: demo data goes in
+  through the same commands the day before, so the four-hour promise has verdicts on the day.

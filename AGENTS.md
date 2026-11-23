@@ -157,6 +157,7 @@ This part of the file is the application's own. The installer wrote it once and 
 | What this application asked of the platform, and what changes here once it is fixed | [docs/platform-issues.md](docs/platform-issues.md) |
 | Writing a domain or a contract | [lib/kestrow_field_service/contracts/AGENTS.md](lib/kestrow_field_service/contracts/AGENTS.md) |
 | The web layer | [lib/kestrow_field_service_web/AGENTS.md](lib/kestrow_field_service_web/AGENTS.md), and Phoenix's rules in [docs/phoenix.md](docs/phoenix.md) |
+| What Sales calls, and what it gets back | [docs/integration.md](docs/integration.md) |
 
 A new topic doc goes in `docs/`, and gets a row here.
 
@@ -178,9 +179,8 @@ design change rather than an implementation detail. -->
 ## Key patterns
 
 - **A command** is declared in a contract, decided by its implementation, and dispatched by the
-  engine, which appends what was decided to the event log. The example is
-  `lib/kestrow_field_service/contracts/entries.ex`, implemented by `lib/kestrow_field_service/entries/entry.ex` and
-  served under `/api`.
+  engine, which appends it to the log: `accept_order` (`contracts/orders.ex`), decided by
+  `fulfilment/installation.ex`. A rule across units is a `dcb`, `crew_booking`.
 - **Configuration** that differs between environments comes from the variables EHOS gives the
   application, read in `config/runtime.exs`, never from a value written into the code.
 

@@ -63,8 +63,7 @@ rewrites it. Write this application's own rules below it.
   actor again on each event that issues a command, since a credential lives ten minutes. A form's
   idempotency key is fresh for each form, and new again once a submit is accepted: the engine
   answers a second call with an accepted command's key as a duplicate of it, whatever its
-  params. `EntryLive`, at `/entries/new`, is such a page, with its context
-  `KestrowFieldService.Entries` and a test that signs in.
+  params.
 - **A page that needs a person** sits behind the `:signed_in` pipeline, and reads them with
   `EhOsContract.Auth.Session.actor/1`. People sign in through EHOS at `/auth/ehos`, never through
   a login of this application's own. Keep EHOS's tokens out of assigns and pages: a credential for
