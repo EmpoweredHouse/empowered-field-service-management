@@ -158,6 +158,7 @@ This part of the file is the application's own. The installer wrote it once and 
 | Writing a domain or a contract | [lib/kestrow_field_service/contracts/AGENTS.md](lib/kestrow_field_service/contracts/AGENTS.md) |
 | The web layer | [lib/kestrow_field_service_web/AGENTS.md](lib/kestrow_field_service_web/AGENTS.md), and Phoenix's rules in [docs/phoenix.md](docs/phoenix.md) |
 | What Sales calls, and what it gets back | [docs/integration.md](docs/integration.md) |
+| The planner's views of crews and promises, and their rules | [docs/planning.md](docs/planning.md) |
 
 A new topic doc goes in `docs/`, and gets a row here.
 

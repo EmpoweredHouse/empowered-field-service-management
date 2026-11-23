@@ -8,5 +8,5 @@ defmodule KestrowFieldService do
   """
   use Boundary,
     deps: [],
-    exports: [Access, LogRedaction]
+    exports: [Access, LogRedaction, Planning]
 end
