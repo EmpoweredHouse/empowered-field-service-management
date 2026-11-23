@@ -10,7 +10,7 @@ defmodule KestrowFieldService.OrderView do
   """
 
   alias EhOsContract.Actor
-  alias KestrowFieldService.{Ask, Clock, People}
+  alias KestrowFieldService.{Ask, Clock, People, Planning}
 
   @doc """
   The order `reference` (or id) with what the pages show of it, or `{:error, :not_found}` when
@@ -41,6 +41,18 @@ defmodule KestrowFieldService.OrderView do
          names: People.names(subjects),
          roster: Map.new(roster, &{&1.installer_id, &1})
        }}
+    end
+  end
+
+  @doc """
+  The order `reference` for its timeline: what `view/2` answers, with the verdict of each of
+  the process's promises for it (`KestrowFieldService.Planning.promise_status/2`).
+  """
+  @spec timeline(Actor.t(), String.t()) :: {:ok, map()} | {:error, term()}
+  def timeline(%Actor{} = actor, reference) do
+    with {:ok, view} <- view(actor, reference),
+         {:ok, promises} <- Planning.promise_status(actor, view.order.order_id) do
+      {:ok, Map.put(view, :promises, promises)}
     end
   end
 

@@ -240,3 +240,11 @@
 .kfs .sg-dia { position: absolute; width: 9px; height: 9px; transform: rotate(45deg); top: 12.5px; box-shadow: 0 0 0 2px var(--surface-1); }
 .kfs .sg-key { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
 .kfs .sg-note { position: absolute; top: 8px; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--text-tertiary); }
+
+/* ---------- 5 · one order's timeline ---------- */
+.kfs .ot-row { display: grid; grid-template-columns: 226px 510px; height: 74px; border-bottom: 1px solid var(--border-faint); }
+.kfs .ot-label { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 12px 0 18px; }
+.kfs .ot-track { position: relative; }
+.kfs .ot-mark { position: absolute; top: 31px; width: 12px; height: 12px; border-radius: 50%; }
+.kfs .ot-key { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.kfs .ot-note { position: absolute; top: 10px; font-size: 13px; white-space: nowrap; color: var(--text-tertiary); }
