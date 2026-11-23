@@ -32,6 +32,7 @@ defmodule KestrowFieldServiceWeb.ShellTest do
 
     assert has_element?(view, "nav a", "Stock counts")
     refute has_element?(view, "nav a", "Schedule")
+    assert has_element?(view, "button[aria-label='Switch theme']")
     assert render(view) =~ "Orders, crews and windows belong to the planner."
   end
 

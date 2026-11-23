@@ -51,7 +51,12 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
       assert has_element?(view, "#book-the-crew")
       assert has_element?(view, "#answered-today", "KO-0095")
       refute has_element?(view, "#waiting-KO-0095")
-      assert has_element?(view, "#inbox-empty")
+
+      assert has_element?(
+               view,
+               "#inbox-empty",
+               "Nothing to answer. New orders appear here, with 4 hours to answer."
+             )
     end
 
     test "proposing another window waits for the customer", %{conn: conn} do
