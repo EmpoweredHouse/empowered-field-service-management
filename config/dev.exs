@@ -13,7 +13,9 @@ config :kestrow_field_service, KestrowFieldService.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
-  database: "kestrow_field_service_dev",
+  # A second checkout runs beside the first with its own database and ports:
+  # KFS_DEV_DATABASE, KFS_HTTP_PORT and KFS_HEALTH_PORT, today's values when unset.
+  database: System.get_env("KFS_DEV_DATABASE", "kestrow_field_service_dev"),
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
   pool_size: 10,
@@ -29,7 +31,7 @@ config :kestrow_field_service, KestrowFieldServiceWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
   # Port 4100, not 4000, so it runs beside kestrow_sales in development.
-  http: [ip: {127, 0, 0, 1}, port: 4100],
+  http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("KFS_HTTP_PORT", "4100"))],
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
@@ -41,7 +43,8 @@ config :kestrow_field_service, KestrowFieldServiceWeb.Endpoint,
   ]
 
 # Health on 4101, not 4001, for the same reason. EHOS runs it on the ports in ehos.yaml.
-config :kestrow_field_service, KestrowFieldServiceWeb.Health, port: 4101
+config :kestrow_field_service, KestrowFieldServiceWeb.Health,
+  port: String.to_integer(System.get_env("KFS_HEALTH_PORT", "4101"))
 
 # ## SSL Support
 #
