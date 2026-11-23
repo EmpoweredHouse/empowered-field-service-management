@@ -6,7 +6,7 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
   application through `/api`, as the people who send each step (`KestrowFieldService.Seed.Load`).
   docs/demo-data.md says when to run it, and how to get the credentials.
 
-      mix kestrow_field_service.load [--until handover] [--remote]
+      mix kestrow_field_service.load [--until handover] [--remote | --dev]
 
   - `KESTROW_LOAD_URL`: the application's address, `http://localhost:4000` by default.
   - `KESTROW_LOAD_TOKEN_<PERSON>`: a credential for each person who sends a step, by their key in
@@ -16,6 +16,10 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
   - `--until handover` stops before Sales hands KQ-0147 over, for a demonstration that hands it
     over live.
   - `--remote` lets it load an address other than this machine's; without it the task refuses.
+  - `--dev` signs in as each of the story's people through the development sign-in of a
+    `mix phx.server` on this machine, with the `EH_OS_CONTRACT_DEV_TOKEN` it printed, instead of
+    the credentials above: each under the id `Story.people/0` gives them, which `config/dev.exs`
+    names.
 
   It runs nothing of the application here: it only sends HTTP requests.
   """
@@ -25,7 +29,7 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
 
   alias KestrowFieldService.Seed.{Load, Story}
 
-  @switches [until: :string, remote: :boolean]
+  @switches [until: :string, remote: :boolean, dev: :boolean]
 
   @impl Mix.Task
   def run(args) do
@@ -38,7 +42,7 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
     {:ok, _apps} = Application.ensure_all_started(:req)
 
     url = System.get_env("KESTROW_LOAD_URL", "http://localhost:4000")
-    local!(url, opts[:remote])
+    local!(url, opts[:remote], opts[:dev])
     steps = steps(opts[:until])
 
     Mix.shell().info("Loading #{length(steps)} steps into #{url}")
@@ -46,7 +50,7 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
     Load.run(
       req: Req.new(base_url: url),
       steps: steps,
-      tokens: tokens(Load.people_needed(steps)),
+      tokens: tokens(Load.people_needed(steps), opts[:dev], url),
       log: fn line -> Mix.shell().info(line) end
     )
 
@@ -57,14 +61,31 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
   defp steps("handover"), do: Story.steps(Story.handover())
   defp steps(other), do: Mix.raise("--until knows handover, not #{other}")
 
-  defp local!(url, remote?) do
-    host = URI.parse(url).host
+  defp local!(url, remote?, dev?) do
+    local? = URI.parse(url).host in ["localhost", "127.0.0.1", "::1"]
 
-    if host not in ["localhost", "127.0.0.1", "::1"] and not remote?,
-      do: Mix.raise("#{url} is not this machine: pass --remote to load it")
+    cond do
+      dev? == true and not local? ->
+        Mix.raise("--dev signs in on this machine only, not at #{url}")
+
+      local? or remote? == true ->
+        :ok
+
+      true ->
+        Mix.raise("#{url} is not this machine: pass --remote to load it")
+    end
   end
 
-  defp tokens(keys) do
+  defp tokens(keys, true, url) do
+    dev_token =
+      present("EH_OS_CONTRACT_DEV_TOKEN") ||
+        Mix.raise("--dev needs EH_OS_CONTRACT_DEV_TOKEN, which mix phx.server printed at start")
+
+    people = Map.new(Story.people(), &{&1.key, &1})
+    Map.new(keys, &{&1, dev_credential(url, dev_token, Map.fetch!(people, &1))})
+  end
+
+  defp tokens(keys, _dev, _url) do
     people = Map.new(Story.people(), &{&1.key, &1})
 
     Map.new(keys, fn key ->
@@ -77,6 +98,31 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
         token -> {key, token}
       end
     end)
+  end
+
+  # As `mix eh_os_contract.dev.credential` asks for one: the person, under their id, in their role.
+  defp dev_credential(url, dev_token, person) do
+    body = %{
+      subject: person.person_id,
+      actors: ["kestrow-field-service.#{person.role}"],
+      scopes: %{}
+    }
+
+    case Req.post(url <> "/dev/credential",
+           json: body,
+           headers: [{"x-dev-sign-in-token", dev_token}],
+           retry: false,
+           redirect: false
+         ) do
+      {:ok, %Req.Response{status: 200, body: %{"credential" => credential}}} ->
+        credential
+
+      {:ok, %Req.Response{status: status}} ->
+        Mix.raise("#{url} refused a credential for #{person.name}, with #{status}")
+
+      {:error, exception} ->
+        Mix.raise("nothing answered at #{url}: #{Exception.message(exception)}")
+    end
   end
 
   defp present(name) do

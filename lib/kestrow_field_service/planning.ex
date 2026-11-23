@@ -22,6 +22,14 @@ defmodule KestrowFieldService.Planning do
   @process "kestrow-field-service.order_to_installation"
 
   @doc """
+  The names of the people `subjects` are, as EHOS's people give them, each `nil` when EHOS gives
+  none: the signed-in person's own (`actor.subject`), or those a history names. A page shows the
+  role where the name is `nil`.
+  """
+  @spec names([String.t() | nil]) :: %{String.t() => String.t() | nil}
+  defdelegate names(subjects), to: KestrowFieldService.People
+
+  @doc """
   For each working day of `from`..`to`: the qualified installers free for a job needing
   `required` (qualification codes), in pairs, in the region of `postcode` and overall, and why
   each of the others is not.

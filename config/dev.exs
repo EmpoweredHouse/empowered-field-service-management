@@ -8,6 +8,68 @@ config :eh_os_contract_auth,
   granter: EhOsContract.Auth.Grants.Local,
   mail_sender: EhOsContract.Auth.Mail.Local
 
+# The people of the demo's story under the ids `KestrowFieldService.Seed.Story.people/0` gives
+# them, so a page names whoever signs in at /dev/sign-in as one of them, and whoever the data
+# loaded through /api names (docs/demo-data.md). All made up.
+config :eh_os_contract_auth, EhOsContract.Auth.People.Directory.Static,
+  people: [
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000001",
+      email: "rachel.hirst@kestrow.example",
+      name: "Rachel Hirst"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000002",
+      email: "andy.kaye@kestrow.example",
+      name: "Andy Kaye"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000003",
+      email: "ruth.ellison@kestrow.example",
+      name: "Ruth Ellison"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000011",
+      email: "dan.whitfield@kestrow.example",
+      name: "Dan Whitfield"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000012",
+      email: "priya.nair@kestrow.example",
+      name: "Priya Nair"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000013",
+      email: "tom.ashworth@kestrow.example",
+      name: "Tom Ashworth"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000014",
+      email: "gareth.lloyd@kestrow.example",
+      name: "Gareth Lloyd"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000015",
+      email: "kasia.nowak@kestrow.example",
+      name: "Kasia Nowak"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000016",
+      email: "liam.oconnor@kestrow.example",
+      name: "Liam O'Connor"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000017",
+      email: "sam.okafor@kestrow.example",
+      name: "Sam Okafor"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000018",
+      email: "joe.barraclough@kestrow.example",
+      name: "Joe Barraclough"
+    }
+  ]
+
 # Configure your database
 config :kestrow_field_service, KestrowFieldService.Repo,
   username: "postgres",

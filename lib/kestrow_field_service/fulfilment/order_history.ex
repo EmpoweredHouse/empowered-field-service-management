@@ -4,8 +4,9 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
   the role that acted and what the fact changed. Written in the transaction of each event.
 
   **Who acted** comes from the actor the log keeps with the event: a person's credential, which
-  names an opaque subject and no name; the seed's `:sample_data`; or one of this application's
-  reactions, `field_service`. A person's role is the one human actor the command's `by:` names,
+  names an opaque subject and no name (the query names them from EHOS's people when it is read,
+  so no name is kept here); the seed's `:sample_data`; or one of this application's reactions,
+  `field_service`. A person's role is the one human actor the command's `by:` names,
   so it follows from the fact (`role/2`). `accept_order` names two, and the log keeps no role: an
   order with no quote is a planner's direct order, and one with a quote is Sales', which always
   sends one.

@@ -64,6 +64,12 @@ defmodule KestrowFieldService.Seed.LoadTest do
 
   test "the load sends the same story through /api, each step as its person", %{conn: conn} do
     tokens = Map.new(Story.people(), &{&1.key, credential(&1.person_id, capabilities(&1.role))})
+
+    stub_people(
+      for person <- Story.people(),
+          do: %{id: person.person_id, email: "#{person.key}@kestrow.example", name: person.name}
+    )
+
     req = Req.new(base_url: "http://localhost", plug: KestrowFieldServiceWeb.Endpoint)
     settle = fn -> EhOsContract.Testing.drain() end
 
@@ -119,6 +125,10 @@ defmodule KestrowFieldService.Seed.LoadTest do
              {"installer_assigned", "planner"},
              {"installer_assigned", "planner"}
            ]
+
+    # Their names are EHOS's people's; a reaction has none.
+    assert history |> Enum.map(& &1["actor_name"]) |> Enum.uniq() ==
+             ["Ruth Ellison", nil, "Rachel Hirst", "Andy Kaye", "Kasia Nowak"]
 
     # A second run finds everything there already.
     again = Load.run(req: req, tokens: tokens, settle: settle, wait: 3)

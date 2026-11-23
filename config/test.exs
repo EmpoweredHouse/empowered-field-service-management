@@ -8,7 +8,8 @@ config :eh_os_contract, subscriptions: :manual
 config :eh_os_contract_auth,
   issuer: "https://ehos.test",
   audience: "kestrow-field-service/test",
-  pin_keys: true
+  pin_keys: true,
+  people_directory: EhOsContract.Auth.Testing.People
 
 config :kestrow_field_service, Oban, testing: :manual
 

@@ -539,6 +539,12 @@ defmodule KestrowFieldService.Contracts.Orders do
     field(:fact, :order_fact)
     field(:actor_role, :acting_role, optional: true)
     field(:actor_subject, :string, optional: true, label: "The EHOS subject of the person")
+
+    field(:actor_name, :string,
+      optional: true,
+      label: "The person's name, as EHOS's people give it when the history is read"
+    )
+
     field(:order_reference, :string, optional: true)
     field(:window_from, :date, optional: true)
     field(:window_to, :date, optional: true)
