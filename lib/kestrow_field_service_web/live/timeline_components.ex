@@ -657,7 +657,7 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
   defp advice(order, %{status: :ordered} = line) do
     start = order.confirmed_from
 
-    "Ask the supplier to confirm #{weekday_name(line.ready_by)}. If the #{line |> Orders.line_name() |> String.downcase()} slip past #{Format.day(WorkingDays.previous(start))}, reschedule before #{weekday_name(start)}."
+    "Ask the supplier to confirm #{weekday_name(line.ready_by)}. If the #{line |> Orders.line_name() |> Orders.in_sentence()} slip past #{Format.day(WorkingDays.previous(start))}, reschedule before #{weekday_name(start)}."
   end
 
   defp advice(order, %{from_stock: true}),
@@ -666,7 +666,7 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
 
   defp advice(_order, line),
     do:
-      "Order the #{line |> Orders.line_name() |> String.downcase()} now: they take #{line.lead_days} days."
+      "Order the #{line |> Orders.line_name() |> Orders.in_sentence()} now: they take #{line.lead_days} days."
 
   defp weekday_name(date),
     do:

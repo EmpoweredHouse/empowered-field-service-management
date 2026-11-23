@@ -67,6 +67,7 @@ defmodule KestrowFieldServiceWeb.LoadLiveTest do
              )
 
       assert has_element?(view, "#decision", "Renew Priya")
+      assert has_element?(view, "#capacity", "No pair in w/c 21 Dec: Liam is off.")
     end
 
     test "recording the renewal takes the drop away", %{conn: conn} do
@@ -84,6 +85,7 @@ defmodule KestrowFieldServiceWeb.LoadLiveTest do
       {:ok, view, _html} = live(conn, ~p"/load/region")
 
       assert has_element?(view, "#risk-KO-0090", "Kit late")
+      assert has_element?(view, "#risk-KO-0090", "The FD30 door leaves arrive")
       assert has_element?(view, "#risk-KO-0088", "No crew")
       assert has_element?(view, "#risk-KO-0088", "are free and hold what it needs")
       assert has_element?(view, "#travel", "Crew")

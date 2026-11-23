@@ -85,7 +85,7 @@ defmodule KestrowFieldServiceWeb.History do
 
     case last && Enum.find(kit, &(&1.sku == last.sku)) do
       %{status: :received} = line ->
-        "Kit complete: the #{Orders.line_name(line) |> String.downcase()} arrived."
+        "Kit complete: the #{Orders.line_name(line) |> Orders.in_sentence()} arrived."
 
       _other ->
         "Kit complete."

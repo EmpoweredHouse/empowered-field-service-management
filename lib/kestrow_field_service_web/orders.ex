@@ -107,6 +107,21 @@ defmodule KestrowFieldServiceWeb.Orders do
     if quantity > 1, do: plural(name), else: name
   end
 
+  @doc """
+  A name as it reads inside a sentence: its first word in lower case, unless it is a code that
+  keeps its capitals ("FD30 door leaves", "Electric strikes" → "electric strikes").
+  """
+  @spec in_sentence(String.t()) :: String.t()
+  def in_sentence(name) do
+    case String.split(name, " ", parts: 2) do
+      [first | rest] -> Enum.join([lower_word(first) | rest], " ")
+    end
+  end
+
+  defp lower_word(word) do
+    if word =~ ~r/\d/ or word == String.upcase(word), do: word, else: String.downcase(word)
+  end
+
   @doc "Why nobody of a day's installers can make a pair: who is booked where, who is away."
   @spec blocked_sentence([map()]) :: String.t()
   def blocked_sentence(blocked) do

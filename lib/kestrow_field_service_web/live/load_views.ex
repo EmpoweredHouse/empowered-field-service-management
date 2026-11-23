@@ -362,7 +362,7 @@ defmodule KestrowFieldServiceWeb.LoadViews do
     off =
       case off_names(w, view) do
         [] -> ""
-        names -> ". #{Format.and_list(names)} off from #{Format.day_month(off_from(w, view))}"
+        names -> ". #{off_sentence(names)} from #{Format.day_month(off_from(w, view))}"
       end
 
     "w/c #{Format.day_month(w.week_of)}: capacity #{w.capacity} crew-days, confirmed #{w.held}, soft #{w.soft}, free #{max(0, w.capacity - w.held - w.soft)}#{renewed}#{alone}#{off}"
@@ -386,37 +386,40 @@ defmodule KestrowFieldServiceWeb.LoadViews do
 
   # The holders of what the set needs who are off on a working day of the week, when the week
   # has no pair.
+  # In a week with no pair, who breaks it: the holders off on its first working day. A week
+  # everyone is off needs no name.
   defp off_names(%{capacity: 0, working_days: days} = w, view) when days > 0 do
-    for installer <- holders_of(view),
-        off_in?(installer, w.week_of),
-        do: Format.first_name(installer.name)
+    if all_off?(w, view),
+      do: [],
+      else: for(installer <- breakers(w, view), do: Format.first_name(installer.name))
   end
 
   defp off_names(_week, _view), do: []
 
   defp off_from(w, view) do
-    view
-    |> holders_of()
+    first = KestrowFieldService.WorkingDays.next(w.week_of)
+
+    w
+    |> breakers(view)
     |> Enum.flat_map(& &1.unavailable)
-    |> Enum.filter(
-      &(Date.diff(&1.to, w.week_of) >= 0 and Date.diff(&1.from, Date.add(w.week_of, 4)) <= 0)
-    )
+    |> Enum.filter(&covers?(&1, first))
     |> Enum.map(& &1.from)
-    |> Enum.min(Date, fn -> w.week_of end)
+    |> Enum.min(Date, fn -> first end)
   end
+
+  defp breakers(w, view) do
+    first = KestrowFieldService.WorkingDays.next(w.week_of)
+    Enum.filter(holders_of(view), fn i -> Enum.any?(i.unavailable, &covers?(&1, first)) end)
+  end
+
+  defp covers?(days, day),
+    do: Date.compare(days.from, day) != :gt and Date.compare(days.to, day) != :lt
 
   defp holders_of(view),
     do:
       Enum.filter(view.roster, fn i ->
         Enum.all?(view.codes, fn c -> Enum.any?(i.qualifications, &(&1.code == c)) end)
       end)
-
-  defp off_in?(installer, monday) do
-    Enum.any?(
-      installer.unavailable,
-      &(Date.compare(&1.from, Date.add(monday, 4)) != :gt and Date.compare(&1.to, monday) != :lt)
-    )
-  end
 
   # Every holder off for every working day of the week, or no working day at all.
   defp all_off?(%{working_days: 0}, _view), do: true
@@ -1291,7 +1294,7 @@ defmodule KestrowFieldServiceWeb.LoadViews do
         "The kit is ready #{Format.day(order.kit_ready_by)}, #{late} after the crew starts in #{Sites.town(order.site_address)}."
 
       line ->
-        "The #{line |> Orders.line_name() |> String.downcase()} #{if line.quantity == 1, do: "arrives", else: "arrive"} #{Format.day(line.ready_by)}, #{late} after the crew starts in #{Sites.town(order.site_address)}."
+        "The #{line |> Orders.line_name() |> Orders.in_sentence()} #{if line.quantity == 1, do: "arrives", else: "arrive"} #{Format.day(line.ready_by)}, #{late} after the crew starts in #{Sites.town(order.site_address)}."
     end
   end
 
