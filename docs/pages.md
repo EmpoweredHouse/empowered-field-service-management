@@ -48,6 +48,11 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
   top. Nothing else tells a page that something changed: the inbox also asks again every five
   seconds, and the crew page a moment after a booking, when `crew_suggestions` has caught up.
 
+- **Every figure of past weeks is the log's**: the inbox's answers in four hours and the
+  dashboard's figures (`KestrowFieldService.Record`), and its chart
+  (`Planning.utilisation_by_week/3`). A week with nothing in the log shows the page's empty state;
+  a demonstration's history is the seed's, never a page's (docs/planning.md, "No imported
+  history").
 - **The answer's countdown runs in working hours** to the due time `Inbox` gives
   (`WorkingDays.answer_due/1`): the ring, the clock, the rows' due time and the time to spare stand
   still at night, over a weekend and on a bank holiday. The page ticks it from the working periods
@@ -55,11 +60,10 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
 
 ## Data the contracts do not keep
 
-- **The twelve weeks before 23 November 2026** are `KestrowFieldService.DemoHistory`, a fixture,
-  wherever a page counts them (the inbox's 96 %, the dashboard's figures and chart), labelled
-  "Last 12 weeks · demo data" (docs/planning.md, "No imported history").
-- **Home towns and drive times** are `KestrowFieldServiceWeb.Geography`, a fixture of the region
+- **Home towns and drive times** are `KestrowFieldService.Geography`, a fixture of the region
   view, until workforce keeps a base town.
+- **Site not ready** on the dashboard counts no visit yet: the board keeps no time a site was
+  found not ready, so `KestrowFieldService.Record` cannot place one in a week.
 - **Site check-calls** tick in the page only: `record_site_check` is proposed, not a command.
 
 ## Decisions

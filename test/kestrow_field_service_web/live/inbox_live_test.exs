@@ -7,8 +7,10 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
   import KestrowFieldServiceWeb.Api, only: [command: 4]
   import KestrowFieldServiceWeb.Pages
 
-  setup %{conn: conn} do
-    seed!()
+  alias KestrowFieldService.Seed.Story
+
+  setup %{conn: conn} = tags do
+    if !tags[:empty_log], do: seed!()
     {:ok, conn: sign_in_as(conn, :planner, "rachel")}
   end
 
@@ -33,11 +35,20 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
       assert has_element?(view, "#waiting-for-customer", "KO-0094")
     end
 
-    test "the twelve weeks' record before the log is the demo history: 52 of 54", %{conn: conn} do
+    test "the twelve weeks' record is the log's: the story's answers, every one in time",
+         %{conn: conn} do
+      Mox.stub(KestrowFieldService.ClockMock, :now, fn -> Story.present(:full) end)
       {:ok, view, _html} = live(conn, ~p"/inbox")
 
-      assert view |> element("#answer-record") |> render() =~ "96%"
-      assert view |> element("#answer-record") |> render() =~ "52 of 54"
+      assert record(view) == {"100%", "13 of 13"}
+    end
+
+    @tag :empty_log
+    test "on an empty log the twelve weeks' record counts nothing", %{conn: conn} do
+      Mox.stub(KestrowFieldService.ClockMock, :now, fn -> ~U[2026-11-24 10:00:00Z] end)
+      {:ok, view, _html} = live(conn, ~p"/inbox")
+
+      assert record(view) == {"–", "0 of 0"}
     end
 
     test "confirming the earliest window answers the order, and offers to book the crew", %{
@@ -313,6 +324,13 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
 
     {text(decision, "[data-clock]"), text(decision, ".cap"), width(decision),
      row |> text(".cap") |> String.replace(~r/\s+/, " "), periods}
+  end
+
+  # The answer's record as the page shows it: the share, and how many of how many.
+  defp record(view) do
+    html = view |> element("#answer-record .num") |> render() |> LazyHTML.from_fragment()
+    count = text(html, ".t3")
+    {html |> text(".num") |> String.replace_suffix(count, ""), count}
   end
 
   defp utc(ms), do: ms |> DateTime.from_unix!(:millisecond) |> DateTime.truncate(:second)

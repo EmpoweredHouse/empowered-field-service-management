@@ -143,6 +143,26 @@ defmodule KestrowFieldService.PlanningTest do
     id
   end
 
+  test "the record counts an answer given this week to an order of a counted week" do
+    # Handed over at 16:00 on Friday 27 November, due at 12:00 on Monday, answered at 11:00.
+    order_id = Ecto.UUID.generate()
+    EhOsContract.Clock.at(~U[2026-11-27 16:00:00Z], fn -> dispatch!(Orders, accept(order_id)) end)
+
+    EhOsContract.Clock.at(~U[2026-11-30 11:00:00Z], fn ->
+      dispatch!(Orders, %ConfirmWindow{
+        order_id: order_id,
+        window_from: ~D[2026-12-07],
+        window_to: ~D[2026-12-08]
+      })
+    end)
+
+    Hammox.stub(KestrowFieldService.ClockMock, :now, fn -> ~U[2026-12-02 10:00:00Z] end)
+    {:ok, [week]} = KestrowFieldService.Record.weeks(@planner, [], ~D[2026-12-02], 1)
+
+    assert Map.take(week, [:week_of, :answered, :answered_within]) ==
+             %{week_of: ~D[2026-11-23], answered: 1, answered_within: 1}
+  end
+
   defp confirmed_order(from, to) do
     order_id = Ecto.UUID.generate()
     dispatch!(Orders, accept(order_id))

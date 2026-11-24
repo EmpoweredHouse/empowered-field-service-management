@@ -7,7 +7,8 @@ says what happens in it.
 
 **The seed is the one way it goes into an installation**: in an ephemeral environment of EHOS,
 which is where the demonstration runs, and in development (`mix ecto.reset`). Production
-(`kestrow`) holds no demo data.
+(`kestrow`) holds no demo data, and no page holds any: the pages read the log alone, so the
+demonstration's history is the story's, from 19 October (docs/planning.md, "No imported history").
 
 **The load**, `mix kestrow_field_service.load`, sends the same steps through `/api` as the people
 the story names, but it can no longer replay the story: `/api` stamps the day a step is sent, and

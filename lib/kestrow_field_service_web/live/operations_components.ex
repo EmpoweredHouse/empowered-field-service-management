@@ -151,6 +151,7 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
                 </path>
               <% else %>
                 <polyline
+                  :if={t.points != ""}
                   class="draw"
                   points={t.points}
                   fill="none"
@@ -158,6 +159,7 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
                 >
                 </polyline>
                 <circle
+                  :if={t.points != ""}
                   cx={t.last_x}
                   cy={t.last_y}
                   r="4"
@@ -385,6 +387,7 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
         "Answered within 4 working hours",
         Record.share(within, answered),
         "#{within} of #{answered}",
+        "No answers in this range",
         if(late > 0, do: "#{late} late"),
         Enum.map(weeks, &Record.share(&1.answered_within, &1.answered)),
         "Weekly share of windows answered within 4 working hours"
@@ -394,6 +397,7 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
         "Installed in the window",
         Record.share(installed, windows),
         "#{installed} of #{windows} windows",
+        "No windows ended in this range",
         nil,
         Enum.map(weeks, &Record.share(&1.installed_within, &1.windows)),
         "Weekly share installed within the window"
@@ -403,6 +407,7 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
         "Kit ready by the start",
         Record.share(ready, starts),
         "#{ready} of #{starts} starts",
+        "No starts in this range",
         nil,
         Enum.map(weeks, &Record.share(&1.kit_ready, &1.starts)),
         "Weekly share of starts with the kit ready"
@@ -422,14 +427,14 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
     ]
   end
 
-  defp line_tile(i, label, share, sub, late, shares, spark) do
+  defp line_tile(i, label, share, sub, none, late, shares, spark) do
     {points, last_x, last_y} = spark(shares)
 
     %{
       i: i,
       label: label,
       value: if(share, do: Format.percent(share), else: "–"),
-      sub: if(share, do: sub, else: "No windows ended in this range"),
+      sub: if(share, do: sub, else: none),
       late: late,
       spark: spark,
       cols: nil,
@@ -439,14 +444,21 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
     }
   end
 
+  # The weekly shares from the first week that has one, a week without one held at the share
+  # before it; no line where no week has one, since a share of nothing is no figure.
   defp spark(shares) do
     n = max(length(shares) - 1, 1)
 
-    pts =
+    {held, _last} =
       shares
-      |> Enum.scan(100, fn share, previous -> share || previous end)
       |> Enum.with_index()
-      |> Enum.map(fn {v, i} ->
+      |> Enum.drop_while(fn {share, _i} -> is_nil(share) end)
+      |> Enum.map_reduce(nil, fn {share, i}, previous ->
+        {{share || previous, i}, share || previous}
+      end)
+
+    pts =
+      Enum.map(held, fn {v, i} ->
         {Float.round(i * (96 / n), 1), Float.round(30 - (min(max(v, 60), 100) - 60) / 40 * 26, 1)}
       end)
 
@@ -484,9 +496,6 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
     softs = Enum.flat_map(marks, & &1.soft)
     vals = Enum.flat_map(marks, & &1.val)
 
-    demo? = Enum.any?(weeks, & &1.demo?)
-    history = if demo?, do: "Last #{view.back} weeks · demo data", else: "Last #{view.back} weeks"
-
     %{
       plot_w: @plot_w,
       slot_w: Float.round(slot, 1),
@@ -496,16 +505,7 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
       softs: softs,
       vals: vals,
       zones: [
-        %{
-          x: 2,
-          text: history,
-          tip:
-            if(demo?,
-              do:
-                "History before 23 Nov is a fixture the seed records, and so are the figures above. In production it comes from the log, and the label loses \"demo data\".",
-              else: ""
-            )
-        },
+        %{x: 2, text: "Last #{view.back} weeks", tip: ""},
         %{x: round(now * slot) + 4, text: "Now", tip: ""},
         %{x: round((now + 1) * slot) + 4, text: "Firm", tip: ""},
         %{x: round((now + 3) * slot) + 4, text: "Forecast", tip: ""}

@@ -98,5 +98,11 @@ window. `answer_clock` records `answer_overdue` at that time, which the order's 
 - **The hours rule front-loads**, 8 hours a day, rather than spreading every share evenly: a
   planner reads a crew's last days as the slack of the window. Rejected: spreading each share
   evenly, which the design drew for some jobs until 23 November.
-- **No imported history.** Production records through `/api`, which stamps the present, so the
-  design's twelve weeks before the demo are a fixture of the pages, labelled as demo data.
+- **No imported history, and none in the pages** (Michał, 24 November 2026). The record of past
+  weeks (`KestrowFieldService.Record`) and the utilisation are the log's alone: a week the log
+  holds nothing of counts nothing, and the page shows its empty state, never a figure: "–" and
+  "0 of 0" on the inbox, "–", no line and "No answers", "No windows ended" or "No starts in this
+  range" on the dashboard. Production records through `/api`, which stamps the present, so a demonstration's
+  history is what the seed records in an ephemeral environment (docs/demo-data.md). Rejected: the
+  design's twelve weeks before 23 November as a fixture of the pages, labelled as demo data, which
+  production showed as its own record on an empty log.
