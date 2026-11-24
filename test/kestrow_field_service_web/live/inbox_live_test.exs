@@ -55,11 +55,13 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
       conn: conn
     } do
       {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0095")
+      assert has_element?(view, "#nav-crews-count-1")
 
       view |> element("#confirm") |> render_click()
 
       assert has_element?(view, "#outcome", "Window confirmed")
       assert has_element?(view, "#book-the-crew")
+      assert has_element?(view, "#nav-crews-count-2", "2")
       assert has_element?(view, "#answered-today", "KO-0095")
       refute has_element?(view, "#waiting-KO-0095")
 

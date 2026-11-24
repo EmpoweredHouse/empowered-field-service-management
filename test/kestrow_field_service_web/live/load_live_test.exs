@@ -5,6 +5,8 @@ defmodule KestrowFieldServiceWeb.LoadLiveTest do
   import Phoenix.LiveViewTest
   import KestrowFieldServiceWeb.Pages
 
+  alias KestrowFieldService.Seed.Story
+
   setup %{conn: conn} do
     seed!()
     {:ok, conn: sign_in_as(conn, :planner, "rachel")}
@@ -36,6 +38,54 @@ defmodule KestrowFieldServiceWeb.LoadLiveTest do
 
       view |> element("#day-pop button[aria-label='Close the day']") |> render_click()
       refute has_element?(view, "#day-pop")
+    end
+  end
+
+  describe "by installer, the weeks moved" do
+    # Wednesday 25 November: the weeks start on Monday 30 November, the first two of them firm.
+    setup do
+      Mox.stub(KestrowFieldService.ClockMock, :now, fn -> Story.present(:full) end)
+      :ok
+    end
+
+    test "move on two weeks and back to today, the firm share staying today's", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/load")
+      firm = firm_shares(view)
+      assert has_element?(view, "#weeks-today.on")
+      assert has_element?(view, ~s|[title^="Firm:"]|, "w/c 30 Nov")
+
+      view |> element("#weeks-forward") |> render_click()
+      assert_patch(view, "/load?from=2026-12-14")
+
+      assert has_element?(view, "#heatmap", "w/c 14 Dec")
+      refute has_element?(view, "#heatmap", "w/c 30 Nov")
+      refute has_element?(view, ~s|[title^="Firm:"]|)
+      assert firm_shares(view) == firm
+
+      view |> element("#weeks-today") |> render_click()
+      assert_patch(view, "/load")
+      assert has_element?(view, ~s|[title^="Firm:"]|, "w/c 30 Nov")
+    end
+
+    test "back two weeks, the firm weeks are the later ones on the axis", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/load")
+      firm = firm_shares(view)
+
+      {:ok, view, _html} = live(conn, ~p"/load?from=2026-11-16")
+
+      assert has_element?(view, ~s|[title^="Booked:"]|, "w/c 16 Nov")
+      assert has_element?(view, ~s|[title^="Booked:"]|, "w/c 23 Nov")
+      assert has_element?(view, ~s|[title^="Firm:"]|, "w/c 30 Nov")
+      assert has_element?(view, ~s|[title^="Firm:"]|, "w/c 7 Dec")
+      assert has_element?(view, ~s|[title^="Forecast:"]|, "w/c 14 Dec")
+      assert has_element?(view, ".hm-gap-firm")
+      assert firm_shares(view) == firm
+    end
+
+    test "on past the firm weeks, no gap marks their end", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/load?from=2026-12-14")
+
+      refute has_element?(view, ".hm-gap-firm")
     end
   end
 
@@ -106,5 +156,13 @@ defmodule KestrowFieldServiceWeb.LoadLiveTest do
 
       assert has_element?(view, "##{call}.chk-on")
     end
+  end
+
+  defp firm_shares(view) do
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query(".hm-pct")
+    |> Enum.map(&LazyHTML.text/1)
   end
 end

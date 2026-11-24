@@ -2,13 +2,14 @@ defmodule KestrowFieldServiceWeb.ScheduleLive do
   @moduledoc """
   The schedule, `/schedule`: every open order on one time axis of working days, its kit drawn up
   to the day it is ready, its window, what moved, and a note only where something is wrong.
-  `?region=north|midlands` keeps one region.
+  `?region=north|midlands` keeps one region, and `?from=2027-01-04` starts the axis on that week's
+  Monday instead of last week's.
   """
   use KestrowFieldServiceWeb, :live_view
 
   alias EhOsContract.Auth.Session
   alias KestrowFieldService.Schedule
-  alias KestrowFieldServiceWeb.ScheduleComponents
+  alias KestrowFieldServiceWeb.{Axis, ScheduleComponents}
 
   on_mount {KestrowFieldServiceWeb.SignedIn, :planner}
 
@@ -24,8 +25,13 @@ defmodule KestrowFieldServiceWeb.ScheduleLive do
         _all -> nil
       end
 
-    {:noreply, socket |> assign(:region, region) |> load()}
+    {:noreply, socket |> assign(:from, Axis.monday(params["from"])) |> region(region)}
   end
+
+  # The axis moves over what was read for the region; another region, the first visit, or a read
+  # that failed reads anew.
+  defp region(%{assigns: %{view: %{region: region}, error: nil}} = socket, region), do: socket
+  defp region(socket, region), do: socket |> assign(:region, region) |> load()
 
   @impl true
   def handle_event("retry", _params, socket), do: {:noreply, load(socket)}
@@ -52,7 +58,7 @@ defmodule KestrowFieldServiceWeb.ScheduleLive do
       <:crumbs>
         <span>Plan</span><span aria-hidden="true">/</span><span class="here">Schedule</span>
       </:crumbs>
-      <ScheduleComponents.page view={@view} error={@error} region={@region} />
+      <ScheduleComponents.page view={@view} error={@error} region={@region} from={@from} />
     </Layouts.app>
     """
   end

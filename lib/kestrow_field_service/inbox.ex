@@ -17,8 +17,9 @@ defmodule KestrowFieldService.Inbox do
 
   @doc """
   The inbox now, with the order `reference` (or id) chosen, else the first waiting. Answers the
-  time, the three lists, the overdue count, the twelve weeks' record and the chosen order with
-  what fits it, or why it cannot be read.
+  time, the three lists, the overdue count, how many confirmed orders wait for a crew (an answer
+  here adds one), the twelve weeks' record and the chosen order with what fits it, or why it
+  cannot be read.
   """
   @spec view(Actor.t(), String.t() | nil) :: {:ok, map()} | {:error, term()}
   def view(%Actor{} = actor, reference \\ nil) do
@@ -33,6 +34,7 @@ defmodule KestrowFieldService.Inbox do
        Map.merge(lists, %{
          now: now,
          overdue: Enum.count(lists.waiting, &(DateTime.compare(&1.deadline_at, now) == :lt)),
+         crews_waiting: Enum.count(board, &KestrowFieldService.Crews.waiting?/1),
          record: summary(record),
          chosen: chosen
        })}
@@ -46,14 +48,9 @@ defmodule KestrowFieldService.Inbox do
   @spec subscribe() :: :ok | {:error, term()}
   defdelegate subscribe, to: KestrowFieldService.Arrivals
 
-  @doc "How many orders wait for an answer: the sidebar's count."
-  @spec waiting_count(Actor.t()) :: non_neg_integer()
-  def waiting_count(%Actor{} = actor) do
-    case Ask.board(actor) do
-      {:ok, board} -> Enum.count(board, &(&1.status == :received))
-      {:error, _reason} -> 0
-    end
-  end
+  @doc "Whether a board's `order` waits for an answer: what the sidebar counts."
+  @spec waiting?(map()) :: boolean()
+  def waiting?(order), do: order.status == :received
 
   @doc "Confirms the window `from`..`to` for `order_id` (`confirm_window`), under `key`."
   @spec confirm(Actor.t(), String.t(), Date.t(), Date.t(), String.t()) ::
@@ -85,7 +82,7 @@ defmodule KestrowFieldService.Inbox do
 
   defp lists(actor, board, today) do
     waiting =
-      board |> Enum.filter(&(&1.status == :received)) |> Enum.sort_by(& &1.received_at, DateTime)
+      board |> Enum.filter(&waiting?/1) |> Enum.sort_by(& &1.received_at, DateTime)
 
     proposed = Enum.filter(board, &(&1.status == :window_proposed))
 

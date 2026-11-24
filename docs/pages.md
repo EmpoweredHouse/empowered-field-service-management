@@ -16,7 +16,8 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
 | `/inbox` | Orders to answer, with the live countdown to each answer's due time | planner |
 | `/orders/:reference` | One order: stages, window and crew, lines and kit, history | planner |
 | `/orders/:reference/timeline` | One order's stages, planned against reached | planner |
-| `/orders/:reference/crew`, `/crews` | Booking a crew | planner |
+| `/crews` | Book crews: the orders waiting for a crew, the earliest window first | planner |
+| `/orders/:reference/crew` | Booking a crew, and where the order stands among those waiting | planner |
 | `/schedule` | Every open order on one time axis | planner |
 | `/load`, `/load/capacity`, `/load/region` | Crew load: by installer, capacity, region and risk | planner |
 | `/operations` | The operations dashboard | planner |
@@ -75,6 +76,21 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
   name, never by a pronoun. Rejected: canned sentences per order.
 - **Every schedule row links to its order's timeline**, underlined on hover. Rejected: links on
   the two rows the design draws, which would leave the others unreachable.
+- **A time axis moves two weeks a step, and back to today** (Michał, 24 Nov): the schedule and
+  the crew load by installer take `?from=`, the Monday their axis starts on, which a reload or a
+  link keeps, and the region keeps it too. What is tied to today stays today's: the Today line, the
+  firm two weeks and the firm share; off the axis, the line is hidden and the band cut at its edge.
+  A bar that runs off the axis is cut square there (`Axis.clip/4`), and one wholly off is not
+  drawn. Capacity, region and risk, and the dashboard keep their fixed weeks: what they decide or
+  count is the weeks from today. Rejected: a longer fixed axis, which would squeeze a day below
+  14 px, and a date picker, which the design does not draw.
+- **"Book crews" lists the orders waiting for a crew** (Michał, 24 Nov), with their count in
+  the sidebar as the inbox has its own, and each booking page says where its order stands among
+  them. Rejected: `/crews` opening the first of them, which left the planner on one order
+  without saying why that one, or that others waited.
+- **A day is chosen in `Kfs.date_field/1` alone**: a transparent date input opens no calendar
+  on a click in Chrome, so the field's hook asks for it. `date_field_test.exs` refuses a date
+  input drawn another way.
 - **A window proposed in the inbox is agreed at once, for now** (Michał, 24 Nov): the customer
   side is not built, so `Inbox.propose` sends `propose_window` and then `confirm_window` for the
   same dates as the same planner, under the proposal's key with `:agreed` after it, and Sales

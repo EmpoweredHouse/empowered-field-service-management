@@ -437,32 +437,20 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
           class="fade"
           style="display: flex; gap: 10px; align-items: flex-end;"
         >
-          <label class="field" style="flex: 1;">
-            From<span class="input date-input" style="width: 100%;"><Icons.icon
-              name={:calendar}
-              size={14}
-            /><span>{date_text(@proposal["window_from"])}</span><input
-              type="date"
-              name="window[window_from]"
-              value={@proposal["window_from"]}
-              phx-hook=".DatePicker"
-              id="proposal-from"
-              aria-label="From"
-            /></span>
-          </label>
-          <label class="field" style="flex: 1;">
-            To<span class="input date-input" style="width: 100%;"><Icons.icon
-              name={:calendar}
-              size={14}
-            /><span>{date_text(@proposal["window_to"])}</span><input
-              type="date"
-              name="window[window_to]"
-              value={@proposal["window_to"]}
-              phx-hook=".DatePicker"
-              id="proposal-to"
-              aria-label="To"
-            /></span>
-          </label>
+          <Kfs.date_field
+            label="From"
+            name="window[window_from]"
+            value={@proposal["window_from"]}
+            id="proposal-from"
+            style="flex: 1;"
+          />
+          <Kfs.date_field
+            label="To"
+            name="window[window_to]"
+            value={@proposal["window_to"]}
+            id="proposal-to"
+            style="flex: 1;"
+          />
           <span class="cap" style="padding-bottom: 9px;">{proposal_days(@proposal)}</span>
         </.form>
         <p
@@ -532,13 +520,6 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
           }
           const pct = Math.max(0, Math.min(100, left / total * 100)).toFixed(2)
           this.el.querySelectorAll("[data-bar]").forEach((bar) => { bar.style.width = pct + "%" })
-        }
-      }
-    </script>
-    <script :type={Phoenix.LiveView.ColocatedHook} name=".DatePicker">
-      export default {
-        mounted() {
-          this.el.addEventListener("click", () => { try { this.el.showPicker() } catch (_e) {} })
         }
       }
     </script>
@@ -886,16 +867,6 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
 
   defp lower_first(<<first::utf8, rest::binary>>), do: String.downcase(<<first::utf8>>) <> rest
   defp lower_first(""), do: ""
-
-  defp date_text(nil), do: ""
-  defp date_text(""), do: ""
-
-  defp date_text(iso) do
-    case Date.from_iso8601(iso) do
-      {:ok, date} -> Format.day_year(date)
-      _error -> iso
-    end
-  end
 
   defp proposal_days(%{"window_from" => from, "window_to" => to}) do
     with {:ok, from} <- Date.from_iso8601(from || ""),

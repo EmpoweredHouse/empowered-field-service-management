@@ -7,7 +7,7 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
   use KestrowFieldServiceWeb, :html
 
   alias KestrowFieldService.Geography
-  alias KestrowFieldServiceWeb.{Format, Icons, Kfs, Orders, Sites}
+  alias KestrowFieldServiceWeb.{Format, Kfs, Orders, Sites}
 
   @pitch 46
   @divider 30
@@ -40,22 +40,6 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
 
   def page(%{view: nil} = assigns), do: ~H|<div class="content"></div>|
 
-  def page(%{view: %{order: nil}} = assigns) do
-    ~H"""
-    <div class="content">
-      <div class="head in" style="--i: 0;">
-        <div style="display: flex; flex-direction: column; gap: 6px;">
-          <h1 class="title">Book a crew</h1>
-          <p class="sub">
-            Every confirmed window has its crew.
-            <.link navigate={~p"/schedule"} class="home-link">Schedule</.link>
-          </p>
-        </div>
-      </div>
-    </div>
-    """
-  end
-
   def page(assigns) do
     assigns =
       assign(assigns,
@@ -76,7 +60,10 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
             crew hours
           </p>
         </div>
-        <div class="head-right">
+        <div class="head-right" style="gap: 16px;">
+          <.link navigate={~p"/crews"} class="home-link" id="waiting-position">{waiting_position(
+            @view
+          )}</.link>
           <span :for={code <- @view.order.required_qualifications} class="chip">
             <b>{Orders.qualification_code(code)}</b>{Orders.qualification(code)}
           </span>
@@ -355,18 +342,13 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
           >
             <input type="hidden" name="installer" value={@installer.installer_id} />
             <input type="hidden" name="renewal[code]" value={expiring_code(@installer, @view)} />
-            <label class="field" style="flex: 1;">
-              Valid until<span class="input date-input" style="width: 100%;"><Icons.icon
-                name={:calendar}
-                size={14}
-              /><span>{Format.day_year(Date.add(@view.window_to, 365))}</span><input
-                type="date"
-                name="renewal[valid_until]"
-                value={Date.to_iso8601(Date.add(@view.window_to, 365))}
-                aria-label="Valid until"
-                onchange="this.previousElementSibling.textContent = this.value"
-              /></span>
-            </label>
+            <Kfs.date_field
+              label="Valid until"
+              name="renewal[valid_until]"
+              value={Date.add(@view.window_to, 365)}
+              id={"renewal-#{@installer.installer_id}-until"}
+              style="flex: 1;"
+            />
             <button type="submit" class="btn btn-primary btn-sm" style="height: 36px;">Record the renewal</button>
           </.form>
         </div>
@@ -378,85 +360,120 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
   attr :installer, :map, required: true
   attr :view, :map, required: true
 
-  # The certificate's end, the weeks without it, and the job, on one line of dates.
-  defp certificate_line(assigns) do
+  @doc """
+  The certificate's end, the weeks without it, and the job, on one line of dates. No two labels
+  meet, however near the end is to the job: the weeks between say so in full where they fit,
+  as "1 week" where only that fits, and not at all otherwise (the field's own width decides,
+  `.cert-fit`); the end's day goes left of its mark when the job's days leave it no room
+  (`.cert-ends`); and when the certificate ends once the job has begun, the job's days go up
+  beside "this job".
+  """
+  def certificate_line(assigns) do
     ends = assigns.installer.valid_until
-    from = Date.add(ends, -5)
+    window_from = assigns.view.window_from
+    from = Enum.min([Date.add(ends, -5), Date.add(window_from, -3)], Date)
     to = Date.add(assigns.view.window_to, 7)
     span = max(Date.diff(to, from), 1)
     pct = fn day -> Float.round(Date.diff(day, from) * 100 / span, 1) end
     month = Date.beginning_of_month(Date.add(Date.end_of_month(ends), 1))
+    name = certificate_name(assigns.installer, assigns.view)
+    weeks = div(Date.diff(window_from, ends), 7)
 
     assigns =
       assign(assigns,
         ends: ends,
+        name: name,
+        # The labels are 10 px monospace: 6 px a character, and a gap after the name.
+        name_w: String.length(name) * 6 + 8,
+        range: Format.short_range(window_from, assigns.view.window_to),
         end_x: pct.(ends),
-        job_x: pct.(assigns.view.window_from),
-        job_w:
-          Float.round(
-            pct.(assigns.view.window_to) - pct.(assigns.view.window_from) + 100 / span,
-            1
-          ),
+        job_x: pct.(window_from),
+        job_w: Float.round(pct.(assigns.view.window_to) - pct.(window_from) + 100 / span, 1),
         month_x: pct.(month),
         month: Format.month(month),
-        gap_x: Float.round((pct.(ends) + pct.(assigns.view.window_from)) / 2 - 10, 1),
-        weeks: div(Date.diff(assigns.view.window_from, ends), 7)
+        weeks: weeks,
+        after_start: Date.compare(ends, window_from) != :lt
       )
 
     ~H"""
     <div
-      style="position: relative; height: 56px; margin: 2px 8px 0 0;"
+      style={"position: relative; height: 56px; margin: 2px 8px 0 0; --e: #{@end_x}%; --j: #{@job_x}%; --name: #{@name_w}px;"}
       role="img"
       aria-label={"Certificate ends #{Format.day_year(@ends)}; the job runs #{Format.short_range(@view.window_from, @view.window_to)}"}
+      id={"certificate-#{@installer.installer_id}"}
     >
       <div
         class="hatch-err"
-        style={"position: absolute; left: #{@end_x}%; right: 0; top: 22px; height: 10px; border-radius: 0 3px 3px 0; opacity: 0.8;"}
+        style="position: absolute; left: var(--e); right: 0; top: 22px; height: 10px; border-radius: 0 3px 3px 0; opacity: 0.8;"
       >
       </div>
       <div
         class="grow-x"
-        style={"position: absolute; left: 0; width: #{@end_x}%; top: 22px; height: 10px; border-radius: 3px 0 0 3px; background: var(--load-3); --i: 2;"}
+        style="position: absolute; left: 0; width: var(--e); top: 22px; height: 10px; border-radius: 3px 0 0 3px; background: var(--load-3); --i: 2;"
       >
       </div>
-      <div style={"position: absolute; left: #{@end_x}%; top: 16px; width: 2px; height: 22px; background: var(--error-ink);"}>
+      <div style="position: absolute; left: var(--e); top: 16px; width: 2px; height: 22px; background: var(--error-ink);">
       </div>
       <div
         class="grow-x"
-        style={"position: absolute; left: #{@job_x}%; width: #{@job_w}%; top: 19px; height: 16px; border-radius: 4px; background: var(--accent-mark); box-shadow: 0 0 0 2px var(--surface-2); --i: 6;"}
+        style={"position: absolute; left: var(--j); width: #{@job_w}%; top: 19px; height: 16px; border-radius: 4px; background: var(--accent-mark); box-shadow: 0 0 0 2px var(--surface-2); --i: 6;"}
       >
       </div>
       <span
         class="num"
         style="position: absolute; left: 0; top: 0; font-size: 10px; color: var(--text-secondary); white-space: nowrap;"
-      >{certificate_name(@installer, @view)}</span>
+      >{@name}</span>
       <span
+        :if={@weeks > 0}
+        class={"num cert-fit cert-fit-#{min(String.length(gap_text(@weeks)), 37)}"}
+        style="position: absolute; left: max(calc(var(--e) + 6px), var(--name)); right: calc(100% - var(--j) + 8px); top: 0; font-size: 10px; color: var(--text-tertiary);"
+        data-gap
+      ><span class="fit-long">{gap_text(@weeks)}</span><span class="fit-short">{Format.plural(
+        @weeks,
+        "week",
+        "weeks"
+      )}</span></span>
+      <span
+        class="num"
+        style={"position: absolute; left: min(max(var(--j), var(--name)), calc(100% - #{label_w("this job" <> if(@after_start, do: " · " <> @range, else: ""))}px)); top: 0; font-size: 10px; color: var(--text-primary); white-space: nowrap;"}
+        data-job
+      >this job<span :if={@after_start} style="color: var(--text-secondary);"> · {Format.short_range(
+        @view.window_from,
+        @view.window_to
+      )}</span></span>
+      <span
+        :if={@after_start}
         class="num err"
-        style={"position: absolute; left: calc(#{@end_x}% + 6px); top: 40px; font-size: 10px; white-space: nowrap;"}
+        style="position: absolute; left: calc(var(--e) + 6px); top: 40px; font-size: 10px; white-space: nowrap;"
+        data-ends
       >ends {Format.day(@ends)}</span>
       <span
-        :if={@weeks > 0 and @job_x - @end_x >= 40}
-        class="num"
-        style={"position: absolute; left: #{@gap_x}%; top: 0; font-size: 10px; color: var(--text-tertiary); white-space: nowrap;"}
-      >
-        {Format.plural(@weeks, "week", "weeks")} without a valid certificate
-      </span>
+        :if={!@after_start}
+        class="cert-ends"
+        style="position: absolute; left: calc(var(--e) + 6px); right: calc(100% - var(--j) + 6px); top: 40px; height: 12px;"
+      ><span class="num err" style="font-size: 10px; white-space: nowrap;" data-ends>ends {Format.day(
+        @ends
+      )}</span></span>
       <span
+        :if={!@after_start}
         class="num"
-        style={"position: absolute; left: #{@job_x}%; top: 0; font-size: 10px; color: var(--text-primary); white-space: nowrap;"}
-      >this job</span>
+        style={"position: absolute; left: min(var(--j), calc(100% - #{label_w(@range)}px)); top: 40px; font-size: 10px; color: var(--text-secondary); white-space: nowrap;"}
+        data-range
+      >{@range}</span>
       <span
-        class="num"
-        style={"position: absolute; left: #{@job_x}%; top: 40px; font-size: 10px; color: var(--text-secondary); white-space: nowrap;"}
-      >{Format.short_range(@view.window_from, @view.window_to)}</span>
-      <span
-        :if={@month_x > @end_x + 8 and @month_x < @job_x - 8}
+        :if={@month_x > @end_x + 25 and @month_x < @job_x - 8}
         class="num t3"
         style={"position: absolute; left: #{@month_x}%; top: 40px; font-size: 10px;"}
       >{@month}</span>
     </div>
     """
   end
+
+  # A label's width: 10 px monospace, 6 px a character.
+  defp label_w(text), do: String.length(text) * 6
+
+  # The weeks between, in full: 34 characters and more, the widths `.cert-fit-34` to `-37` allow.
+  defp gap_text(weeks), do: "#{Format.plural(weeks, "week", "weeks")} without a valid certificate"
 
   # Each installer in rank, the ones who can take the job first, with how far it slides from
   # its alphabetical place.
@@ -504,6 +521,106 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
   defp homes(pair) do
     homes = pair.installers |> Enum.map(&Geography.home(&1.installer_name))
     if Enum.any?(homes, &is_nil/1), do: nil, else: homes |> Enum.uniq() |> Format.and_list()
+  end
+
+  # Where the order stands among those waiting for a crew, the earliest window first.
+  defp waiting_position(%{order: order, waiting: waiting}) do
+    case Enum.find_index(waiting, &(&1.order_id == order.order_id)) do
+      nil when waiting == [] -> "None waiting for a crew"
+      nil -> "#{length(waiting)} waiting for a crew"
+      i -> "#{i + 1} of #{length(waiting)} waiting for a crew"
+    end
+  end
+
+  attr :view, :map, default: nil
+  attr :error, :any, default: nil
+
+  @doc "The orders waiting for a crew, the earliest window first, each opening its booking page."
+  def waiting(%{view: nil, error: error} = assigns) when error != nil do
+    ~H"""
+    <div class="content">
+      <Kfs.failed>The orders waiting for a crew could not be read just now.</Kfs.failed>
+    </div>
+    """
+  end
+
+  def waiting(%{view: nil} = assigns), do: ~H|<div class="content"></div>|
+
+  def waiting(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :cols,
+        "grid-template-columns: 58px minmax(0, 1fr) 72px 132px 56px 84px;"
+      )
+
+    ~H"""
+    <div class="content" style="gap: 16px;">
+      <div class="head in" style="--i: 0;">
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h1 class="title">Orders waiting for a crew</h1>
+          <p class="sub">
+            Each confirmed window with no crew booked yet, the earliest first. Open one to book its pair.
+          </p>
+        </div>
+      </div>
+      <section
+        class="card in"
+        style="--i: 1; display: flex; flex-direction: column; overflow: hidden;"
+        aria-label="Orders waiting for a crew"
+        id="waiting-for-crew"
+      >
+        <div
+          class="kit-row"
+          style={"#{@cols} height: 30px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary);"}
+        >
+          <span>Order</span><span>Customer · site</span><span>Region</span><span>Window</span><span style="text-align: right;">Crew h</span><span
+            style="text-align: right;"
+            title="Working days until the window opens"
+          >Starts in</span>
+        </div>
+        <.link
+          :for={{order, i} <- Enum.with_index(@view.orders)}
+          navigate={~p"/orders/#{order.order_reference}/crew"}
+          class="kit-row in"
+          style={"#{@cols} --i: #{i + 2};"}
+          id={"waiting-#{order.order_reference}"}
+        >
+          <span class="num strong">{order.order_reference}</span>
+          <span class="kit-cut" title={"#{order.customer_name} · #{Sites.long(order)}"}>
+            <span style="color: var(--text-primary);">{order.customer_name}</span>
+            · {Sites.short(order.site_address)}
+          </span>
+          <span>{Orders.region(order.region)}</span>
+          <span>{Format.short_range(order.confirmed_from, order.confirmed_to)}</span>
+          <span class="num" style="text-align: right;">{Orders.crew_hours(order.install_minutes)}</span>
+          <span style="text-align: right;">{starts_in(order.confirmed_from, @view.today)}</span>
+        </.link>
+        <p :if={@view.orders == []} class="cap fade" style="padding: 18px;" id="crews-empty">
+          Every confirmed window has its crew.
+          <.link navigate={~p"/schedule"} class="home-link">Schedule</.link>
+        </p>
+      </section>
+    </div>
+    """
+  end
+
+  # Working days from today to the window's first day.
+  defp starts_in(from, today) do
+    case Date.compare(from, today) do
+      :gt ->
+        Format.plural(
+          length(KestrowFieldService.WorkingDays.between(Date.add(today, 1), from)),
+          "day",
+          "days"
+        )
+
+      :eq ->
+        "today"
+
+      :lt ->
+        "started"
+    end
   end
 
   defp region(%{region: nil}), do: ""

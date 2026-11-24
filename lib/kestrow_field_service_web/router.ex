@@ -38,7 +38,7 @@ defmodule KestrowFieldServiceWeb.Router do
       live "/kitting", KittingLive
       live "/stock", StockLive
       live "/schedule", ScheduleLive
-      live "/crews", CrewLive
+      live "/crews", CrewsLive
       live "/orders/:reference", OrderLive
       live "/orders/:reference/crew", CrewLive
       live "/orders/:reference/timeline", TimelineLive
