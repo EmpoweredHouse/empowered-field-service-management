@@ -121,8 +121,8 @@ nothing and promises nothing; only a planner confirming a window does.
 | `postcode` | string | the site's |
 | `as_of` | date, optional | the day to estimate from; today when left out |
 
-It answers one row: `earliest_start` and `estimated_end` (dates), `limited_by` (`"parts"` or
-`"crew"`) and `qualified_installers` (integer).
+It answers one row: `earliest_start` and `estimated_end` (dates), `limited_by` (`"parts"`,
+`"crew"` or `"size"`), `qualified_installers` (integer) and `crew_size` (2 to 4, or `null`).
 
 - **The start** is the first working day on or after the later of `as_of + parts_lead_days` and
   `requested_from`, on which two installers, each holding every required qualification valid
@@ -130,6 +130,11 @@ It answers one row: `earliest_start` and `estimated_end` (dates), `limited_by` (
   as the planner's booking of a crew requires.
   The job takes `install_hours / 16` working days, rounded up: two installers, eight hours each.
   A negative `parts_lead_days` counts as 0.
+- **A long job gets a larger crew.** A job two installers would take more than 14 days over
+  (more than ten working days) is planned for the smallest crew of three or four, 8 hours a day
+  each, whose working days fit a window of 14 days, and `crew_size` says which. When none does,
+  or the region has too few qualified installers for it, there is no start and `limited_by` is
+  `"size"`: Sales shows that the job is too big for one window.
 - **Promised days are held.** A window a planner has confirmed but not crewed yet holds the
   installers it still needs (two, or one when one is booked), of its region and needing the same
   qualifications, on its working days: on each day of the job, the free qualified installers must
@@ -140,14 +145,14 @@ It answers one row: `earliest_start` and `estimated_end` (dates), `limited_by` (
   `S`, `HX`, …) counts only the installers of that region; a postcode in neither counts every
   installer. `KestrowFieldService.Fulfilment.Regions` lists the areas.
 - **`limited_by`** is `"parts"` when the start is the first working day the two dates allow (the
-  parts or the requested date decided), and `"crew"` when no qualified crew was free then and the
-  start moved later.
+  parts or the requested date decided), `"crew"` when no qualified crew was free then and the
+  start moved later, and `"size"` when no crew of up to four fits the job in a window.
 - **`qualified_installers`** counts the region's installers holding every required qualification
   valid through the estimated end.
-- With no crew free within 366 days of the first possible start, a job of more than 366 working
-  days, or a code nobody holds, `earliest_start` and `estimated_end` are `null`, `limited_by` is
-  `"crew"`, and `qualified_installers` counts through the end of a job from that first start, at
-  most 366 days ahead.
+- With no crew free within 366 days of the first possible start, or a code nobody holds,
+  `earliest_start`, `estimated_end` and `crew_size` are `null`, `limited_by` is `"crew"` (or
+  `"size"`, above), and `qualified_installers` counts through the end of a job from that first
+  start, at most 366 days ahead.
 
 ## `order_status`
 

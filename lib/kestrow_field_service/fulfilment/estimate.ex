@@ -2,7 +2,7 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
   @moduledoc """
   The earliest window a qualified crew could start, as `estimate_installation_window` states it:
   the first working day, on or after both today plus the parts' lead days and the requested
-  date, on which two installers of the postcode's region, each holding every required
+  date, on which a crew of the postcode's region, each holding every required
   qualification valid through the job, are free for the job's working days. The job's last day
   is its end. It is an estimate, never a commitment: nothing is booked.
 
@@ -12,9 +12,13 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
   the estimate never offers them; the capacity view counts such a window as held for the same
   reason.
 
-  It looks 366 days ahead of the first possible start; past that, and for a job of more than 366
-  working days, it has no start to give. Parts already in, a negative lead time, count from
-  today. A day off or a booking keeps an installer from the job only on one of its working days,
+  A job two installers would take longer than a window allows (14 days, ten working days in
+  them) is planned for the smallest crew of three or four, 8 hours a day each, whose working days
+  fit one (`crew_size`). When none does, or the region has too few qualified installers for the
+  smallest that does, there is no start, and the size limits it (`limited_by: :size`).
+
+  It looks 366 days ahead of the first possible start; past that it has no start to give. Parts
+  already in, a negative lead time, count from today. A day off or a booking keeps an installer from the job only on one of its working days,
   as it keeps them off a crew (`KestrowFieldService.Fulfilment.Crew`).
   """
 
@@ -22,6 +26,11 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
   alias KestrowFieldService.Fulfilment.{Crew, Regions}
 
   @crew_size 2
+  # A crew grows to four when two would take longer than a window allows: 14 days, and at most
+  # ten working days in them.
+  @crew_sizes 2..4
+  @longest_window 14
+  @most_days 10
   @horizon_days 366
 
   @type installer :: %{
@@ -51,8 +60,9 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
   @type answer :: %{
           earliest_start: Date.t() | nil,
           estimated_end: Date.t() | nil,
-          limited_by: :parts | :crew,
-          qualified_installers: non_neg_integer()
+          limited_by: :parts | :crew | :size,
+          qualified_installers: non_neg_integer(),
+          crew_size: 2..4 | nil
         }
 
   @doc """
@@ -65,13 +75,15 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
     region = Regions.of_postcode(request.postcode)
     pool = in_region(installers, region)
     held = held_days(holds, region, request.required_qualifications)
-    days = InstallationCalendar.crew_days(request.install_hours)
     bound = later(Date.add(today, max(request.parts_lead_days, 0)), request.requested_from)
     first = next_working_day(bound)
     required = request.required_qualifications
 
-    case find_start(pool, required, held, first, days) do
-      {:ok, job} ->
+    sizes =
+      for size <- @crew_sizes, job_length(request.install_hours, size) <= @most_days, do: size
+
+    case first_crew(pool, required, held, first, request.install_hours, sizes) do
+      {:ok, size, job} ->
         start = List.first(job)
         finish = List.last(job)
 
@@ -79,18 +91,45 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
           earliest_start: start,
           estimated_end: finish,
           limited_by: if(start == first, do: :parts, else: :crew),
-          qualified_installers: count_qualified(pool, required, finish)
+          qualified_installers: count_qualified(pool, required, finish),
+          crew_size: size
         }
 
       :none ->
+        days = job_length(request.install_hours, List.first(sizes, @crew_size))
+        qualified = count_qualified(pool, required, last_considered(first, days))
+
         %{
           earliest_start: nil,
           estimated_end: nil,
-          limited_by: :crew,
-          qualified_installers: count_qualified(pool, required, last_considered(first, days))
+          limited_by: limit(sizes, qualified),
+          qualified_installers: qualified,
+          crew_size: nil
         }
     end
   end
+
+  # No start: the size limits it when no crew fits a window, or the region has too few qualified
+  # installers for the larger crew the job needs; otherwise the crew does.
+  defp limit([], _qualified), do: :size
+  defp limit([size | _], qualified) when size > @crew_size and qualified < size, do: :size
+  defp limit(_sizes, _qualified), do: :crew
+
+  # The smallest crew, of the sizes whose job fits a window, that a start is found for.
+  defp first_crew(pool, required, held, first, hours, sizes) do
+    Enum.find_value(sizes, :none, fn size ->
+      case find_start(pool, required, held, first, job_length(hours, size), size) do
+        {:ok, job} -> {:ok, size, job}
+        :none -> nil
+      end
+    end)
+  end
+
+  # Working days a crew of `size` takes, each working 8 hours a day: at least one. For two, this
+  # is `installation_calendar`'s `crew_days`.
+  defp job_length(hours, @crew_size), do: InstallationCalendar.crew_days(hours)
+  defp job_length(hours, _size) when hours <= 0, do: 1
+  defp job_length(hours, size), do: div(hours + 8 * size - 1, 8 * size)
 
   @doc """
   Each code of a comma-separated list, as a qualification, or `:unknown` for a code that is not
@@ -109,29 +148,29 @@ defmodule KestrowFieldService.Fulfilment.Estimate do
   defp in_region(installers, nil), do: installers
   defp in_region(installers, region), do: Enum.filter(installers, &(&1.region == region))
 
-  # A job longer than the horizon has no start within it, so nothing is walked.
-  defp find_start(_pool, _required, _held, _first, days) when days > @horizon_days, do: :none
-
-  defp find_start(pool, required, held, first, days) do
+  # A start whose job spans a window of at most 14 days, with a crew of `size` free for it.
+  defp find_start(pool, required, held, first, days, size) do
     first
     |> Stream.iterate(&next_working_day(Date.add(&1, 1)))
     |> Stream.take_while(&(Date.diff(&1, first) <= @horizon_days))
     |> Enum.find_value(:none, fn start ->
       job = job_days(start, days)
-      if crew_free?(pool, required, held, job), do: {:ok, job}
+      if fits_a_window?(job) and crew_free?(pool, required, held, job, size), do: {:ok, job}
     end)
   end
 
-  # Two qualified installers free on every day of the job, and on each day enough others free
+  defp fits_a_window?(job), do: Date.diff(List.last(job), List.first(job)) + 1 <= @longest_window
+
+  # `size` qualified installers free on every day of the job, and on each day enough others free
   # for the installers the promised windows still need.
-  defp crew_free?(pool, required, held, job) do
+  defp crew_free?(pool, required, held, job, size) do
     start = List.first(job)
     finish = List.last(job)
     qualified = Enum.filter(pool, &Crew.qualified_through?(&1, required, finish))
 
-    Enum.count(qualified, &Crew.free?(&1, start, finish)) >= @crew_size and
+    Enum.count(qualified, &Crew.free?(&1, start, finish)) >= size and
       Enum.all?(job, fn day ->
-        Enum.count(qualified, &Crew.free?(&1, day, day)) >= @crew_size + Map.get(held, day, 0)
+        Enum.count(qualified, &Crew.free?(&1, day, day)) >= size + Map.get(held, day, 0)
       end)
   end
 

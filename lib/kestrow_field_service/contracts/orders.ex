@@ -703,6 +703,11 @@ defmodule KestrowFieldService.Contracts.Orders do
     field(:estimated_end, :date, optional: true)
     field(:limited_by, :limiting_bound)
     field(:qualified_installers, :integer)
+
+    field(:crew_size, :integer,
+      optional: true,
+      label: "The installers the job is planned for, 2 to 4; none when no start was found"
+    )
   end
 
   read_model :crew_suggestions, "How each installer fits an order's crew",
@@ -820,9 +825,16 @@ defmodule KestrowFieldService.Contracts.Orders do
     )
 
     constraint(
+      :a_larger_crew_for_a_long_job,
+      "A job two installers would take more than 14 days over is planned for the smallest " <>
+        "crew, up to four, whose working days fit a window of 14 days, each on 8 hours a day"
+    )
+
+    constraint(
       :parts_or_crew,
-      "It is limited by parts when the start is the first working day the dates allow, and by " <>
-        "the crew when no qualified crew was free then"
+      "It is limited by parts when the start is the first working day the dates allow, by the " <>
+        "crew when no qualified crew was free then, and by size when no crew of up to four fits " <>
+        "a window of 14 days or the region has too few qualified installers for one that does"
     )
   end
 
@@ -2288,6 +2300,77 @@ defmodule KestrowFieldService.Contracts.Orders do
       limited_by: :crew,
       qualified_installers: 2
     })
+  end
+
+  scenario "a job two would take three weeks over is planned for three installers",
+    illustrates: [:a_larger_crew_for_a_long_job, :parts_or_crew] do
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north})
+
+    given(:qualification_recorded, %{
+      installer_id: "inst-dan",
+      code: :fire_door_installer,
+      valid_until: "2027-06-30"
+    })
+
+    given(:installer_registered, %{installer_id: "inst-ana", name: "Ana Kowal", region: :north})
+
+    given(:qualification_recorded, %{
+      installer_id: "inst-ana",
+      code: :fire_door_installer,
+      valid_until: "2027-06-30"
+    })
+
+    given(:installer_registered, %{
+      installer_id: "inst-joe",
+      name: "Joe Barraclough",
+      region: :north
+    })
+
+    given(:qualification_recorded, %{
+      installer_id: "inst-joe",
+      code: :fire_door_installer,
+      valid_until: "2027-06-30"
+    })
+
+    # 200 crew hours: 13 working days for two, 9 for three.
+    query(:estimate_installation_window, %{
+      required_qualifications: "fire_door_installer",
+      install_hours: 200,
+      parts_lead_days: 5,
+      requested_from: "2027-01-11",
+      postcode: "LS11 5QR",
+      as_of: "2026-11-23"
+    })
+
+    answers(%{
+      earliest_start: "2027-01-11",
+      estimated_end: "2027-01-21",
+      limited_by: :parts,
+      qualified_installers: 3,
+      crew_size: 3
+    })
+  end
+
+  scenario "a job too big for four in a window is limited by its size",
+    illustrates: :parts_or_crew do
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north})
+
+    given(:qualification_recorded, %{
+      installer_id: "inst-dan",
+      code: :fire_door_installer,
+      valid_until: "2027-06-30"
+    })
+
+    query(:estimate_installation_window, %{
+      required_qualifications: "fire_door_installer",
+      install_hours: 400,
+      parts_lead_days: 5,
+      requested_from: "2027-01-11",
+      postcode: "LS11 5QR",
+      as_of: "2026-11-23"
+    })
+
+    answers(%{earliest_start: nil, limited_by: :size, crew_size: nil})
   end
 
   scenario "an installer booked elsewhere names the order in the way",

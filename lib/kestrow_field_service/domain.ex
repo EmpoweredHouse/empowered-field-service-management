@@ -334,7 +334,12 @@ defmodule KestrowFieldService.Domain do
 
   value(
     :limiting_bound,
-    {:enum, [parts: "Parts and the requested date", crew: "A free qualified crew"]},
+    {:enum,
+     [
+       parts: "Parts and the requested date",
+       crew: "A free qualified crew",
+       size: "The job's size: no crew of up to four fits it in a window of 14 days"
+     ]},
     label: "What decided the earliest start"
   )
 
