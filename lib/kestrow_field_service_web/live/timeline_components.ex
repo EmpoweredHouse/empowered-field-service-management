@@ -11,6 +11,9 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
   alias KestrowFieldServiceWeb.{Axis, Format, History, Kfs, Orders, Reschedule, Sites}
 
   @track 510
+  # A week's label needs this much room at 10 px: labels closer than that are thinned to every
+  # second or fourth week, or to the months.
+  @label_px 44
 
   attr :view, :map, default: nil
   attr :error, :any, default: nil
@@ -78,7 +81,8 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
           <p class="sub">
             {@order.customer_name} · {Sites.district(@order)} · {Orders.doorsets(@view.lines)} · {if @order.quote_reference,
               do: "from quote #{@order.quote_reference}",
-              else: "direct order"} · window <span class="strong">{window_text(@order)}</span>
+              else: "direct order"} · {window_name(@order)}
+            <span class="strong">{window_text(@order)}</span>
           </p>
         </div>
         <div class="head-right">
@@ -106,7 +110,9 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
             <div style="position: relative;">
               <div
                 :for={w <- @weeks}
-                style={"position: absolute; left: #{w.x}px; bottom: 8px; padding-left: 5px;"}
+                :if={w.label}
+                class="ot-week"
+                style={"position: absolute; left: #{w.x}px; bottom: 8px; padding-left: 5px; white-space: nowrap;"}
               >
                 <span class="num" style={"font-size: 10px; color: #{w.color};"}>{w.label}</span>
               </div>
@@ -219,7 +225,7 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
     ~H"""
     <section
       class="card in"
-      style="--i: 3; position: relative;"
+      style="--i: 3; position: relative; z-index: 2;"
       aria-label="What is holding it"
       id="holding"
     >
@@ -272,7 +278,7 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
           </div>
           <span class="cap">{Enum.map_join(@order.crew, ", ", & &1.name)}</span>
         </div>
-        <div style="display: flex; gap: 8px; margin-top: 2px; position: relative;">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; position: relative;">
           <.link
             navigate={~p"/kitting?#{[kit: @order.order_reference]}"}
             class={[
@@ -375,24 +381,57 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
   defp window(%{proposed_from: %Date{} = from, proposed_to: to}), do: {from, to}
   defp window(order), do: {order.requested_from, order.requested_to}
 
+  defp window_name(%{confirmed_from: %Date{}}), do: "window"
+  defp window_name(%{proposed_from: %Date{}}), do: "proposed window"
+  defp window_name(_order), do: "asked for"
+
   defp window_text(order) do
     {from, to} = window(order)
     Format.range(from, to)
   end
 
+  # A line each week; a label on as many as fit: every week, every second or fourth counted from
+  # this week's (so it keeps its label), or else each month where it starts. A label with no room
+  # before the axis ends is left out.
   defp weeks(days, dw, today) do
     this_week = Date.add(today, 1 - Date.day_of_week(today))
+    mondays = days |> Enum.chunk_every(5) |> Enum.map(&hd/1)
+    week_px = 5 * dw
+    step = Enum.find([1, 2, 4], &(&1 * week_px >= @label_px))
+    anchor = Enum.find_index(mondays, &(&1 == this_week)) || 0
 
-    days
-    |> Enum.chunk_every(5)
+    mondays
     |> Enum.with_index()
-    |> Enum.map(fn {[monday | _], w} ->
+    |> Enum.map(fn {monday, w} ->
+      x = Float.round(w * week_px, 1)
+
       %{
-        x: Float.round(w * 5 * dw, 1),
-        label: Format.day_month(monday),
+        x: x,
+        label: if(x + @label_px <= @track, do: week_label(monday, w - anchor, step)),
         color: if(monday == this_week, do: "var(--text-primary)", else: "var(--text-tertiary)")
       }
     end)
+    |> spaced()
+  end
+
+  # No label closer to the one before it than a label's room.
+  defp spaced(weeks) do
+    weeks
+    |> Enum.map_reduce(nil, fn
+      %{label: nil} = week, last -> {week, last}
+      week, last when last != nil and week.x - last < @label_px -> {%{week | label: nil}, last}
+      week, _last -> {week, week.x}
+    end)
+    |> elem(0)
+  end
+
+  defp week_label(monday, from_this_week, nil) do
+    first = Date.beginning_of_month(Date.add(monday, 6))
+    if from_this_week == 0 or Date.compare(first, monday) != :lt, do: Format.month(first)
+  end
+
+  defp week_label(monday, from_this_week, step) do
+    if rem(from_this_week, step) == 0, do: Format.day_month(monday)
   end
 
   # Each stage's row: its status, its marks, the slip between them, and a note.
