@@ -16,8 +16,10 @@ defmodule KestrowFieldServiceWeb.OrderLiveTest do
 
       assert has_element?(view, "h1", "Trentside Housing Association")
       assert has_element?(view, ".sub", "from quote KQ-0121")
-      assert has_element?(view, "#stages", "Tue 17 Nov")
-      assert has_element?(view, "#stages", "crew booked again")
+      # The window moved on 16 November, and its crew, free for the new days, stayed on it.
+      assert has_element?(view, "#stages", "Mon 16 Nov")
+      assert has_element?(view, "#stages", "crew booked")
+      refute has_element?(view, "#stages", "crew booked again")
       assert has_element?(view, "#stages", "planned Thu 3 Dec")
       assert has_element?(view, ".sub", "Meadow Lane Flats, Nottingham NG2")
       assert has_element?(view, "#stages", "not ready")

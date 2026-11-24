@@ -20,7 +20,13 @@ defmodule KestrowFieldService.Seed.Load do
   """
 
   alias KestrowFieldService.Contracts.Kitting.Commands.OpenKitLine
-  alias KestrowFieldService.Contracts.Orders.Commands.{OpenWindow, ReleaseInstaller}
+
+  alias KestrowFieldService.Contracts.Orders.Commands.{
+    OpenWindow,
+    RebookInstaller,
+    ReleaseInstaller
+  }
+
   alias KestrowFieldService.Seed.{Step, Story}
 
   @domain "kestrow-field-service"
@@ -129,6 +135,23 @@ defmodule KestrowFieldService.Seed.Load do
     context
     |> query("order_history", order_id: order_id)
     |> Enum.any?(&(&1["fact"] == "window_opened"))
+  end
+
+  # Kept for the rescheduled window, or released: a crew fact of theirs after the last reschedule.
+  defp done?(%RebookInstaller{order_id: order_id, installer_id: installer_id}, context) do
+    history = query(context, "order_history", order_id: order_id)
+
+    moved =
+      history
+      |> Enum.filter(&(&1["fact"] == "window_rescheduled"))
+      |> Enum.map(& &1["position"])
+      |> Enum.max(fn -> 0 end)
+
+    Enum.any?(
+      history,
+      &(&1["fact"] in ["installer_assigned", "installer_released"] and
+          &1["installer_id"] == installer_id and &1["position"] > moved)
+    )
   end
 
   defp done?(%ReleaseInstaller{order_id: order_id, installer_id: installer_id}, context) do

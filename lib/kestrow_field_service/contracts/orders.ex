@@ -432,6 +432,14 @@ defmodule KestrowFieldService.Contracts.Orders do
       field(:reason, :release_reason)
     end
 
+    # `installation_window` keeps each crew member of a rescheduled window who still fits it, booked
+    # for the new days, and releases the others.
+    command(:rebook_installer, "Keep a crew member for the rescheduled window, or release them",
+      by: :sample_data,
+      emits: [:installer_assigned, :installer_released],
+      rejects: [:only_a_crew_member_is_released]
+    )
+
     # `installation_window` ends each booking of an installed order: its later days are free.
     command(:end_booking, "End a crew member's booking on the day the order was installed",
       emits: :booking_ended,
@@ -451,7 +459,7 @@ defmodule KestrowFieldService.Contracts.Orders do
     end
 
     starts_on(:window_confirmed, sets: :window_opens)
-    on(:window_rescheduled, issues: :release_installer, sets: :window_opens)
+    on(:window_rescheduled, issues: :rebook_installer, sets: :window_opens)
     on(:installer_assigned)
     on(:installer_released)
     on(:order_installed, issues: :end_booking)
@@ -466,8 +474,9 @@ defmodule KestrowFieldService.Contracts.Orders do
     )
 
     constraint(
-      :rescheduling_releases_the_crew,
-      "A rescheduled window releases every installer booked for the old one"
+      :rescheduling_keeps_who_it_can,
+      "A rescheduled window keeps each crew member still free, available and qualified on every " <>
+        "day of the new one, and releases the others"
     )
   end
 
@@ -1444,6 +1453,100 @@ defmodule KestrowFieldService.Contracts.Orders do
     expect(:installer_assigned, %{window_from: "2027-01-13", window_to: "2027-01-14"})
   end
 
+  scenario "a crew member still free through the rescheduled window is kept for it" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    given(:window_confirmed, %{
+      order_id: "order-1",
+      window_from: "2027-01-12",
+      window_to: "2027-01-13"
+    })
+
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north})
+
+    given(:qualification_recorded, %{
+      installer_id: "inst-dan",
+      code: :fire_door_installer,
+      valid_until: "2027-06-30"
+    })
+
+    given(:installer_assigned, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      installer_name: "Dan Okafor",
+      window_from: "2027-01-12",
+      window_to: "2027-01-13"
+    })
+
+    given(:window_rescheduled, %{
+      order_id: "order-1",
+      window_from: "2027-01-13",
+      window_to: "2027-01-14",
+      reason: :customer_request
+    })
+
+    command(:rebook_installer, %{order_id: "order-1", installer_id: "inst-dan"})
+    expect(:installer_assigned, %{window_from: "2027-01-13", window_to: "2027-01-14"})
+  end
+
+  scenario "a crew member booked elsewhere in the rescheduled window is released" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    given(:window_confirmed, %{
+      order_id: "order-1",
+      window_from: "2027-01-12",
+      window_to: "2027-01-13"
+    })
+
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north})
+
+    given(:qualification_recorded, %{
+      installer_id: "inst-dan",
+      code: :fire_door_installer,
+      valid_until: "2027-06-30"
+    })
+
+    given(:installer_assigned, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      installer_name: "Dan Okafor",
+      window_from: "2027-01-12",
+      window_to: "2027-01-13"
+    })
+
+    given(:installer_assigned, %{
+      order_id: "order-elsewhere",
+      installer_id: "inst-dan",
+      installer_name: "Dan Okafor",
+      window_from: "2027-01-19",
+      window_to: "2027-01-20"
+    })
+
+    given(:window_rescheduled, %{
+      order_id: "order-1",
+      window_from: "2027-01-19",
+      window_to: "2027-01-20",
+      reason: :customer_request
+    })
+
+    command(:rebook_installer, %{order_id: "order-1", installer_id: "inst-dan"})
+    expect(:installer_released, %{installer_id: "inst-dan", reason: :window_rescheduled})
+  end
+
+  scenario "only a crew member is kept or released for a rescheduled window" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    given(:window_rescheduled, %{
+      order_id: "order-1",
+      window_from: "2027-01-19",
+      window_to: "2027-01-20",
+      reason: :customer_request
+    })
+
+    command(:rebook_installer, %{order_id: "order-1", installer_id: "inst-dan"})
+    rejected(:only_a_crew_member_is_released)
+  end
+
   scenario "an installed order takes no crew" do
     given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
 
@@ -1696,8 +1799,8 @@ defmodule KestrowFieldService.Contracts.Orders do
     issues(:open_window, %{order_id: "order-1"})
   end
 
-  scenario "rescheduling releases the crew booked for the old window",
-    illustrates: :rescheduling_releases_the_crew do
+  scenario "rescheduling asks to keep each crew member booked for the old window",
+    illustrates: :rescheduling_keeps_who_it_can do
     target(:installation_window)
 
     given(:window_confirmed, %{
@@ -1735,7 +1838,7 @@ defmodule KestrowFieldService.Contracts.Orders do
       reason: :customer_request
     })
 
-    issues(:release_installer, %{installer_id: "inst-dan", reason: :window_rescheduled})
+    issues(:rebook_installer, %{installer_id: "inst-dan"})
     sets(:window_opens)
     state(%{crew: ["inst-dan"], opens_at: "2027-01-19T00:00:00Z"})
   end

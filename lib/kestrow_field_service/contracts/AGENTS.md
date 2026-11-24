@@ -86,8 +86,12 @@ across three contracts. Kestrow's head of installation owns it and approves them
   which other commands change; an aggregate per installer would serialise every booking of theirs
   and still not see the order's window. Rejected: checking a read model before booking, which two
   planners could both pass.
-- **A booking keeps the window it was made for, and rescheduling releases the crew**
-  (`installation_window`). Rejected: consulting every reschedule from the boundary, which
+- **A booking keeps the window it was made for, and a rescheduled window keeps who still fits
+  it** (`installation_window` issues `rebook_installer` for each member; `crew_booking` books them
+  for the new days if they are free, available and qualified on every one, and releases them if
+  not). An installed order ends its crew's bookings that day (`end_booking`). Rejected:
+  releasing the whole crew on any reschedule, which freed a crew already on site for a window
+  extended by a day; and consulting every reschedule from the boundary, which
   `consults-without-match` warns reads every order's.
 - **The kit's status is decided with each line's event**, from every line of the order and the
   latest count of its SKU, so no read model recomputes it. Rejected: a read model joining lines

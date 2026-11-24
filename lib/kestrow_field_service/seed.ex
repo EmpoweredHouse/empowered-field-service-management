@@ -38,6 +38,8 @@ defmodule KestrowFieldService.Seed do
   # `AddCustomer => "its event holds a personal field, which the seed cannot seal yet"`
   # (ehos-tools#646).
   @not_seeded %{
+    KestrowFieldService.Contracts.Orders.Commands.ReleaseInstaller =>
+      "the story's one rescheduled crew is free for its new window, so it is kept",
     KestrowFieldService.Contracts.Orders.Commands.ReportInstalled =>
       "no order of the design's demo data is installed yet: KO-0089's crew is on site"
   }

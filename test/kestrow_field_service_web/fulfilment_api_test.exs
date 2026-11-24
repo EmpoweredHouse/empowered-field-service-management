@@ -255,7 +255,8 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
              rows(query(conn, t.planner, "expiring_qualifications", %{as_of: "2026-11-23"}))
   end
 
-  test "a rescheduled window releases the crew booked for the old one", %{conn: conn, tokens: t} do
+  test "a rescheduled window keeps a crew member free for it, booked for the new days",
+       %{conn: conn, tokens: t} do
     dan = register(conn, t.planner, "Dan Okafor", "2027-06-30")
     order_id = confirmed_order(conn, t)
     ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
@@ -270,8 +271,8 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       })
     )
 
-    # Before the releases arrive, the board shows the booking with its old window, and nobody
-    # booked for the new one.
+    # Before installation_window keeps him, the board shows the booking with its old window, and
+    # nobody booked for the new one.
     assert %{
              "crew" => [%{"installer_id" => ^dan, "window_from" => "2027-01-12"}],
              "crew_assigned" => false,
@@ -280,11 +281,50 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
     EhOsContract.Testing.drain()
 
-    assert %{"crew" => [], "crew_assigned" => false, "confirmed_from" => "2027-01-19"} =
-             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+    assert %{
+             "crew" => [
+               %{
+                 "installer_id" => ^dan,
+                 "window_from" => "2027-01-19",
+                 "window_to" => "2027-01-20"
+               }
+             ],
+             "crew_assigned" => true,
+             "confirmed_from" => "2027-01-19"
+           } = row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+  end
 
-    # Dan is free for the new window again, and can be booked on it.
+  test "a rescheduled window releases a crew member who is booked elsewhere then",
+       %{conn: conn, tokens: t} do
+    dan = register(conn, t.planner, "Dan Okafor", "2027-06-30")
+    [order_id, elsewhere] = for _ <- 1..2, do: confirmed_order(conn, t)
     ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
+    EhOsContract.Testing.drain()
+
+    ok!(
+      command(conn, t.planner, "reschedule_window", %{
+        order_id: elsewhere,
+        window_from: "2027-01-19",
+        window_to: "2027-01-20",
+        reason: "customer_request"
+      })
+    )
+
+    ok!(command(conn, t.planner, "assign_installer", %{order_id: elsewhere, installer_id: dan}))
+
+    ok!(
+      command(conn, t.planner, "reschedule_window", %{
+        order_id: order_id,
+        window_from: "2027-01-19",
+        window_to: "2027-01-20",
+        reason: "customer_request"
+      })
+    )
+
+    EhOsContract.Testing.drain()
+
+    assert %{"crew" => [], "crew_assigned" => false} =
+             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
   end
 
   test "a window rescheduled to the same days keeps its crew", %{conn: conn, tokens: t} do

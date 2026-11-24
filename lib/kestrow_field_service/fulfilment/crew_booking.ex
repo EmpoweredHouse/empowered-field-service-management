@@ -5,9 +5,10 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
   hold, their unavailable days, every booking of theirs), so two planners booking one installer
   onto two orders at once cannot both succeed: the second decision conflicts and decides again.
 
-  A booking keeps the window it was made for. A rescheduled window releases its crew
-  (`installation_window`), so a booking of another order's never holds days that order no longer
-  has.
+  A booking keeps the window it was made for. A rescheduled window keeps each crew member who
+  still fits it on every day, booked for the new days, and releases the others
+  (`installation_window`, `rebook_installer`), so a booking never holds days its order no longer
+  has. An installed order ends its crew's bookings on that day (`end_booking`).
   """
 
   use KestrowFieldService.Contracts.Orders, dcb: :crew_booking
@@ -58,6 +59,16 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
   def release_installer(%ReleaseInstaller{} = command, state) do
     booking = Enum.find(state.bookings, &(&1.order_id == command.order_id))
     release(command, booking, state)
+  end
+
+  # A rescheduled window keeps the member who fits it on every day, booked for it, and releases the
+  # one who does not. One already booked for the new window, by a planner, stays as they are.
+  @impl true
+  def rebook_installer(%RebookInstaller{} = command, state) do
+    case Enum.find(state.bookings, &(&1.order_id == command.order_id)) do
+      nil -> reject(:only_a_crew_member_is_released)
+      booking -> keep_or_release(command, booking, state)
+    end
   end
 
   # The booking holds its days up to the day the order was installed, and no later.
@@ -145,6 +156,33 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
       window_from: state.window_from,
       window_to: state.window_to
     })
+  end
+
+  defp keep_or_release(_command, %Booking{window_from: from, window_to: to}, %State{
+         window_from: from,
+         window_to: to
+       }),
+       do: emit([])
+
+  defp keep_or_release(command, _booking, state) do
+    fit =
+      Crew.fit(
+        installer(state),
+        state.required_qualifications,
+        state.window_from,
+        state.window_to,
+        command.order_id
+      )
+
+    if fit in [:on_the_crew, :suitable] do
+      assigned(command, state)
+    else
+      emit(%InstallerReleased{
+        order_id: command.order_id,
+        installer_id: command.installer_id,
+        reason: :window_rescheduled
+      })
+    end
   end
 
   defp end_on_installation(_command, nil, _state), do: reject(:only_a_crew_member_is_released)

@@ -137,10 +137,9 @@ defmodule KestrowFieldService.Seed.LoadTest do
              {"crew_on_site", "installer"},
              {"site_not_ready", "installer"},
              {"window_rescheduled", "planner"},
-             {"installer_released", "field_service"},
-             {"installer_released", "field_service"},
-             {"installer_assigned", "planner"},
-             {"installer_assigned", "planner"}
+             # The crew is free for the new window, so field service keeps it on.
+             {"installer_assigned", "field_service"},
+             {"installer_assigned", "field_service"}
            ]
 
     # Their names are EHOS's people's; a reaction has none.

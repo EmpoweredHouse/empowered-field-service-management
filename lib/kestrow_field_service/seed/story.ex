@@ -19,7 +19,7 @@ defmodule KestrowFieldService.Seed.Story do
   - **Sixteen orders**, KO-0080 to KO-0095, with the design's windows, crews and kits. Fire door
     orders come from Sales quotes; the security doorsets (KO-0080, KO-0084, KO-0092) are direct
     orders, which Rachel takes in. KO-0087's crew found the openings not ready on 16 November,
-    so its window moved to 1–3 December and the crew was booked again; KO-0089's crew is on
+    so its window moved to 1–3 December, and its crew, free then, stayed on it; KO-0089's crew is on
     site; KO-0088 waits for a crew; KO-0094 has another window proposed; KO-0095 was handed over
     at 13:50 on 25 November, its answer due by 17:50.
   - **Kits**: the orders Sales handed over on 25 November carry the Sales catalogue's parts; the
@@ -39,7 +39,7 @@ defmodule KestrowFieldService.Seed.Story do
   whatever the move.
 
   A new policy or process manager takes what the log holds as history, so the seed opens the
-  orders' kits and the windows that have begun, and releases a rescheduled crew, itself, as
+  orders' kits and the windows that have begun, and keeps a rescheduled crew, itself, as
   `open_kit` and `installation_window` would: those steps are `by: :reaction`.
   """
 
@@ -386,8 +386,8 @@ defmodule KestrowFieldService.Seed.Story do
       crew(86, ["dan", "joe"], ~U[2026-10-29 11:35:00Z])
   end
 
-  # Booked for 16–18 November; the crew found the openings not ready, the window moved to
-  # 1–3 December, and Rachel booked the crew again the next day.
+  # Booked for 16–18 November; the crew found the openings not ready, and the window moved to
+  # 1–3 December, which the crew is free for, so it stays on it.
   defp order(87) do
     accept(
       87,
@@ -434,8 +434,7 @@ defmodule KestrowFieldService.Seed.Story do
           :rachel
         )
       ] ++
-      release(87, ["kasia", "sam"], ~U[2026-11-16 09:20:01Z]) ++
-      crew(87, ["kasia", "sam"], ~U[2026-11-17 10:02:00Z])
+      rebook(87, ["kasia", "sam"], ~U[2026-11-16 09:20:01Z])
   end
 
   # Confirmed, waiting for a crew; its FD60 leaves are due on 9 December.
@@ -641,15 +640,11 @@ defmodule KestrowFieldService.Seed.Story do
     |> timed(at, 30, :rachel)
   end
 
-  # A rescheduled window releases its crew, as `installation_window` releases it.
-  defp release(number, members, at) do
+  # A rescheduled window keeps each crew member who still fits it, as `installation_window` asks.
+  defp rebook(number, members, at) do
     for member <- members do
-      {"#{key(number)}-release-#{member}", Orders,
-       %Order.ReleaseInstaller{
-         order_id: order_id(number),
-         installer_id: installer(member),
-         reason: :window_rescheduled
-       }}
+      {"#{key(number)}-keep-#{member}", Orders,
+       %Order.RebookInstaller{order_id: order_id(number), installer_id: installer(member)}}
     end
     |> timed(at, 1, :reaction)
   end

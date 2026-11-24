@@ -2,7 +2,8 @@ defmodule KestrowFieldService.Fulfilment.InstallationWindow do
   @moduledoc """
   `Orders`' `installation_window`: from the moment an order's window is confirmed until it is
   installed, it opens the window on its first day (which starts the promise to install within
-  it) and remembers the crew, so a rescheduled window releases everyone booked for the old one.
+  it) and remembers the crew, so a rescheduled window keeps who still fits it and releases the
+  others, and an installed order ends its crew's bookings.
   A window opens at midnight in London of its first day.
   """
 
@@ -12,11 +13,7 @@ defmodule KestrowFieldService.Fulfilment.InstallationWindow do
   def window_rescheduled(%WindowRescheduled{order_id: order_id}, state) do
     issue(
       for installer_id <- state.crew,
-          do: %ReleaseInstaller{
-            order_id: order_id,
-            installer_id: installer_id,
-            reason: :window_rescheduled
-          }
+          do: %RebookInstaller{order_id: order_id, installer_id: installer_id}
     )
   end
 
