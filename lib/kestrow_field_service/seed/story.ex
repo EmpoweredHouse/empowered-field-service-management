@@ -21,7 +21,9 @@ defmodule KestrowFieldService.Seed.Story do
     orders, which Rachel takes in. KO-0087's crew found the openings not ready on 16 November,
     so its window moved to 1–3 December, and its crew, free then, stayed on it; KO-0089's crew is on
     site; KO-0088 waits for a crew; KO-0094 has another window proposed; KO-0095 was handed over
-    at 13:50 on 25 November, its answer due by 17:50.
+    at 13:50 on 25 November, its answer due by 09:50 the next morning, four working hours on.
+    Every order is answered in time, so `answer_clock` would record no `answer_overdue`, and the
+    seed issues none.
   - **Kits**: the orders Sales handed over on 25 November carry the Sales catalogue's parts; the
     older ones the design's own. Stock is counted on 23 October, so the first orders' kits open
     to order and the next ones' from stock, and again on 25 November, before KO-0093.

@@ -4,6 +4,8 @@ defmodule KestrowFieldService.SeedTest do
 
   alias EhOsContract.{Actor, Model, Registry}
   alias KestrowFieldService.Seed
+  alias KestrowFieldService.Contracts.Orders.Commands.{AcceptOrder, ConfirmWindow, ProposeWindow}
+  alias KestrowFieldService.Fulfilment.WorkingHours
   alias KestrowFieldService.Seed.{Step, Story}
 
   @production [environment: "production", production_environments: ["production"]]
@@ -66,6 +68,23 @@ defmodule KestrowFieldService.SeedTest do
     end
   end
 
+  describe "Story's answers" do
+    # `answer_clock` would record `answer_overdue` for a late one, which the seed would then issue
+    # itself, as a `:reaction` step: there is none to issue.
+    test "every order is answered within four working hours, or is not due yet at the present" do
+      for telling <- [:small, :full] do
+        steps = Story.steps(telling)
+
+        late =
+          for %Step{command: %AcceptOrder{order_id: order_id}, at: at} <- steps,
+              late?(answered_at(steps, order_id), WorkingHours.answer_due(at), telling),
+              do: order_id
+
+        assert late == []
+      end
+    end
+  end
+
   describe "Story.shift/2" do
     test "moves the story so its present is now" do
       assert Story.shift(:small, ~U[2026-11-26 08:40:00Z]) == 86_400_000_000
@@ -95,4 +114,19 @@ defmodule KestrowFieldService.SeedTest do
       assert_raise RuntimeError, @in_production, fn -> Seed.run(@production) end
     end
   end
+
+  # When the story first answers the order: a window proposed or confirmed.
+  defp answered_at(steps, order_id) do
+    Enum.find_value(steps, fn
+      %Step{command: %module{order_id: ^order_id}, at: at}
+      when module in [ProposeWindow, ConfirmWindow] ->
+        at
+
+      _step ->
+        nil
+    end)
+  end
+
+  defp late?(nil, due, telling), do: DateTime.compare(Story.present(telling), due) == :gt
+  defp late?(answered, due, _telling), do: DateTime.compare(answered, due) == :gt
 end
