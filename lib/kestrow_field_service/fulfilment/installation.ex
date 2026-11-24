@@ -81,6 +81,10 @@ defmodule KestrowFieldService.Fulfilment.Installation do
     do: emit(%OrderInstalled{order_id: order_id})
 
   @impl true
+  def record_answer_overdue(%RecordAnswerOverdue{order_id: order_id, due_at: due_at}, _state),
+    do: emit(%AnswerOverdue{order_id: order_id, due_at: due_at})
+
+  @impl true
   def evolve(state, %OrderAccepted{} = event) do
     %{
       state

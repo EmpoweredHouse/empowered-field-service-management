@@ -76,6 +76,9 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
   def order_installed(%OrderInstalled{} = event), do: unless_relayed(event, :installed, [])
 
   @impl true
+  def answer_overdue(%AnswerOverdue{} = event), do: put(event, :answer_overdue, [])
+
+  @impl true
   def installer_assigned(%InstallerAssigned{} = event) do
     put(event, :installer_assigned,
       installer_id: event.installer_id,

@@ -486,6 +486,51 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
              row(query(conn, t.planner, "order_status", %{order_id: order_id}))
   end
 
+  test "an order with no answer four working hours on is overdue, in its history",
+       %{conn: conn, tokens: t} do
+    answered = Ecto.UUID.generate()
+    unanswered = Ecto.UUID.generate()
+
+    # Handed over at 15:00 on Friday 20 November: due at 11:00 on Monday 23.
+    EhOsContract.Clock.at(~U[2026-11-20 15:00:00Z], fn ->
+      sales = credential("u-sales", [capability("accept_order")])
+
+      for order_id <- [answered, unanswered],
+          do:
+            ok!(command(conn, sales, "accept_order", Map.put(sales_order(), :order_id, order_id)))
+
+      EhOsContract.Testing.drain()
+    end)
+
+    EhOsContract.Clock.at(~U[2026-11-23 10:30:00Z], fn ->
+      planner = credential("u-planner", [capability("propose_window")])
+      window = %{order_id: answered, window_from: "2027-02-01", window_to: "2027-02-02"}
+      ok!(command(conn, planner, "propose_window", window))
+      EhOsContract.Testing.drain()
+    end)
+
+    # A timer fires once it is due by the engine's clock.
+    EhOsContract.Clock.at(~U[2026-11-23 11:01:00Z], fn -> EhOsContract.Testing.drain() end)
+
+    facts = fn order_id ->
+      conn
+      |> query(t.planner, "order_history", %{order_id: order_id})
+      |> rows()
+      |> Enum.map(&{&1["fact"], &1["actor_role"]})
+    end
+
+    assert {"answer_overdue", "field_service"} in facts.(unanswered)
+    refute {"answer_overdue", "field_service"} in facts.(answered)
+
+    assert [[due_at]] =
+             KestrowFieldService.Repo.query!(
+               "SELECT payload->>'due_at' FROM eh_os_contract_events WHERE type = $1 AND payload->>'order_id' = $2",
+               ["kestrow-field-service.orders.answer_overdue", unanswered]
+             ).rows
+
+    assert {:ok, ~U[2026-11-23 11:00:00Z], 0} = DateTime.from_iso8601(due_at)
+  end
+
   test "a window opens on its first day", %{conn: conn, tokens: t} do
     today = Date.utc_today()
     order_id = Ecto.UUID.generate()

@@ -48,8 +48,9 @@ defmodule KestrowFieldService.Seed.Load do
   default), and `wait` is how many looks it takes before giving up (600). `log` is called with
   each step's line. Raises on the first step refused for a reason other than its fact being
   there already, naming the step and the rule.
-  `around` wraps each send, `fn step, send -> send.() end` by default; a test in the same
-  process sends it at the story's time with `EhOsContract.Clock.at/2`.
+  `around` wraps each send, and each look for a reaction's work, `fn step, send -> send.() end`
+  by default; a test in the same process runs them at the story's time with
+  `EhOsContract.Clock.at/2`, so a timer fires as it would have then.
   """
   @spec run(keyword()) :: [{String.t(), outcome()}]
   def run(opts) do
@@ -125,7 +126,7 @@ defmodule KestrowFieldService.Seed.Load do
   defp await(step, _context, 0), do: raise("#{step.key}: no reaction took it in time")
 
   defp await(step, context, looks) do
-    context.settle.()
+    context.around.(step, context.settle)
     if done?(step.command, context), do: :awaited, else: await(step, context, looks - 1)
   end
 

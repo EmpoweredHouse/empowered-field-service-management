@@ -335,7 +335,7 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
          estimate: %{earliest_start: %Date{} = from, estimated_end: to} = estimate,
          order: order
        }) do
-    due = Format.clock(DateTime.add(order.received_at, 4 * 3600))
+    due = Format.clock(KestrowFieldService.WorkingDays.answer_due(order.received_at))
 
     {from, to,
      "Estimate #{Format.range(from, to)}, limited by #{estimate.limited_by}. Answer due #{due}"}

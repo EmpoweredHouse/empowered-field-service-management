@@ -341,6 +341,7 @@ defmodule KestrowFieldService.Domain do
        crew_on_site: "Crew on site",
        site_not_ready: "Site not ready",
        installed: "Installed",
+       answer_overdue: "Answer overdue",
        installer_assigned: "Installer assigned",
        installer_released: "Installer released",
        kit_line_opened: "Kit line opened",

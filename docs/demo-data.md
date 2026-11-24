@@ -25,7 +25,7 @@ too.
 
 **Times move with the day it runs**, as Sales' seed moves its own: each fact is stamped its time
 in the story plus how far the present is from now (`Story.shift/2`), so the two apps' histories
-meet, and an answer due "in 4 h" is due four hours after its handover, today. The business dates
+meet, and an answer due "in 4 h" is due four working hours after its handover, today. The business dates
 stay the design's: windows, days off, certificates, expected deliveries. Two things keep them
 apart:
 

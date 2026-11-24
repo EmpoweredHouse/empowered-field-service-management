@@ -86,6 +86,50 @@ defmodule KestrowFieldService.PlanningTest do
             ]} = Planning.promise_outcomes(@planner, today, today)
   end
 
+  test "the answer is judged by four working hours, which the engine's window outlasts" do
+    # Handed over at 16:00 on Friday 27 November: due at 12:00 on Monday.
+    on_time = Ecto.UUID.generate()
+    late = Ecto.UUID.generate()
+    unanswered = Ecto.UUID.generate()
+
+    EhOsContract.Clock.at(~U[2026-11-27 16:00:00Z], fn ->
+      for order_id <- [on_time, late, unanswered], do: dispatch!(Orders, accept(order_id))
+    end)
+
+    confirm = fn order_id ->
+      dispatch!(Orders, %ConfirmWindow{
+        order_id: order_id,
+        window_from: ~D[2026-12-07],
+        window_to: ~D[2026-12-08]
+      })
+    end
+
+    EhOsContract.Clock.at(~U[2026-11-30 11:00:00Z], fn -> confirm.(on_time) end)
+    EhOsContract.Clock.at(~U[2026-11-30 13:00:00Z], fn -> confirm.(late) end)
+
+    answer = fn order_id, now ->
+      Hammox.stub(KestrowFieldService.ClockMock, :now, fn -> now end)
+      {:ok, [run | _installed]} = Planning.promise_status(@planner, order_id)
+      Map.take(run, [:verdict, :via, :deadline_at])
+    end
+
+    due = ~U[2026-11-30 12:00:00Z]
+
+    assert answer.(on_time, ~U[2026-11-30 14:00:00Z]) ==
+             %{verdict: :satisfied, via: :eventually, deadline_at: due}
+
+    # The engine keeps an answer given within five days; the business does not, after 12:00.
+    assert answer.(late, ~U[2026-11-30 14:00:00Z]) ==
+             %{verdict: :violated, via: nil, deadline_at: due}
+
+    # Over the weekend, with no hour of it worked, the answer is still to come.
+    assert answer.(unanswered, ~U[2026-11-30 10:00:00Z]) ==
+             %{verdict: :pending, via: nil, deadline_at: due}
+
+    assert answer.(unanswered, ~U[2026-11-30 12:30:00Z]) ==
+             %{verdict: :violated, via: nil, deadline_at: due}
+  end
+
   defp installer(name) do
     id = Ecto.UUID.generate()
     dispatch!(Workforce, %RegisterInstaller{installer_id: id, name: name, region: :north})

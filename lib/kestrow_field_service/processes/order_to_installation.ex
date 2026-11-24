@@ -8,6 +8,14 @@ defmodule KestrowFieldService.Processes.OrderToInstallation do
   the window" counts from the window's first day, and a window spans at most 14 days
   (`window_at_most_two_weeks`). docs/platform-issues.md says what changes once a promise can end
   at a time an event names.
+
+  The answer is due four working hours after the handover (09:00 to 17:00 in London, Monday to
+  Friday but bank holidays), which no fixed time is: an order handed over on the Thursday evening
+  before Easter is due at 13:00 on the Tuesday. So `window_answered_within_four_hours` counts the
+  longest that can take, five days, and is never broken where the business is not; `Orders`'
+  `answer_clock` records `answer_overdue` at the hour itself, and
+  `KestrowFieldService.Planning` judges the promise by that hour
+  (`KestrowFieldService.Fulfilment.WorkingHours`).
   """
 
   use EhOsContract.Process,
@@ -70,8 +78,12 @@ defmodule KestrowFieldService.Processes.OrderToInstallation do
     from(:order_accepted)
     eventually(:window_confirmed)
     or_else(:window_proposed)
-    within({4, :hour})
-    source("Fulfilment's answer to Sales: a confirmed window, or another one proposed")
+    within({5, :day})
+
+    source(
+      "Fulfilment's answer to Sales within four working hours: a confirmed window, or another " <>
+        "one proposed"
+    )
   end
 
   promise :installed_within_the_window do
@@ -110,9 +122,9 @@ defmodule KestrowFieldService.Processes.OrderToInstallation do
     promise(:window_answered_within_four_hours, at: "2026-11-24T18:00:00Z")
   end
 
-  scenario "an order left unanswered all afternoon — broken", verdict: :violated do
+  scenario "an order left unanswered all week — broken", verdict: :violated do
     given(:order_accepted, @order, at: "2026-11-24T12:00:00Z")
-    promise(:window_answered_within_four_hours, at: "2026-11-24T17:00:00Z")
+    promise(:window_answered_within_four_hours, at: "2026-11-30T12:00:00Z")
   end
 
   scenario "an order accepted an hour ago — still in progress", verdict: :pending do

@@ -18,7 +18,7 @@ ready, and when the order is installed.
 
 What it adds is that these rules hold by construction and are measured. A crew member without a
 valid certificate cannot be booked, nor one booked elsewhere or on leave. Every order is answered
-within four hours, and its window, once open, ends installed or rescheduled; the conformance
+within four working hours, and its window, once open, ends installed or rescheduled; the conformance
 report says how often that held. Sales sees the same stages the planner does, with their timestamps,
 instead of asking.
 
@@ -72,7 +72,7 @@ owns it and approves its contracts, `workforce`, `orders` and `kitting` in
 
 ## Who it is for
 
-- **Planners** answer each order within four hours, book a qualified crew for each confirmed
+- **Planners** answer each order within four working hours, book a qualified crew for each confirmed
   window, keep the roster, and reschedule when a site is not ready. The board, the timeline and
   the crew suggestions tell them it worked: no order unanswered, no window without a crew.
 - **The warehouse** marks each kit line in stock, ordered or received. A kit shown ready before

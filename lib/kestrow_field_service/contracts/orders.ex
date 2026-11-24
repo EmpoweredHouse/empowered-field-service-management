@@ -117,6 +117,11 @@ defmodule KestrowFieldService.Contracts.Orders do
 
     invariant(:installed_after_arrival, "An order is reported installed once the crew is on site")
 
+    invariant(
+      :overdue_only_unanswered,
+      "An order's answer is recorded overdue only while the order has none"
+    )
+
     command :accept_order, "Accept an order Sales hands over, or a planner's direct order",
       by: [:sales_coordinator, :planner, :sample_data],
       emits: :order_accepted,
@@ -285,6 +290,19 @@ defmodule KestrowFieldService.Contracts.Orders do
     end
 
     event(:order_installed, "Order installed")
+
+    # `answer_clock` issues it once four working hours pass with no answer.
+    command :record_answer_overdue, "Record that an order's answer is overdue",
+      emits: :answer_overdue,
+      rejects: :overdue_only_unanswered,
+      from: :received,
+      or_rejects: :overdue_only_unanswered do
+      field(:due_at, :timestamp)
+    end
+
+    event :answer_overdue, "Answer overdue" do
+      field(:due_at, :timestamp, label: "When the answer was due, four working hours on")
+    end
   end
 
   # Field service numbers each order it accepts, Sales' and direct ones alike, in the order it
@@ -591,6 +609,32 @@ defmodule KestrowFieldService.Contracts.Orders do
     )
   end
 
+  # The engine's promise counts a fixed time, and four working hours are not one: this records the
+  # breach at the hour the business counts (`KestrowFieldService.Fulfilment.WorkingHours`).
+  process_manager :answer_clock, "Waiting for the answer to an order handed over",
+    correlate: :order_id do
+    state do
+      field(:answer_due_at, :timestamp, optional: true)
+    end
+
+    starts_on(:order_accepted, sets: :answer_due)
+    on(:window_proposed, cancels: :answer_due)
+
+    timer(:answer_due, "The answer's due time",
+      at: :answer_due_at,
+      issues: :record_answer_overdue
+    )
+
+    ends_on(:window_confirmed)
+
+    constraint(
+      :answered_within_four_working_hours,
+      "An order is answered within four working hours of its handover: 09:00 to 17:00 in " <>
+        "London, Monday to Friday but bank holidays; one handed over outside them counts from " <>
+        "the next opening"
+    )
+  end
+
   domain_service :installation_calendar, "The working days of an installation" do
     function :crew_days, "Working days a crew of two takes for an installation" do
       argument(:install_hours, :integer, label: "Crew hours the installation takes")
@@ -718,6 +762,7 @@ defmodule KestrowFieldService.Contracts.Orders do
       :site_found_not_ready,
       :order_installed,
       :site_reported,
+      :answer_overdue,
       :installer_assigned,
       :installer_released,
       :line_opened,
@@ -2296,6 +2341,68 @@ defmodule KestrowFieldService.Contracts.Orders do
 
     on(:window_opens)
     issues(:open_window, %{order_id: "order-1"})
+  end
+
+  # With no given, an order is handed over at 09:00 on 1 January 2026, New Year's Day.
+  scenario "an order handed over on a bank holiday is due four hours into the next working day",
+    illustrates: :answered_within_four_working_hours do
+    target(:answer_clock)
+    on(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+    sets(:answer_due)
+    state(%{answer_due_at: "2026-01-02T13:00:00Z"})
+  end
+
+  scenario "an order handed over at 15:00 with no answer is overdue at 11:00 the next working day",
+    illustrates: :answered_within_four_working_hours do
+    target(:answer_clock)
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2026-11-24T15:00:00Z")
+    on(:answer_due)
+    issues(:record_answer_overdue, %{order_id: "order-1", due_at: "2026-11-25T11:00:00Z"})
+  end
+
+  scenario "another window proposed answers the order, and stops its clock" do
+    target(:answer_clock)
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    on(:window_proposed, %{
+      order_id: "order-1",
+      window_from: "2027-01-25",
+      window_to: "2027-01-26"
+    })
+
+    cancels(:answer_due)
+  end
+
+  scenario "a confirmed window ends the wait for an answer" do
+    target(:answer_clock)
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    on(:window_confirmed, %{
+      order_id: "order-1",
+      window_from: "2027-01-12",
+      window_to: "2027-01-13"
+    })
+
+    ended(true)
+  end
+
+  scenario "an order with no answer at its due time is recorded overdue" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2026-11-24T15:00:00Z")
+    command(:record_answer_overdue, %{order_id: "order-1", due_at: "2026-11-25T11:00:00Z"})
+    expect(:answer_overdue, %{due_at: "2026-11-25T11:00:00Z"})
+  end
+
+  scenario "an order answered is never recorded overdue" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2026-11-24T15:00:00Z")
+
+    given(
+      :window_proposed,
+      %{order_id: "order-1", window_from: "2027-01-25", window_to: "2027-01-26"},
+      at: "2026-11-24T16:00:00Z"
+    )
+
+    command(:record_answer_overdue, %{order_id: "order-1", due_at: "2026-11-25T11:00:00Z"})
+    rejected(:overdue_only_unanswered)
   end
 
   scenario "rescheduling asks to keep each crew member booked for the old window",

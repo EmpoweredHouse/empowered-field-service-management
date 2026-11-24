@@ -13,7 +13,7 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
 
 | Route | Screen | Who |
 | --- | --- | --- |
-| `/inbox` | Orders to answer, with the live four-hour countdown | planner |
+| `/inbox` | Orders to answer, with the live countdown to each answer's due time | planner |
 | `/orders/:reference` | One order: stages, window and crew, lines and kit, history | planner |
 | `/orders/:reference/timeline` | One order's stages, planned against reached | planner |
 | `/orders/:reference/crew`, `/crews` | Booking a crew | planner |

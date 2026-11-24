@@ -8,14 +8,16 @@ defmodule KestrowFieldService.Planning do
 
   `KestrowFieldService.Fulfilment.Plan` computes the crew views from those rows, by the rules
   docs/planning.md states. The promise views are the engine's own verdicts for each run
-  (`EhOsContract.Trace.evaluate/3`), the ones its conformance report counts.
+  (`EhOsContract.Trace.evaluate/3`), the ones its conformance report counts, but for the answer's:
+  it is due four working hours after the handover (`WorkingHours.answer_due/1`), which the
+  engine's fixed window does not count, so it is judged here by that hour.
 
   None of these is a query of the contract: each is computed from queries that are, for a page.
   """
 
   alias EhOsContract.{Actor, Trace}
   alias KestrowFieldService.Clock
-  alias KestrowFieldService.Fulfilment.Plan
+  alias KestrowFieldService.Fulfilment.{Plan, WorkingHours}
   alias KestrowFieldService.Processes.OrderToInstallation
 
   @promises [:window_answered_within_four_hours, :installed_within_the_window]
@@ -135,19 +137,43 @@ defmodule KestrowFieldService.Planning do
 
   # The verdicts of `promise`, each with the order its run is of, from `orders`, run key to id.
   defp evaluate(promise, orders, opts) do
-    for verdict <-
-          Trace.evaluate(OrderToInstallation, promise, [now: Clock.current().now()] ++ opts) do
-      %{
-        promise: promise,
-        order_id: Map.get(orders, verdict.instance_id),
-        verdict: verdict.verdict,
-        via: verdict.via,
-        from_at: verdict.from_at,
-        deadline_at: verdict.deadline_at,
-        resolved_at: verdict.resolved_at
-      }
+    now = Clock.current().now()
+
+    for verdict <- Trace.evaluate(OrderToInstallation, promise, [now: now] ++ opts) do
+      judged(
+        %{
+          promise: promise,
+          order_id: Map.get(orders, verdict.instance_id),
+          verdict: verdict.verdict,
+          via: verdict.via,
+          from_at: verdict.from_at,
+          deadline_at: verdict.deadline_at,
+          resolved_at: verdict.resolved_at
+        },
+        now
+      )
     end
   end
+
+  # The answer is kept by one given by its due time, four working hours on; the engine's window,
+  # the longest those take, keeps an answer that came later, which is broken here. With none,
+  # it is pending until that time, as the engine judges a window.
+  defp judged(%{promise: :window_answered_within_four_hours, from_at: from_at} = run, now) do
+    due = WorkingHours.answer_due(from_at)
+
+    cond do
+      run.resolved_at && DateTime.compare(run.resolved_at, due) != :gt ->
+        %{run | deadline_at: due}
+
+      DateTime.compare(now, due) == :lt ->
+        %{run | verdict: :pending, via: nil, resolved_at: nil, deadline_at: due}
+
+      true ->
+        %{run | verdict: :violated, via: nil, resolved_at: nil, deadline_at: due}
+    end
+  end
+
+  defp judged(run, _now), do: run
 
   defp counts(runs) do
     Map.merge(

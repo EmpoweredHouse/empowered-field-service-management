@@ -54,6 +54,12 @@
       sku: [type: :id]
     ]
   },
+  "kestrow-field-service.orders.answer_overdue" => %{
+    1 => [
+      due_at: [type: :timestamp],
+      order_id: [type: :id]
+    ]
+  },
   "kestrow-field-service.orders.booking_ended" => %{
     1 => [
       installer_id: [type: :id],

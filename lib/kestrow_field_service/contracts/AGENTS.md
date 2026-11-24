@@ -114,5 +114,12 @@ across three contracts. Kestrow's head of installation owns it and approves them
   the planner for an order with no quote and Sales for one with a quote, since the log keeps the
   person's subject and not their role. Rejected: a command of its own, which would record the
   same fact.
+- **The answer counts four working hours, beside the engine's promise** (`answer_clock`,
+  `Fulfilment.WorkingHours`): 09:00 to 17:00 in London on working days, from the next opening.
+  The timer records `answer_overdue` at the due time, `Planning` judges the promise by it, and the
+  engine's promise counts five days, the longest four working hours take (the Thursday evening
+  before Easter to 13:00 on the Tuesday), so it never breaks where the business does not.
+  Rejected: the engine's fixed four hours, which broke every answer given the next morning to an
+  order handed over after 13:00.
 - **The promise to install counts 14 days from the window's first day**, with windows capped at
   14 days: a promise cannot end at a day an event names.

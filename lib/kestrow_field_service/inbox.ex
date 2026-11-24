@@ -1,10 +1,10 @@
 defmodule KestrowFieldService.Inbox do
   @moduledoc """
-  The planner's inbox: the orders waiting for an answer within four hours of being handed over,
-  those waiting for the customer to agree to another window, and those answered today; for the
-  order chosen, what fits in the window the customer asked for (the estimate and the free
-  qualified pairs of each working day of it); and the record of the four-hour answer over the
-  last twelve weeks. Every read is a query of the contracts asked as the person signed in, so a
+  The planner's inbox: the orders waiting for an answer within four working hours of being handed
+  over (`WorkingDays.answer_due/1`), those waiting for the customer to agree to another window,
+  and those answered today; for the order chosen, what fits in the window the customer asked for
+  (the estimate and the free qualified pairs of each working day of it); and the record of the
+  four-hour answer over the last twelve weeks. Every read is a query of the contracts asked as the person signed in, so a
   person who is not a planner is refused (`{:error, :missing_capability}`).
 
   The planner answers with `confirm/5` or `propose/5`, which issue `confirm_window` and
@@ -12,9 +12,7 @@ defmodule KestrowFieldService.Inbox do
   """
 
   alias EhOsContract.Actor
-  alias KestrowFieldService.{Ask, Clock, Planning, Record}
-
-  @answer_seconds 4 * 3600
+  alias KestrowFieldService.{Ask, Clock, Planning, Record, WorkingDays}
   @record_weeks 12
 
   @doc """
@@ -145,7 +143,7 @@ defmodule KestrowFieldService.Inbox do
 
     Map.merge(order, %{
       lines: lines,
-      deadline_at: DateTime.add(order.received_at, @answer_seconds),
+      deadline_at: WorkingDays.answer_due(order.received_at),
       answered_at: answered_at
     })
   end

@@ -1,11 +1,12 @@
 defmodule KestrowFieldService.WorkingDays do
   @moduledoc """
   The working days the pages count with, as `installation_calendar` counts them: Monday to
-  Friday, except England's bank holidays; and the crew-days a job takes, at 16 crew hours a
-  working day for a crew of two.
+  Friday, except England's bank holidays; the crew-days a job takes, at 16 crew hours a
+  working day for a crew of two; and when the answer to an order is due, four working hours after
+  its handover.
   """
 
-  alias KestrowFieldService.Fulfilment.{InstallationCalendar, Plan}
+  alias KestrowFieldService.Fulfilment.{InstallationCalendar, Plan, WorkingHours}
 
   @doc "Whether `day` is a working day."
   @spec working_day?(Date.t()) :: boolean()
@@ -36,6 +37,13 @@ defmodule KestrowFieldService.WorkingDays do
   @doc "The working days a job of `minutes` crew minutes takes a crew of two."
   @spec crew_days(non_neg_integer()) :: pos_integer()
   def crew_days(minutes), do: InstallationCalendar.crew_days(div(minutes + 59, 60))
+
+  @doc """
+  When the answer to an order handed over at `received_at` is due: four working hours on, 09:00 to
+  17:00 in London on working days, from the next opening if it came outside them.
+  """
+  @spec answer_due(DateTime.t()) :: DateTime.t()
+  defdelegate answer_due(received_at), to: WorkingHours
 
   @doc "Whether `day` is a weekday that is no working day: a bank holiday."
   @spec bank_holiday?(Date.t()) :: boolean()

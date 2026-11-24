@@ -85,7 +85,7 @@ defmodule KestrowFieldService.Seed.LoadTest do
     settle = fn -> EhOsContract.Testing.drain() end
 
     # The endpoint runs in this process, so each step is sent at its time in the story, as the
-    # seed records it: a window in the past is refused.
+    # seed records it: a window in the past is refused, and a timer fires when it would have.
     at_story_time = fn step, send -> EhOsContract.Clock.at(step.at, send) end
 
     outcomes =
@@ -136,10 +136,10 @@ defmodule KestrowFieldService.Seed.LoadTest do
              {"kit_line_ordered", "warehouse"},
              {"installer_assigned", "planner"},
              {"installer_assigned", "planner"},
-             # Its first day is past, so the window opens as soon as the load is in.
-             {"window_opened", "field_service"},
              {"kit_line_received", "warehouse"},
              {"kit_complete", "warehouse"},
+             # Its timer fires at midnight of the window's first day, as the story has it.
+             {"window_opened", "field_service"},
              {"crew_on_site", "installer"},
              {"site_not_ready", "installer"},
              {"window_rescheduled", "planner"},

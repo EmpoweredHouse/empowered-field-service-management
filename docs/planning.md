@@ -75,6 +75,12 @@ report counts: `pending`, `satisfied` by `eventually` or `or_else`, `violated`, 
 period judges each run whose `from` falls in it, on the events of the period only, as the report
 does ([conformance.md](../deps/eh_os_contract/packages/eh_os_contract/docs/conformance.md)).
 
+The answer's verdict is the exception. It is due four working hours after the handover
+(`Fulfilment.WorkingHours.answer_due/1`), and the engine's window for it is five days, the longest
+those take, so the pages judge it by the due time instead. An answer by then keeps it, one after
+breaks it, and with none it is pending until then and broken after, as the engine judges a
+window. `answer_clock` records `answer_overdue` at that time, which the order's history shows.
+
 ## Decisions
 
 - **Every business day is London's** (`KestrowFieldService.Clock`): "today", the day a command
