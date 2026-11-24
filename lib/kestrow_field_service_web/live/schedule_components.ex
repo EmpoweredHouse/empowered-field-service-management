@@ -1,7 +1,9 @@
 defmodule KestrowFieldServiceWeb.ScheduleComponents do
   @moduledoc """
   The schedule's Gantt as the design draws it: 14 px a weekday from the Monday of last week, 11
-  weeks; the firm two weeks banded; each row's kit as a line to the day it is ready with its
+  weeks, moved two weeks a step by `?from=` (the axis's first Monday) and back to today; the firm
+  two weeks banded, tied to today and cut where the axis ends; a bar that runs off the axis cut
+  square at its edge; each row's kit as a line to the day it is ready with its
   diamond (filled ready, outlined expected, coral late), its window as a bar, a reached stay on
   site filled, a first window that moved as a ghost, and an unconfirmed order hatched where the
   customer asked and where it would fit.
@@ -14,10 +16,12 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
   @dw 14
   @weeks 11
   @label 355
+  @step 14
 
   attr :view, :map, default: nil
   attr :error, :any, default: nil
   attr :region, :atom, default: nil
+  attr :from, Date, default: nil, doc: "the axis's first Monday, when moved off today"
 
   def page(%{view: nil, error: error} = assigns) when error != nil do
     ~H"""
@@ -30,11 +34,14 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
   def page(%{view: nil} = assigns), do: ~H|<div class="content"></div>|
 
   def page(assigns) do
-    days = Axis.weekdays(Date.add(assigns.view.today, -7), @weeks)
     today = assigns.view.today
+    # The Monday the axis starts on at today: last week's.
+    [home | _] = Axis.weekdays(Date.add(today, -7), 1)
+    [first | _] = days = Axis.weekdays(assigns.from || home, @weeks)
     next_monday = Date.add(today, 8 - Date.day_of_week(today))
-    tx = Axis.x(days, today, @dw) + round(@dw * 0.45)
+    forecast = Date.add(next_monday, 14)
     rows = assigns.view.confirmed ++ assigns.view.unconfirmed
+    moved = &schedule(assigns.region, if(&1 != home, do: &1))
 
     assigns =
       assign(assigns,
@@ -42,12 +49,18 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
         dw: @dw,
         chart: length(days) * @dw,
         label: @label,
-        weeks: weeks(days),
+        weeks: weeks(days, today),
         holidays: Enum.filter(days, &KestrowFieldService.WorkingDays.bank_holiday?/1),
-        firm_x: Axis.x(days, next_monday, @dw),
-        firm_w: 10 * @dw - 2,
-        forecast_x: Axis.x(days, Date.add(next_monday, 14), @dw) + 6,
-        today_x: tx,
+        firm: Axis.clip(days, next_monday, Date.add(next_monday, 11), @dw),
+        forecast_x:
+          if(Date.compare(forecast, List.last(days)) != :gt,
+            do: Axis.x(days, forecast, @dw) + 6
+          ),
+        today_x: if(Axis.on?(days, today), do: Axis.x(days, today, @dw) + round(@dw * 0.45)),
+        at_today: first == home,
+        back: moved.(Date.add(first, -@step)),
+        forward: moved.(Date.add(first, @step)),
+        kept: if(first != home, do: first),
         rows: rows
       )
 
@@ -65,15 +78,25 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
             confirmed · <span class="num strong">{length(@view.unconfirmed)}</span>
             not yet
           </div>
+          <Kfs.weeks
+            back={@back}
+            today={schedule(@region, nil)}
+            forward={@forward}
+            at_today={@at_today}
+          />
           <div class="seg" role="group" aria-label="Region">
-            <.link patch={~p"/schedule"} class={@region == nil && "on"}>All regions</.link>
             <.link
-              patch={~p"/schedule?region=north"}
+              patch={schedule(nil, @kept)}
+              class={@region == nil && "on"}
+              id="region-all"
+            >All regions</.link>
+            <.link
+              patch={schedule(:north, @kept)}
               class={@region == :north && "on"}
               id="region-north"
             >North</.link>
             <.link
-              patch={~p"/schedule?region=midlands"}
+              patch={schedule(:midlands, @kept)}
               class={@region == :midlands && "on"}
               id="region-midlands"
             >Midlands</.link>
@@ -91,10 +114,21 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
             <span class="eyebrow">Order</span><span class="eyebrow">Customer · site</span><span class="eyebrow">Crew</span>
           </div>
           <div style="position: relative; height: 52px;">
-            <div style={"position: absolute; left: #{@firm_x}px; width: #{@firm_w}px; top: 6px; height: 18px; border-radius: 4px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--border-soft); display: flex; align-items: center; justify-content: center;"}>
-              <span class="eyebrow" style="line-height: 1; color: var(--text-secondary);">Firm · 2 weeks</span>
+            <div
+              :if={@firm}
+              style={"position: absolute; left: #{elem(@firm, 0)}px; width: #{elem(@firm, 1)}px; top: 6px; height: 18px; border-radius: 4px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--border-soft); display: flex; align-items: center; justify-content: center; overflow: hidden;"}
+              id="firm-band"
+            >
+              <span
+                class="eyebrow"
+                style="line-height: 1; color: var(--text-secondary); white-space: nowrap;"
+              >Firm · 2 weeks</span>
             </div>
-            <div style={"position: absolute; left: #{@forecast_x}px; top: 6px; height: 18px; display: flex; align-items: center;"}>
+            <div
+              :if={@forecast_x}
+              style={"position: absolute; left: #{@forecast_x}px; top: 6px; height: 18px; display: flex; align-items: center;"}
+              id="forecast-label"
+            >
               <span class="eyebrow" style="line-height: 1;">Forecast</span>
             </div>
             <div
@@ -107,8 +141,10 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
               >{w.label}</span>
             </div>
             <div
+              :if={@today_x}
               class="fade"
               style={"position: absolute; left: #{@today_x}px; top: 5px; transform: translateX(-50%); --i: 20;"}
+              id="today-badge"
             >
               <span class="badge badge-fill" style="padding: 2px 6px;">Today</span>
             </div>
@@ -154,8 +190,10 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
           </p>
 
           <div
+            :if={@today_x}
             aria-hidden="true"
             class="fade"
+            id="today-line"
             style={"position: absolute; left: #{@label + @today_x - 1}px; top: 0; bottom: 0; width: 2px; background: var(--accent-mark); --i: 20; pointer-events: none;"}
           >
           </div>
@@ -228,53 +266,62 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
     """
   end
 
-  defp weeks(days) do
+  defp schedule(region, from) do
+    query = for {key, value} <- [region: region, from: from], value, do: {key, to_string(value)}
+    if query == [], do: ~p"/schedule", else: ~p"/schedule?#{query}"
+  end
+
+  defp weeks(days, today) do
     days
     |> Enum.chunk_every(5)
     |> Enum.with_index()
     |> Enum.map(fn {[monday | _], w} ->
-      %{x: w * 5 * @dw, label: Format.day_month(monday), now: w == 1}
+      %{x: w * 5 * @dw, label: Format.day_month(monday), now: Date.diff(today, monday) in 0..6}
     end)
   end
 
   defp bars(row, days, today) do
-    kit_bars(row, days, today) ++ window_bars(row, days, today) ++ diamond(row, days)
+    (kit_bars(row, days, today) ++ window_bars(row, days, today) ++ diamond(row, days))
+    |> Enum.reject(&is_nil/1)
   end
 
   defp kit_bars(%{order: %{kit_ready_by: nil}}, _days, _today), do: []
 
-  defp kit_bars(%{order: order} = row, [first | _] = days, today) do
-    start = Enum.max([Format.local_day(order.received_at), first], Date)
+  # From the day the order came in to the day the kit is ready; an unready kit's line is done up
+  # to today, and paler from today on.
+  defp kit_bars(%{order: order} = row, days, today) do
+    received = Format.local_day(order.received_at)
     ready = order.kit_ready_by
     tip = kit_tip(row)
 
-    cond do
-      Date.compare(ready, first) == :lt ->
-        []
-
-      order.kit_status == :ready ->
-        [line(days, start, ready, "var(--load-3)", tip)]
-
-      Date.compare(ready, today) == :gt ->
-        [
-          line(days, start, Enum.max([today, start], Date), "var(--load-3)", tip),
-          line(days, Date.add(today, 1), ready, "var(--load-1)", tip)
-        ]
-
-      true ->
-        [line(days, start, ready, "var(--load-3)", tip)]
-    end
+    if order.kit_status != :ready and Date.compare(ready, today) == :gt,
+      do: [
+        line(days, received, Enum.max([today, received], Date), "var(--load-3)", tip),
+        line(days, Date.add(today, 1), ready, "var(--load-1)", tip)
+      ],
+      else: [line(days, received, ready, "var(--load-3)", tip)]
   end
 
   defp line(days, from, to, colour, tip) do
-    {left, width} = Axis.span(days, from, to, @dw)
+    case Axis.clip(days, from, to, @dw) do
+      nil ->
+        nil
 
-    %{
-      class: "sg-bar grow-x",
-      tip: tip,
-      style:
-        "left: #{left}px; width: #{max(4, width)}px; top: 15.5px; height: 3px; border-radius: 2px; background: #{colour};"
-    }
+      {left, width} ->
+        %{
+          class: "sg-bar grow-x",
+          tip: tip,
+          style:
+            "left: #{left}px; width: #{max(4, width)}px; top: 15.5px; height: 3px; border-radius: #{radius(days, from, to, 2)}; background: #{colour};"
+        }
+    end
+  end
+
+  # A bar the axis cuts is square where it is cut, so it reads as going on past the edge.
+  defp radius([first | _] = days, from, to, r) do
+    left = if Date.compare(from, first) == :lt, do: 0, else: r
+    right = if Date.compare(to, List.last(days)) == :gt, do: 0, else: r
+    "#{left}px #{right}px #{right}px #{left}px"
   end
 
   defp window_bars(
@@ -344,14 +391,18 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
   defp soft_window(_row), do: nil
 
   defp bar(days, from, to, class, style, tip) do
-    {left, width} = Axis.span(days, from, to, @dw)
+    case Axis.clip(days, from, to, @dw) do
+      nil ->
+        nil
 
-    %{
-      class: class,
-      tip: tip,
-      style:
-        "left: #{left}px; width: #{width}px; top: 9px; height: 16px; border-radius: 4px; #{style}"
-    }
+      {left, width} ->
+        %{
+          class: class,
+          tip: tip,
+          style:
+            "left: #{left}px; width: #{width}px; top: 9px; height: 16px; border-radius: #{radius(days, from, to, 4)}; #{style}"
+        }
+    end
   end
 
   # The first window of an order that moved, and the day its site was not ready.
@@ -376,9 +427,10 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
   end
 
   defp not_ready_ticks(history, days) do
-    for fact <- history, fact.fact == :site_not_ready do
-      day = Format.local_day(fact.occurred_at)
-
+    for fact <- history,
+        fact.fact == :site_not_ready,
+        day = Format.local_day(fact.occurred_at),
+        Axis.on?(days, day) do
       %{
         class: "sg-bar fade",
         tip:
@@ -407,12 +459,14 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
         "background: var(--load-3);",
         "On site since #{Format.stamp(at)}"
       ),
-      %{
-        class: "sg-bar cell-in",
-        tip: "Crew on site, #{Format.stamp(at)}",
-        style:
-          "left: #{Axis.x(days, day, @dw) + 2}px; top: 12px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-primary); box-shadow: 0 0 0 2px var(--surface-1); --c: 30;"
-      }
+      if Axis.on?(days, day) do
+        %{
+          class: "sg-bar cell-in",
+          tip: "Crew on site, #{Format.stamp(at)}",
+          style:
+            "left: #{Axis.x(days, day, @dw) + 2}px; top: 12px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-primary); box-shadow: 0 0 0 2px var(--surface-1); --c: 30;"
+        }
+      end
     ]
   end
 
@@ -508,16 +562,19 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
   end
 
   # One note, after the window, on a row with an exception: a late or tight kit, a site that was
-  # not ready, a certificate that ends with the window, days past eight hours.
+  # not ready, a certificate that ends with the window, days past eight hours. Only where the day
+  # after the window is on the axis.
   defp notes(%{order: %{confirmed_from: nil}}, _days, _view), do: []
 
   defp notes(%{order: order} = row, days, view) do
     at = KestrowFieldService.WorkingDays.next(Date.add(order.confirmed_to, 1))
-    x = Axis.x(days, at, @dw) + 4
 
-    case note(row, view) do
-      nil -> []
-      {text, colour} -> [%{text: text, style: "left: #{x}px;#{colour} --i: 14;"}]
+    case Axis.on?(days, at) && note(row, view) do
+      {text, colour} ->
+        [%{text: text, style: "left: #{Axis.x(days, at, @dw) + 4}px;#{colour} --i: 14;"}]
+
+      _none ->
+        []
     end
   end
 

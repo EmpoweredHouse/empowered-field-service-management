@@ -34,6 +34,10 @@ defmodule KestrowFieldServiceWeb.Icons do
     """
   end
 
+  defp path(%{name: :back} = assigns), do: ~H|<polyline points="15 18 9 12 15 6"></polyline>|
+
+  defp path(%{name: :forward} = assigns), do: ~H|<polyline points="9 18 15 12 9 6"></polyline>|
+
   defp path(%{name: :schedule} = assigns) do
     ~H"""
     <path d="M3 3v18h18"></path><path d="M7 7h8"></path><path d="M10 12h8"></path><path d="M8 17h5">

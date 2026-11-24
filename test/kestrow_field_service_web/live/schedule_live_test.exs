@@ -5,6 +5,8 @@ defmodule KestrowFieldServiceWeb.ScheduleLiveTest do
   import Phoenix.LiveViewTest
   import KestrowFieldServiceWeb.Pages
 
+  alias KestrowFieldService.Seed.Story
+
   setup %{conn: conn} do
     seed!()
     {:ok, conn: sign_in_as(conn, :planner, "rachel")}
@@ -42,8 +44,108 @@ defmodule KestrowFieldServiceWeb.ScheduleLiveTest do
     end
   end
 
+  describe "the axis, moved" do
+    # Wednesday 25 November: the axis starts on Monday 16 November, the firm two weeks from 30.
+    setup do
+      Mox.stub(KestrowFieldService.ClockMock, :now, fn -> Story.present(:full) end)
+      :ok
+    end
+
+    test "moves on two weeks, keeps the region, and goes back to today", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/schedule?region=north")
+      assert has_element?(view, "#weeks-today.on")
+
+      view |> element("#weeks-forward") |> render_click()
+      assert_patch(view, "/schedule?from=2026-11-30&region=north")
+      refute has_element?(view, "#weeks-today.on")
+
+      assert has_element?(
+               view,
+               ~s|#region-midlands[href="/schedule?from=2026-11-30&region=midlands"]|
+             )
+
+      view |> element("#weeks-back") |> render_click()
+      assert_patch(view, "/schedule?region=north")
+
+      view |> element("#weeks-back") |> render_click()
+      assert_patch(view, "/schedule?from=2026-11-02&region=north")
+
+      view |> element("#weeks-today") |> render_click()
+      assert_patch(view, "/schedule?region=north")
+    end
+
+    test "today and the firm weeks stay where they are, off the axis once it moves", %{
+      conn: conn
+    } do
+      {:ok, view, _html} = live(conn, ~p"/schedule")
+      assert has_element?(view, "#today-badge")
+      assert has_element?(view, "#today-line")
+      assert band(view) == "left: 140px; width: 138px;"
+
+      {:ok, view, _html} = live(conn, ~p"/schedule?from=2026-12-02")
+      refute has_element?(view, "#today-badge")
+      refute has_element?(view, "#today-line")
+      assert band(view) == "left: 0px; width: 138px;"
+
+      {:ok, view, _html} = live(conn, ~p"/schedule?from=2026-12-07")
+      assert band(view) == "left: 0px; width: 68px;"
+      assert has_element?(view, "#forecast-label[style*='left: 76px;']")
+
+      {:ok, view, _html} = live(conn, ~p"/schedule?from=2027-01-04")
+      refute has_element?(view, "#firm-band")
+      assert has_element?(view, "#forecast-label[style*='left: 6px;']")
+    end
+
+    test "a window that runs off the axis is cut square at its edge, and one off it is not drawn",
+         %{conn: conn} do
+      # KO-0093's window is Mon 18 – Mon 25 January; KO-0080's Tue 19 – Thu 21 January.
+      {:ok, view, _html} = live(conn, ~p"/schedule?from=2027-01-25")
+
+      assert window(view, "KO-0093") =~ "left: 0px; width: 12px;"
+      assert window(view, "KO-0093") =~ "border-radius: 0px 4px 4px 0px;"
+      refute has_element?(view, ~s|#row-KO-0080 .sg-bar[title^="Window"]|)
+      refute has_element?(view, "#row-KO-0080 .sg-note")
+    end
+
+    test "an unready kit's line starts at today, cut at the axis's edge when today is off it",
+         %{conn: conn} do
+      # KO-0082's kit waits for a leaf due on 10 December.
+      {:ok, view, _html} = live(conn, ~p"/schedule?from=2026-11-30")
+
+      assert kit(view, "KO-0082") == [
+               "left: 0px; width: 124px; top: 15.5px; height: 3px; border-radius: 0px 2px 2px 0px; background: var(--load-1);"
+             ]
+    end
+  end
+
   test "the warehouse goes to its kits", %{conn: conn} do
     assert {:error, {:redirect, %{to: "/kitting"}}} =
              live(sign_in_as(conn, :warehouse, "andy"), ~p"/schedule")
+  end
+
+  # The firm band's place: its left edge and width.
+  defp band(view) do
+    [style] = styles(view, "#firm-band")
+    Regex.run(~r/left: -?\d+px; width: \d+px;/, style) |> hd()
+  end
+
+  defp window(view, reference) do
+    [style] = styles(view, ~s|#row-#{reference} .sg-bar[title^="Window"]|)
+    style
+  end
+
+  defp kit(view, reference) do
+    view
+    |> styles("#row-#{reference} .sg-bar")
+    |> Enum.filter(&(&1 =~ "height: 3px;"))
+    |> Enum.map(&String.replace(&1, ~r/ --i: \d+;$/, ""))
+  end
+
+  defp styles(view, selector) do
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query(selector)
+    |> Enum.map(&hd(LazyHTML.attribute(&1, "style")))
   end
 end
