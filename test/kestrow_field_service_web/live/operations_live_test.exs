@@ -26,6 +26,7 @@ defmodule KestrowFieldServiceWeb.OperationsLiveTest do
            ]
 
     assert zones(view) == ["Last 12 weeks", "Now", "Firm", "Forecast"]
+    assert has_element?(view, ".op-tile polyline")
   end
 
   @tag :empty_log
@@ -34,13 +35,15 @@ defmodule KestrowFieldServiceWeb.OperationsLiveTest do
     {:ok, view, _html} = live(conn, ~p"/operations")
 
     assert tiles(view) == [
-             {"Answered within 4 working hours", "–", "No windows ended in this range"},
+             {"Answered within 4 working hours", "–", "No answers in this range"},
              {"Installed in the window", "–", "No windows ended in this range"},
-             {"Kit ready by the start", "–", "No windows ended in this range"},
+             {"Kit ready by the start", "–", "No starts in this range"},
              {"Site not ready", "0 visits", "0 crew-days lost"}
            ]
 
     assert zones(view) == ["Last 12 weeks", "Now", "Firm", "Forecast"]
+    # A share of nothing draws no line either.
+    refute has_element?(view, ".op-tile polyline")
   end
 
   test "the decisions of the week, the orders at risk and where the open orders stand", %{
@@ -54,7 +57,7 @@ defmodule KestrowFieldServiceWeb.OperationsLiveTest do
     assert has_element?(view, "#stages", "KO-0088 · no crew")
   end
 
-  test "four weeks back narrows the figures", %{conn: conn} do
+  test "four weeks back narrows the range", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/operations?range=4w2w")
 
     assert has_element?(view, "#range-pick", "4 weeks back · 2 ahead")
