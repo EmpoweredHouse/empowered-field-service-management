@@ -1,10 +1,9 @@
 defmodule KestrowFieldService.Operations do
   @moduledoc """
-  The operations dashboard's reads: the record of each past week (`KestrowFieldService.Record`,
-  the demo's history for the twelve weeks before 23 November 2026), the crews' utilisation week by
-  week back and ahead (`Planning.utilisation_by_week/3`), fire door capacity ahead
-  (`Planning.crew_capacity/3`) for the decisions of the week, the firm weeks' load
-  (`Planning.installer_load/3`) to say why one runs low, and the board and roster for where the
+  The operations dashboard's reads: the record of each past week (`KestrowFieldService.Record`),
+  the crews' utilisation week by week back and ahead (`Planning.utilisation_by_week/3`), fire
+  door capacity ahead (`Planning.crew_capacity/3`) for the decisions of the week, the firm weeks'
+  load (`Planning.installer_load/3`) to say why one runs low, and the board and roster for where the
   open orders stand and what is at risk. Read as the person signed in: only a planner may ask
   them all.
 
@@ -13,7 +12,7 @@ defmodule KestrowFieldService.Operations do
   """
 
   alias EhOsContract.Actor
-  alias KestrowFieldService.{Ask, Clock, DemoHistory, Planning, Record}
+  alias KestrowFieldService.{Ask, Clock, Planning, Record}
 
   @doc "The dashboard now, over `range` and of `region` (nil for every region)."
   @spec view(Actor.t(), :long | :short, atom() | nil) :: {:ok, map()} | {:error, term()}
@@ -42,23 +41,12 @@ defmodule KestrowFieldService.Operations do
          region: region,
          back: back,
          record: record,
-         utilisation: Enum.map(utilisation, &with_history/1),
+         utilisation: utilisation,
          capacity: for(week <- capacity, week.qualifications == [:fire_door_installer], do: week),
          load: load,
          board: board,
          roster: roster
        }}
-    end
-  end
-
-  # A week of the demo's history draws the fixture's share booked.
-  defp with_history(week) do
-    case DemoHistory.week(week.week_of) do
-      nil ->
-        Map.put(week, :demo?, false)
-
-      demo ->
-        %{week | booked_share: demo.booked_share / 100, soft_share: 0.0} |> Map.put(:demo?, true)
     end
   end
 end

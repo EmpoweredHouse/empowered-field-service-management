@@ -218,11 +218,6 @@ defmodule KestrowFieldService.Inbox do
     answered = Enum.sum_by(weeks, & &1.answered)
     within = Enum.sum_by(weeks, & &1.answered_within)
 
-    %{
-      answered: answered,
-      within: within,
-      share: Record.share(within, answered),
-      demo?: Enum.any?(weeks, & &1.demo?)
-    }
+    %{answered: answered, within: within, share: Record.share(within, answered)}
   end
 end

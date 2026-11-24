@@ -484,9 +484,6 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
     softs = Enum.flat_map(marks, & &1.soft)
     vals = Enum.flat_map(marks, & &1.val)
 
-    demo? = Enum.any?(weeks, & &1.demo?)
-    history = if demo?, do: "Last #{view.back} weeks · demo data", else: "Last #{view.back} weeks"
-
     %{
       plot_w: @plot_w,
       slot_w: Float.round(slot, 1),
@@ -496,16 +493,7 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
       softs: softs,
       vals: vals,
       zones: [
-        %{
-          x: 2,
-          text: history,
-          tip:
-            if(demo?,
-              do:
-                "History before 23 Nov is a fixture the seed records, and so are the figures above. In production it comes from the log, and the label loses \"demo data\".",
-              else: ""
-            )
-        },
+        %{x: 2, text: "Last #{view.back} weeks", tip: ""},
         %{x: round(now * slot) + 4, text: "Now", tip: ""},
         %{x: round((now + 1) * slot) + 4, text: "Firm", tip: ""},
         %{x: round((now + 3) * slot) + 4, text: "Forecast", tip: ""}

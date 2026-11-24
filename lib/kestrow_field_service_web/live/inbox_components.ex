@@ -72,7 +72,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
           </div>
           <.link
             navigate={~p"/operations"}
-            title={record_tip(@view.record)}
+            title="The 12-week record is in Operations."
             style="padding: 0 0 0 20px; color: inherit; text-decoration: none;"
             id="answer-record"
           >
@@ -927,12 +927,6 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
   defp refusal(:missing_capability), do: "Your sign-in does not let you answer orders."
   defp refusal({:invalid, _fields}), do: "Choose both days of the window."
   defp refusal(_reason), do: "That answer could not be sent. Try again."
-
-  defp record_tip(%{demo?: true}),
-    do:
-      "Both late answers came in after 15:00 on a Friday: an order handed over after 14:00 is due before the end of the day. The 12-week record is in Operations; before 23 Nov it is demo data."
-
-  defp record_tip(_record), do: "The 12-week record is in Operations."
 
   defp answer_badge(%{status: :window_proposed} = order),
     do: "Proposed #{Format.short_range(order.proposed_from, order.proposed_to)}"
