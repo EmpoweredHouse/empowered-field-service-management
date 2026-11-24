@@ -42,19 +42,39 @@ defmodule KestrowFieldService.Fulfilment.ScheduleBoardQuery do
 end
 
 defmodule KestrowFieldService.Fulfilment.OrderTimelineQuery do
-  @moduledoc "`Orders`' `order_timeline` query: one order's stages, or every order's, in order."
+  @moduledoc """
+  `Orders`' `order_timeline` query: one order's stages, or every order's, in order. A kit not yet
+  complete is planned for the day its open lines can be ready, counted from today.
+  """
 
   use KestrowFieldService.Contracts.Orders, query: :order_timeline
 
   import Ecto.Query
 
+  alias KestrowFieldService.Clock
+  alias KestrowFieldService.Kitting.ReadyBy
+
   @impl true
   def order_timeline(%OrderTimeline{order_id: order_id}, _ctx) do
-    Row
-    |> for_order(order_id)
-    |> order_by([r], [r.order_id, r.position])
-    |> EhOsContract.Config.fetch!(:repo).all()
+    rows =
+      Row
+      |> for_order(order_id)
+      |> order_by([r], [r.order_id, r.position])
+      |> EhOsContract.Config.fetch!(:repo).all()
+
+    ready = ReadyBy.orders(Enum.map(rows, & &1.order_id), Clock.current().today())
+    Enum.map(rows, &kitted(&1, ready))
   end
+
+  # A kit not yet complete is planned for the day its open lines can be ready, counted from today.
+  defp kitted(%Row{stage: :kitted, reached_at: nil, order_id: order_id} = row, ready) do
+    case Map.fetch(ready, order_id) do
+      {:ok, day} -> %{row | planned_at: Enum.max([row.planned_at, Clock.midnight(day)], DateTime)}
+      :error -> row
+    end
+  end
+
+  defp kitted(row, _ready), do: row
 
   defp for_order(query, nil), do: query
   defp for_order(query, order_id), do: where(query, [r], r.order_id == ^order_id)

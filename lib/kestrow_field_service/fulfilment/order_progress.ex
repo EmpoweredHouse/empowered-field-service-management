@@ -17,6 +17,7 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
   alias KestrowFieldService.Arrivals
   alias KestrowFieldService.Domain.Values.CrewMember
   alias KestrowFieldService.Fulfilment.{Progress, Regions, Requirements}
+  alias KestrowFieldService.Kitting.ReadyBy
 
   @impl true
   def order_accepted(%OrderAccepted{} = event) do
@@ -194,11 +195,25 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
 
   defp at(event), do: event.__meta__.occurred_at
 
-  @doc "`rows`, each with the name of whoever confirmed its window, as EHOS's people give it now."
+  @doc """
+  `rows` as a reader sees them now: each with the name of whoever confirmed its window, as EHOS's
+  people give it, and its kit ready by a day counted from today while a line is still open
+  (`KestrowFieldService.Kitting.ReadyBy`).
+  """
   @spec with_names([Row.t()]) :: [Row.t()]
   def with_names(rows) do
     names = KestrowFieldService.People.names(Enum.map(rows, & &1.window_confirmed_by))
-    for row <- rows, do: %{row | window_confirmed_by_name: names[row.window_confirmed_by]}
+
+    ready =
+      ReadyBy.orders(Enum.map(rows, & &1.order_id), KestrowFieldService.Clock.current().today())
+
+    for row <- rows do
+      %{
+        row
+        | window_confirmed_by_name: names[row.window_confirmed_by],
+          kit_ready_by: Map.get(ready, row.order_id, row.kit_ready_by)
+      }
+    end
   end
 
   # The person a credential names, by their EHOS subject; nobody for the seed or a reaction.

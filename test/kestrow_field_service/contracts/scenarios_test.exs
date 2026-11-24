@@ -7,11 +7,23 @@ end
 defmodule KestrowFieldService.Contracts.OrdersScenariosTest do
   use ExUnit.Case, async: false
   use EhOsContract.ScenarioCase, contract: KestrowFieldService.Contracts.Orders
+
+  # A query reads today, for a kit line still open: the scenarios' own first day.
+  setup do
+    Hammox.stub(KestrowFieldService.ClockMock, :today, fn -> ~D[2026-01-01] end)
+    :ok
+  end
 end
 
 defmodule KestrowFieldService.Contracts.KittingScenariosTest do
   use ExUnit.Case, async: false
   use EhOsContract.ScenarioCase, contract: KestrowFieldService.Contracts.Kitting
+
+  # A query reads today, for a kit line still open: the scenarios' own first day.
+  setup do
+    Hammox.stub(KestrowFieldService.ClockMock, :today, fn -> ~D[2026-01-01] end)
+    :ok
+  end
 end
 
 defmodule KestrowFieldService.Processes.OrderToInstallationScenariosTest do

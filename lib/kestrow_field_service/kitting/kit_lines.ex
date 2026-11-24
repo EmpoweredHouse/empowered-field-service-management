@@ -45,6 +45,11 @@ defmodule KestrowFieldService.Kitting.KitLines do
     :ok
   end
 
+  @doc "The kit lines of `order_ids`, as the table keeps them."
+  @spec of_orders([String.t()]) :: [Row.t()]
+  def of_orders(order_ids),
+    do: repo().all(from(r in Row, where: r.order_id in ^Enum.uniq(order_ids)))
+
   defp set(event, changes) do
     repo().update_all(
       from(r in Row, where: r.order_id == ^event.order_id and r.sku == ^event.sku),

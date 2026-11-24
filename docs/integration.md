@@ -167,7 +167,7 @@ Param `order_id`. Answers `{"row": null}` for an order never handed over, and ot
 | `confirmed_from`, `confirmed_to` | the confirmed window, `null` until a planner confirms one |
 | `proposed_from`, `proposed_to` | another window proposed to the customer, or `null` |
 | `kit_status` | `to_order`, `on_order`, `to_pick`, `ready`, or `null` before the kit opens |
-| `kit_ready_by` | the day the kit will be ready |
+| `kit_ready_by` | the day the kit will be ready: its latest line's, where a line still open counts from today (to pick, today; to order, today plus its lead days) |
 | `crew_assigned` | `true` while an installer is booked for the confirmed window |
 | `received_at`, `window_confirmed_at`, `kitting_at`, `kitted_at`, `scheduled_at`, `on_site_at`, `installed_at` | when each stage was first reached, `null` until then |
 | `window_confirmed_by` | the EHOS id of the person who confirmed the window at `window_confirmed_at`; `null` before, and for the demo's sample data |

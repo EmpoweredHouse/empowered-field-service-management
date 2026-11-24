@@ -206,6 +206,27 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
              rows(query(conn, t.planner, "schedule_board"))
   end
 
+  test "a kit line still to order is ready its lead days from today, as days pass",
+       %{conn: conn, tokens: t} do
+    order_id = Ecto.UUID.generate()
+    ok!(command(conn, t.sales, "accept_order", Map.put(sales_order(), :order_id, order_id)))
+    EhOsContract.Testing.drain()
+
+    # A month on, nobody has ordered the leaves (15 days) nor picked the hinges (2).
+    Hammox.stub(KestrowFieldService.ClockMock, :today, fn -> ~D[2027-01-04] end)
+
+    assert conn
+           |> query(t.warehouse, "kit_lines", %{order_id: order_id})
+           |> rows()
+           |> Enum.map(&{&1["sku"], &1["status"], &1["ready_by"]}) == [
+             {"KD-FD60-LEAF", "open", "2027-01-19"},
+             {"KD-HINGE-SS", "open", "2027-01-06"}
+           ]
+
+    assert %{"kit_ready_by" => "2027-01-19"} =
+             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+  end
+
   test "a planner takes in a direct order, and its history names the planner",
        %{conn: conn, tokens: t} do
     order_id = Ecto.UUID.generate()
