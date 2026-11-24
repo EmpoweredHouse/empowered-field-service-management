@@ -78,7 +78,8 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
       assert still?(later)
     end
 
-    test "proposing another window waits for the customer", %{conn: conn} do
+    test "another window proposed here is agreed at once: Sales sees it confirmed by the planner",
+         %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0095")
 
       view |> element("#propose") |> render_click()
@@ -87,8 +88,30 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
       |> form("#proposal", window: %{window_from: "2027-01-04", window_to: "2027-01-05"})
       |> render_submit()
 
-      assert has_element?(view, "#outcome", "Window proposed")
+      assert has_element?(view, "#outcome", "Window confirmed")
+      assert celebrating?(view)
+      assert has_element?(view, "#answered-today", "KO-0095")
+      refute has_element?(view, "#waiting-for-customer", "KO-0095")
+
+      order = Enum.find(board(), &(&1.order_reference == "KO-0095"))
+      assert order.status == :window_confirmed
+      assert {order.confirmed_from, order.confirmed_to} == {~D[2027-01-04], ~D[2027-01-05]}
+      assert order.window_confirmed_by == "rachel"
+    end
+
+    test "a proposal sent another way waits for the customer, and the planner confirms it later",
+         %{conn: conn} do
+      propose_elsewhere("KO-0095", "2027-01-04", "2027-01-05")
+      {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0095")
+
       assert has_element?(view, "#waiting-for-customer", "KO-0095")
+      assert has_element?(view, "#outcome", "Window proposed")
+
+      view |> element("#agree", "Customer agreed: confirm Mon 4 – Tue 5 Jan") |> render_click()
+
+      assert has_element?(view, "#outcome", "Window confirmed")
+      assert celebrating?(view)
+      refute has_element?(view, "#waiting-for-customer", "KO-0095")
     end
 
     test "a proposal past two weeks is refused in one plain sentence", %{conn: conn} do
@@ -165,6 +188,19 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
 
       assert redirected_to(conn, 302) == "/auth/ehos/sign-in?return_to=%2Finbox"
     end
+  end
+
+  defp propose_elsewhere(reference, from, to) do
+    order = Enum.find(board(), &(&1.order_reference == reference))
+    token = credential("u-other-planner", capabilities(:planner))
+
+    accepted!(
+      command(build_conn(), token, "propose_window", %{
+        order_id: order.order_id,
+        window_from: from,
+        window_to: to
+      })
+    )
   end
 
   defp answer_elsewhere(reference) do

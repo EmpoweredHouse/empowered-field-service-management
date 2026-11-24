@@ -477,7 +477,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
               type="submit"
               form="proposal"
               class="btn btn-primary"
-              title="Sales sees your answer straight away"
+              title="The customer agrees to it at once, for now: Sales sees the window confirmed"
               id="send"
             >
               Send the proposal
@@ -581,6 +581,16 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
         </div>
       </div>
       <div class="in" style="--i: 4; display: flex; gap: 10px; margin-top: 8px;">
+        <button
+          :if={@order.status == :window_proposed}
+          type="button"
+          class="btn btn-primary"
+          title="Sales sees the window confirmed straight away"
+          phx-click="agree"
+          id="agree"
+        >
+          Customer agreed: confirm {Format.range(@order.proposed_from, @order.proposed_to)}
+        </button>
         <.link
           :if={@order.status == :window_confirmed and not @order.crew_assigned}
           navigate={~p"/orders/#{@order.order_reference}/crew"}

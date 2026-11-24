@@ -67,12 +67,23 @@ defmodule KestrowFieldService.Inbox do
 
   @doc """
   Proposes the customer the window the form's `params` name (`window_from`, `window_to`) for
-  `order_id` (`propose_window`), under `key`.
+  `order_id` (`propose_window`), under `key`, then confirms it as the customer agreed to it
+  (`confirm_window`, the same dates, under `key` with `:agreed` after it), as the same planner.
+  For now the customer agrees to a proposal from the inbox at once, so Sales sees the window
+  confirmed (docs/pages.md, "Decisions"); a proposal sent another way waits for the customer, and
+  `confirm/5` with its dates confirms it. Answers the confirmation's receipt, or the refusal of
+  whichever command refused.
   """
   @spec propose(Actor.t(), String.t(), map(), String.t()) ::
           {:ok, EhOsContract.Receipt.t()} | {:error, term()}
-  def propose(%Actor{} = actor, order_id, params, key) when is_map(params),
-    do: Ask.command(actor, "propose_window", params, %{order_id: order_id}, key)
+  def propose(%Actor{} = actor, order_id, params, key) when is_map(params) do
+    data = %{order_id: order_id}
+    window = Map.take(params, ["window_from", "window_to"])
+
+    with {:ok, _proposed} <- Ask.command(actor, "propose_window", params, data, key) do
+      Ask.command(actor, "confirm_window", window, data, key <> ":agreed")
+    end
+  end
 
   defp lists(actor, board, today) do
     waiting =

@@ -112,6 +112,21 @@ defmodule KestrowFieldServiceWeb.InboxLive do
 
   def handle_event("send", _params, socket), do: handle_event("send", %{"window" => %{}}, socket)
 
+  # A proposal sent another way waits for the customer; once they agreed, the planner confirms it.
+  def handle_event("agree", _params, socket) do
+    order = socket.assigns.view.chosen
+
+    answer(socket, fn actor ->
+      Inbox.confirm(
+        actor,
+        order.order_id,
+        order.proposed_from,
+        order.proposed_to,
+        socket.assigns.key
+      )
+    end)
+  end
+
   def handle_event("retry", _params, socket), do: {:noreply, load(socket)}
 
   defp answer(socket, issue) do

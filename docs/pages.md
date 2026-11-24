@@ -64,3 +64,9 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
   name, never by a pronoun. Rejected: canned sentences per order.
 - **Every schedule row links to its order's timeline**, underlined on hover. Rejected: links on
   the two rows the design draws, which would leave the others unreachable.
+- **A window proposed in the inbox is agreed at once, for now** (Michał, 24 Nov): the customer
+  side is not built, so `Inbox.propose` sends `propose_window` and then `confirm_window` for the
+  same dates as the same planner, under the proposal's key with `:agreed` after it, and Sales
+  sees the window confirmed by that planner. A proposal sent another way (`/api`) still waits;
+  the inbox lists it under "Waiting for the customer", and the planner confirms it there once
+  the customer agreed. Rejected: leaving it proposed, which Sales shows as no answer at all.
