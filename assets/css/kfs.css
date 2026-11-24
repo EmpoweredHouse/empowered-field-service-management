@@ -242,6 +242,10 @@
 .kfs .sg-note { position: absolute; top: 8px; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--text-tertiary); }
 
 /* ---------- 5 · one order's timeline ---------- */
+/* The chart is drawn at a fixed width; beside it what holds the order, or, where the page is too
+   narrow for both, under it, and the page scrolls. */
+.kfs .ot-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 744px minmax(0, 1fr); gap: 20px; }
+@media (max-width: 1340px) { .kfs .ot-grid { flex: none; grid-template-columns: 744px; } }
 .kfs .ot-row { display: grid; grid-template-columns: 226px 510px; height: 74px; border-bottom: 1px solid var(--border-faint); }
 .kfs .ot-label { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 12px 0 18px; }
 .kfs .ot-track { position: relative; }

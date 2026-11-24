@@ -90,20 +90,25 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
         </div>
       </div>
 
-      <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 744px minmax(0, 1fr); gap: 20px;">
+      <div class="ot-grid">
         <section
           class="card in"
           style="--i: 1; display: flex; flex-direction: column; overflow: hidden;"
           aria-label="Stages, planned against reached"
           id="timeline"
         >
-          <div class="card-head">
+          <div class="card-head" style="flex: none;">
             <h2 class="h4">Stages, planned against reached</h2>
             <span class="cap" style="margin-left: auto;">working days, {Format.day_month(
               List.first(@days)
             )} to {Format.day_month(List.last(@days))}</span>
           </div>
-          <div style="display: grid; grid-template-columns: 226px 510px; height: 48px; border-bottom: 1px solid var(--border-faint);">
+          <%!-- The axis keeps its height: the tags above, the week labels below. On a page too short
+               for every stage, the stages scroll under it rather than squeeze it. --%>
+          <div
+            id="axis"
+            style="flex: none; display: grid; grid-template-columns: 226px 510px; height: 48px; border-bottom: 1px solid var(--border-faint);"
+          >
             <div style="display: flex; align-items: flex-end; padding: 0 0 8px 18px;">
               <span class="eyebrow">Stage</span>
             </div>
@@ -132,60 +137,62 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
             </div>
           </div>
 
-          <div style="position: relative; flex: 1;">
-            <div
-              aria-hidden="true"
-              style="position: absolute; left: 226px; top: 0; bottom: 0; width: 510px; pointer-events: none;"
-            >
+          <div style="flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;">
+            <div style="position: relative; min-height: 100%;">
               <div
-                :for={w <- @weeks}
-                style={"position: absolute; left: #{w.x}px; top: 0; bottom: 0; width: 1px; background: var(--border-faint);"}
+                aria-hidden="true"
+                style="position: absolute; left: 226px; top: 0; bottom: 0; width: 510px; pointer-events: none;"
               >
-              </div>
-              <div
-                :if={@order.confirmed_from}
-                class="fade"
-                style={"position: absolute; left: #{@win_x}px; width: #{@win_w}px; top: 0; bottom: 0; background: var(--surface-3); box-shadow: inset 1px 0 0 var(--border-soft), inset -1px 0 0 var(--border-soft); --i: 6;"}
-              >
-              </div>
-            </div>
-
-            <div
-              :for={row <- @rows}
-              class="ot-row in"
-              style={"--i: #{row.i}; position: relative;"}
-              id={"stage-#{row.stage}"}
-            >
-              <div class="ot-label">
-                <div style="display: flex; align-items: baseline; gap: 8px;">
-                  <span class="num t3">{row.n}</span><span class="h4">{row.name}</span>
-                </div>
-                <div style={"color: #{row.colour}; padding-left: 18px;"}>{row.status}</div>
-              </div>
-              <div class="ot-track">
-                <div style="position: absolute; left: 0; right: 0; top: 36.5px; height: 1px; background: var(--border-faint);">
-                </div>
-                <div :for={line <- row.lines} class="grow-x" style={line}></div>
                 <div
-                  :for={mark <- row.marks}
-                  class="ot-mark cell-in"
-                  title={mark.tip}
-                  style={mark.style}
+                  :for={w <- @weeks}
+                  style={"position: absolute; left: #{w.x}px; top: 0; bottom: 0; width: 1px; background: var(--border-faint);"}
                 >
                 </div>
-                <span :for={note <- row.notes} class="ot-note fade" style={note.style}>{note.text}</span>
+                <div
+                  :if={@order.confirmed_from}
+                  class="fade"
+                  style={"position: absolute; left: #{@win_x}px; width: #{@win_w}px; top: 0; bottom: 0; background: var(--surface-3); box-shadow: inset 1px 0 0 var(--border-soft), inset -1px 0 0 var(--border-soft); --i: 6;"}
+                >
+                </div>
               </div>
-            </div>
 
-            <div
-              aria-hidden="true"
-              class="fade"
-              style={"position: absolute; left: #{226 + @today_x - 1}px; top: 0; bottom: 0; width: 2px; background: var(--accent-mark); --i: 16; pointer-events: none;"}
-            >
+              <div
+                :for={row <- @rows}
+                class="ot-row in"
+                style={"--i: #{row.i}; position: relative;"}
+                id={"stage-#{row.stage}"}
+              >
+                <div class="ot-label">
+                  <div style="display: flex; align-items: baseline; gap: 8px;">
+                    <span class="num t3">{row.n}</span><span class="h4">{row.name}</span>
+                  </div>
+                  <div style={"color: #{row.colour}; padding-left: 18px;"}>{row.status}</div>
+                </div>
+                <div class="ot-track">
+                  <div style="position: absolute; left: 0; right: 0; top: 36.5px; height: 1px; background: var(--border-faint);">
+                  </div>
+                  <div :for={line <- row.lines} class="grow-x" style={line}></div>
+                  <div
+                    :for={mark <- row.marks}
+                    class="ot-mark cell-in"
+                    title={mark.tip}
+                    style={mark.style}
+                  >
+                  </div>
+                  <span :for={note <- row.notes} class="ot-note fade" style={note.style}>{note.text}</span>
+                </div>
+              </div>
+
+              <div
+                aria-hidden="true"
+                class="fade"
+                style={"position: absolute; left: #{226 + @today_x - 1}px; top: 0; bottom: 0; width: 2px; background: var(--accent-mark); --i: 16; pointer-events: none;"}
+              >
+              </div>
             </div>
           </div>
 
-          <div style="display: flex; align-items: center; gap: 16px; padding: 10px 18px; border-top: 1px solid var(--border-faint);">
+          <div style="flex: none; display: flex; align-items: center; gap: 16px; padding: 10px 18px; border-top: 1px solid var(--border-faint);">
             <span class="ot-key"><span style="width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--text-tertiary);"></span>Planned</span>
             <span class="ot-key"><span style="width: 11px; height: 11px; border-radius: 50%; background: var(--text-primary);"></span>Reached</span>
             <span class="ot-key"><span style="width: 11px; height: 11px; border-radius: 50%; background: var(--load-2);"></span>Expected</span>
