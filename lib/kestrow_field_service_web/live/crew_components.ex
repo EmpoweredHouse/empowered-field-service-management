@@ -40,22 +40,6 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
 
   def page(%{view: nil} = assigns), do: ~H|<div class="content"></div>|
 
-  def page(%{view: %{order: nil}} = assigns) do
-    ~H"""
-    <div class="content">
-      <div class="head in" style="--i: 0;">
-        <div style="display: flex; flex-direction: column; gap: 6px;">
-          <h1 class="title">Book a crew</h1>
-          <p class="sub">
-            Every confirmed window has its crew.
-            <.link navigate={~p"/schedule"} class="home-link">Schedule</.link>
-          </p>
-        </div>
-      </div>
-    </div>
-    """
-  end
-
   def page(assigns) do
     assigns =
       assign(assigns,
@@ -76,7 +60,10 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
             crew hours
           </p>
         </div>
-        <div class="head-right">
+        <div class="head-right" style="gap: 16px;">
+          <.link navigate={~p"/crews"} class="home-link" id="waiting-position">{waiting_position(
+            @view
+          )}</.link>
           <span :for={code <- @view.order.required_qualifications} class="chip">
             <b>{Orders.qualification_code(code)}</b>{Orders.qualification(code)}
           </span>
@@ -530,6 +517,106 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
   defp homes(pair) do
     homes = pair.installers |> Enum.map(&Geography.home(&1.installer_name))
     if Enum.any?(homes, &is_nil/1), do: nil, else: homes |> Enum.uniq() |> Format.and_list()
+  end
+
+  # Where the order stands among those waiting for a crew, the earliest window first.
+  defp waiting_position(%{order: order, waiting: waiting}) do
+    case Enum.find_index(waiting, &(&1.order_id == order.order_id)) do
+      nil when waiting == [] -> "None waiting for a crew"
+      nil -> "#{length(waiting)} waiting for a crew"
+      i -> "#{i + 1} of #{length(waiting)} waiting for a crew"
+    end
+  end
+
+  attr :view, :map, default: nil
+  attr :error, :any, default: nil
+
+  @doc "The orders waiting for a crew, the earliest window first, each opening its booking page."
+  def waiting(%{view: nil, error: error} = assigns) when error != nil do
+    ~H"""
+    <div class="content">
+      <Kfs.failed>The orders waiting for a crew could not be read just now.</Kfs.failed>
+    </div>
+    """
+  end
+
+  def waiting(%{view: nil} = assigns), do: ~H|<div class="content"></div>|
+
+  def waiting(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :cols,
+        "grid-template-columns: 58px minmax(0, 1fr) 72px 132px 56px 84px;"
+      )
+
+    ~H"""
+    <div class="content" style="gap: 16px;">
+      <div class="head in" style="--i: 0;">
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h1 class="title">Orders waiting for a crew</h1>
+          <p class="sub">
+            Each confirmed window with no crew booked yet, the earliest first. Open one to book its pair.
+          </p>
+        </div>
+      </div>
+      <section
+        class="card in"
+        style="--i: 1; display: flex; flex-direction: column; overflow: hidden;"
+        aria-label="Orders waiting for a crew"
+        id="waiting-for-crew"
+      >
+        <div
+          class="kit-row"
+          style={"#{@cols} height: 30px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary);"}
+        >
+          <span>Order</span><span>Customer · site</span><span>Region</span><span>Window</span><span style="text-align: right;">Crew h</span><span
+            style="text-align: right;"
+            title="Working days until the window opens"
+          >Starts in</span>
+        </div>
+        <.link
+          :for={{order, i} <- Enum.with_index(@view.orders)}
+          navigate={~p"/orders/#{order.order_reference}/crew"}
+          class="kit-row in"
+          style={"#{@cols} --i: #{i + 2};"}
+          id={"waiting-#{order.order_reference}"}
+        >
+          <span class="num strong">{order.order_reference}</span>
+          <span class="kit-cut" title={"#{order.customer_name} · #{Sites.long(order)}"}>
+            <span style="color: var(--text-primary);">{order.customer_name}</span>
+            · {Sites.short(order.site_address)}
+          </span>
+          <span>{Orders.region(order.region)}</span>
+          <span>{Format.short_range(order.confirmed_from, order.confirmed_to)}</span>
+          <span class="num" style="text-align: right;">{Orders.crew_hours(order.install_minutes)}</span>
+          <span style="text-align: right;">{starts_in(order.confirmed_from, @view.today)}</span>
+        </.link>
+        <p :if={@view.orders == []} class="cap fade" style="padding: 18px;" id="crews-empty">
+          Every confirmed window has its crew.
+          <.link navigate={~p"/schedule"} class="home-link">Schedule</.link>
+        </p>
+      </section>
+    </div>
+    """
+  end
+
+  # Working days from today to the window's first day.
+  defp starts_in(from, today) do
+    case Date.compare(from, today) do
+      :gt ->
+        Format.plural(
+          length(KestrowFieldService.WorkingDays.between(Date.add(today, 1), from)),
+          "day",
+          "days"
+        )
+
+      :eq ->
+        "today"
+
+      :lt ->
+        "started"
+    end
   end
 
   defp region(%{region: nil}), do: ""

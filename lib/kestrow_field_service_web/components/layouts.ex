@@ -25,7 +25,7 @@ defmodule KestrowFieldServiceWeb.Layouts do
   attr :flash, :map, required: true
   attr :person, :map, required: true, doc: "who is signed in: name, initials, role"
   attr :nav, :atom, default: nil, doc: "the sidebar item the page belongs to"
-  attr :counts, :map, default: %{}, doc: "the sidebar's counts: inbox, attention"
+  attr :counts, :map, default: %{}, doc: "the sidebar's counts: inbox, crews, attention"
 
   attr :pulse, :atom,
     default: nil,
@@ -169,7 +169,15 @@ defmodule KestrowFieldServiceWeb.Layouts do
       <.nav_item to={~p"/load"} icon={:load} on={@nav == :load}>Crew load</.nav_item>
       <div class="nav-label">Work</div>
       <.nav_item to={~p"/kitting"} icon={:kit} on={@nav == :kitting}>Kitting</.nav_item>
-      <.nav_item to={~p"/crews"} icon={:crews} on={@nav == :crews}>Crews</.nav_item>
+      <.nav_item
+        to={~p"/crews"}
+        icon={:crews}
+        on={@nav == :crews}
+        count={@counts[:crews]}
+        id="nav-crews"
+      >
+        Book crews
+      </.nav_item>
       <div class="nav-label">Report</div>
       <.nav_item to={~p"/operations"} icon={:operations} on={@nav == :operations}>
         Operations

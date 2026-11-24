@@ -8,6 +8,9 @@ defmodule KestrowFieldService.Crews do
   The crew booked is the board's, written with the booking; the ranking is `crew_suggestions`,
   which follows a moment after a booking or a renewal.
 
+  The orders waiting for a crew are those with a confirmed window and no crew yet (`waiting/1`),
+  the earliest window first: the planner books them in that order.
+
   The planner books a pair with `assign/4`, one `assign_installer` for each, releases one with
   `release/4`, and records a renewal with `renew/4`.
   """
@@ -16,19 +19,34 @@ defmodule KestrowFieldService.Crews do
   alias KestrowFieldService.{Ask, Clock, WorkingDays}
 
   @doc """
-  The crew page for `reference` (or id), else for the first order with a confirmed window and no
-  crew yet: the order, its window, the ranked installers and the pairs. `{:ok, nil}` when there
-  is no such order; `{:error, :not_found}` for a reference the board does not know.
+  The crew page for `reference` (or id): the order, its window, the ranked installers, the pairs,
+  and the orders waiting for a crew. `{:error, :not_found}` for a reference the board does not
+  know.
   """
-  @spec view(Actor.t(), String.t() | nil) :: {:ok, map() | nil} | {:error, term()}
-  def view(%Actor{} = actor, reference \\ nil) do
+  @spec view(Actor.t(), String.t()) :: {:ok, map()} | {:error, term()}
+  def view(%Actor{} = actor, reference) do
     now = Clock.current().now()
 
     with {:ok, board} <- Ask.board(actor),
-         {:ok, order} <- order(board, reference) do
-      crew(actor, order, now)
+         {:ok, order} <- order(board, reference),
+         {:ok, view} <- crew(actor, order, now) do
+      {:ok, Map.put(view, :waiting, waiting_orders(board))}
     end
   end
+
+  @doc "The orders with a confirmed window and no crew yet, the earliest window first."
+  @spec waiting(Actor.t()) :: {:ok, map()} | {:error, term()}
+  def waiting(%Actor{} = actor) do
+    now = Clock.current().now()
+
+    with {:ok, board} <- Ask.board(actor) do
+      {:ok, %{now: now, today: Clock.date_of(now), orders: waiting_orders(board)}}
+    end
+  end
+
+  @doc "Whether a board's `order` waits for a crew: its window confirmed, no crew booked yet."
+  @spec waiting?(map()) :: boolean()
+  def waiting?(order), do: order.status == :window_confirmed and not order.crew_assigned
 
   @doc """
   Books each installer of `installer_ids` on `order_id`'s crew in turn (`assign_installer`),
@@ -75,13 +93,11 @@ defmodule KestrowFieldService.Crews do
   def renew(%Actor{} = actor, installer_id, params, key) when is_map(params),
     do: Ask.command(actor, "record_qualification", params, %{installer_id: installer_id}, key)
 
-  defp order(board, nil) do
-    waiting =
-      board
-      |> Enum.filter(&(&1.status == :window_confirmed and not &1.crew_assigned))
-      |> Enum.sort_by(& &1.confirmed_from, Date)
-
-    {:ok, List.first(waiting)}
+  defp waiting_orders(board) do
+    board
+    |> Enum.filter(&waiting?/1)
+    |> Enum.sort_by(& &1.order_reference)
+    |> Enum.sort_by(& &1.confirmed_from, Date)
   end
 
   defp order(board, reference) do
@@ -90,8 +106,6 @@ defmodule KestrowFieldService.Crews do
       order -> {:ok, order}
     end
   end
-
-  defp crew(_actor, nil, now), do: {:ok, %{now: now, order: nil}}
 
   defp crew(actor, order, now) do
     with {:ok, suggestions} <- Ask.query(actor, "suggest_crew", %{"order_id" => order.order_id}),

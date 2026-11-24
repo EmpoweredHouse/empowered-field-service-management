@@ -12,6 +12,40 @@ defmodule KestrowFieldServiceWeb.CrewLiveTest do
     {:ok, conn: sign_in_as(conn, :planner, "rachel")}
   end
 
+  describe "the orders waiting for a crew" do
+    test "Book crews lists each confirmed window with no crew, and opens its booking", %{
+      conn: conn
+    } do
+      {:ok, view, _html} = live(conn, ~p"/crews")
+
+      assert has_element?(view, "h1", "Orders waiting for a crew")
+      assert has_element?(view, "#nav-crews.on", "Book crews")
+      assert has_element?(view, "#nav-crews .count", "1")
+
+      assert has_element?(
+               view,
+               ~s|#waiting-KO-0088[href="/orders/KO-0088/crew"]|,
+               "Ribble Estates Ltd"
+             )
+
+      assert has_element?(view, "#waiting-KO-0088", "North")
+      assert has_element?(view, "#waiting-KO-0088", "14–16 Dec")
+      assert has_element?(view, "#waiting-KO-0088", "40")
+      assert rows(view) == ["KO-0088"]
+    end
+
+    test "once every window has its crew, the list says so and the count goes", %{conn: conn} do
+      {:ok, booking, _html} = live(conn, ~p"/orders/KO-0088/crew")
+      booking |> element("#assign") |> render_click()
+
+      {:ok, view, _html} = live(conn, ~p"/crews")
+
+      assert has_element?(view, "#crews-empty", "Every confirmed window has its crew.")
+      assert rows(view) == []
+      refute has_element?(view, "#nav-crews .count")
+    end
+  end
+
   describe "booking a crew" do
     test "ranks who can take the window and says why the others cannot", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/orders/KO-0088/crew")
@@ -68,10 +102,17 @@ defmodule KestrowFieldServiceWeb.CrewLiveTest do
       assert has_element?(view, "#suitable-line", "4 of 8 can take it")
     end
 
-    test "Crews opens the first confirmed order still waiting for a crew", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/crews")
+    test "the page says where the order stands among those waiting, and leaves them once booked",
+         %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/orders/KO-0088/crew")
 
-      assert has_element?(view, "h1", "Book a crew for Lune Street Offices")
+      assert has_element?(view, ~s|#waiting-position[href="/crews"]|, "1 of 1 waiting for a crew")
+      assert has_element?(view, "#nav-crews .count", "1")
+
+      view |> element("#assign") |> render_click()
+
+      assert has_element?(view, "#waiting-position", "None waiting for a crew")
+      refute has_element?(view, "#nav-crews .count")
     end
 
     test "an order the board does not know says so", %{conn: conn} do
@@ -114,5 +155,18 @@ defmodule KestrowFieldServiceWeb.CrewLiveTest do
     actor = EhOsContract.Actor.credential("u-test", capabilities(:planner))
     {:ok, rows} = EhOsContract.call({:query, "kestrow-field-service." <> name}, %{}, actor: actor)
     rows
+  end
+
+  defp rows(view) do
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query("#waiting-for-crew a.kit-row")
+    |> Enum.map(
+      &(&1
+        |> LazyHTML.attribute("id")
+        |> hd()
+        |> String.replace_prefix("waiting-", ""))
+    )
   end
 end

@@ -1,9 +1,9 @@
 defmodule KestrowFieldServiceWeb.CrewLive do
   @moduledoc """
   Booking a crew, `/orders/:reference/crew`: every installer ranked for the order's window, the
-  ones who cannot take it each saying why, and the pairs to book, both qualified. `/crews` opens
-  the first confirmed order still waiting for a crew. The first installer whose certificate ends
-  before the window explains themselves a moment after the page opens.
+  ones who cannot take it each saying why, the pairs to book, both qualified, and where the order
+  stands among those waiting for a crew (`/crews` lists them). The first installer whose
+  certificate ends before the window explains themselves a moment after the page opens.
   """
   use KestrowFieldServiceWeb, :live_view
 
@@ -105,7 +105,9 @@ defmodule KestrowFieldServiceWeb.CrewLive do
   defp load(socket) do
     with {:ok, actor} <- Session.actor(socket.assigns.session),
          {:ok, view} <- Crews.view(actor, socket.assigns.reference) do
-      assign(socket, view: view, error: nil)
+      socket
+      |> assign(view: view, error: nil)
+      |> assign(:counts, Map.put(socket.assigns.counts, :crews, length(view.waiting)))
     else
       {:error, reason} -> assign(socket, error: reason, view: Map.get(socket.assigns, :view))
     end
