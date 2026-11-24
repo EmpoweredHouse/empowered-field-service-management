@@ -50,6 +50,10 @@ defmodule KestrowFieldService.Fulfilment.InstallationEstimate do
   end
 
   @impl true
+  def booking_ended(%BookingEnded{} = e),
+    do: CrewCalendar.end_booking(:estimate, e.installer_id, e.order_id, e.last_day)
+
+  @impl true
   def order_installed(%OrderInstalled{} = e), do: CrewCalendar.drop_hold(e.order_id)
 
   @impl true

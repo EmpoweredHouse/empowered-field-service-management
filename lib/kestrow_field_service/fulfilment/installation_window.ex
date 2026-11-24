@@ -21,6 +21,14 @@ defmodule KestrowFieldService.Fulfilment.InstallationWindow do
   end
 
   @impl true
+  def order_installed(%OrderInstalled{order_id: order_id}, state) do
+    issue(
+      for installer_id <- state.crew,
+          do: %EndBooking{order_id: order_id, installer_id: installer_id}
+    )
+  end
+
+  @impl true
   def window_opens(state), do: issue(%OpenWindow{order_id: state.order_id})
 
   @impl true

@@ -27,6 +27,9 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
   def assign_installer(_command, %State{window_from: nil}),
     do: reject(:crew_for_a_confirmed_window)
 
+  def assign_installer(_command, %State{installed_on: %Date{}}),
+    do: reject(:no_crew_once_installed)
+
   def assign_installer(_command, %State{installer_name: nil}),
     do: reject(:installer_on_the_roster)
 
@@ -55,6 +58,13 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
   def release_installer(%ReleaseInstaller{} = command, state) do
     booking = Enum.find(state.bookings, &(&1.order_id == command.order_id))
     release(command, booking, state)
+  end
+
+  # The booking holds its days up to the day the order was installed, and no later.
+  @impl true
+  def end_booking(%EndBooking{} = command, state) do
+    booking = Enum.find(state.bookings, &(&1.order_id == command.order_id))
+    end_on_installation(command, booking, state)
   end
 
   @impl true
@@ -97,6 +107,18 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
   def evolve(state, %InstallerReleased{order_id: order_id}),
     do: %{state | bookings: Enum.reject(state.bookings, &(&1.order_id == order_id))}
 
+  def evolve(state, %OrderInstalled{} = event),
+    do: %{state | installed_on: KestrowFieldService.Clock.date_of(event.__meta__.occurred_at)}
+
+  def evolve(state, %BookingEnded{order_id: order_id, last_day: last_day}) do
+    bookings =
+      for booking <- state.bookings do
+        if booking.order_id == order_id, do: %{booking | window_to: last_day}, else: booking
+      end
+
+    %{state | bookings: bookings}
+  end
+
   def evolve(state, _), do: state
 
   defp release(_command, nil, _state), do: reject(:only_a_crew_member_is_released)
@@ -122,6 +144,19 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
       installer_name: state.installer_name,
       window_from: state.window_from,
       window_to: state.window_to
+    })
+  end
+
+  defp end_on_installation(_command, nil, _state), do: reject(:only_a_crew_member_is_released)
+
+  defp end_on_installation(_command, _booking, %State{installed_on: nil}),
+    do: reject(:bookings_end_on_installation)
+
+  defp end_on_installation(command, booking, state) do
+    emit(%BookingEnded{
+      order_id: command.order_id,
+      installer_id: command.installer_id,
+      last_day: Enum.min([state.installed_on, booking.window_to], Date)
     })
   end
 

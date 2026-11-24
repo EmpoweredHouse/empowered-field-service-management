@@ -34,6 +34,9 @@ history. A week before the log began shows nothing booked.
   window's first, the last day taking what is left; the window's later days are *held*, booked at
   0 hours. A share longer than 8 hours on every working day of the window is spread evenly over
   them instead (the design's KO-0086: 34.5 h over 4 days, 8.6 h a day).
+- **A booking ends with its order**: once the order is installed, `installation_window` ends each
+  crew member's booking on that day (`booking_ended`), so the window's later days are free, and an
+  installed order takes no crew.
 - **A day's state**, first that holds: `bank_holiday`; `unavailable` (with the order, when a day
   off falls inside a booking: a conflict); `booked`; `held`; `unbookable`, no qualification valid
   that day; `free`.

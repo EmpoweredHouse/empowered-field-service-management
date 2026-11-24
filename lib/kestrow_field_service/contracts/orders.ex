@@ -340,6 +340,7 @@ defmodule KestrowFieldService.Contracts.Orders do
     consults(:order_accepted, match: :order_id)
     consults(:window_confirmed, match: :order_id)
     consults(:window_rescheduled, match: :order_id)
+    consults(:order_installed, match: :order_id)
 
     # The installer: who they are, what they hold, when they cannot work, where they are booked.
     consults(:installer_registered, match: :installer_id)
@@ -347,6 +348,7 @@ defmodule KestrowFieldService.Contracts.Orders do
     consults(:unavailability_recorded, match: :installer_id)
     consults(:installer_assigned, match: :installer_id)
     consults(:installer_released, match: :installer_id)
+    consults(:booking_ended, match: :installer_id)
 
     state do
       field(:required_qualifications, {:list, :qualification_code}, default: [])
@@ -356,6 +358,7 @@ defmodule KestrowFieldService.Contracts.Orders do
       field(:qualifications, {:list, :held_qualification}, default: [])
       field(:unavailable, {:list, :unavailable_days}, default: [])
       field(:bookings, {:list, :booking}, default: [])
+      field(:installed_on, :date, optional: true, label: "The day the order was installed")
     end
 
     invariant(
@@ -382,6 +385,13 @@ defmodule KestrowFieldService.Contracts.Orders do
     )
 
     invariant(:on_the_crew_once, "An installer is on an order's crew once")
+    invariant(:no_crew_once_installed, "An installed order takes no crew")
+
+    invariant(
+      :bookings_end_on_installation,
+      "A booking ends early only once its order is installed, on the day it was"
+    )
+
     invariant(:only_a_crew_member_is_released, "Only an installer on the crew is released")
 
     invariant(
@@ -394,6 +404,7 @@ defmodule KestrowFieldService.Contracts.Orders do
       emits: :installer_assigned,
       rejects: [
         :crew_for_a_confirmed_window,
+        :no_crew_once_installed,
         :installer_on_the_roster,
         :on_the_crew_once,
         :holds_every_qualification,
@@ -420,6 +431,16 @@ defmodule KestrowFieldService.Contracts.Orders do
     event :installer_released, "Installer released from the crew" do
       field(:reason, :release_reason)
     end
+
+    # `installation_window` ends each booking of an installed order: its later days are free.
+    command(:end_booking, "End a crew member's booking on the day the order was installed",
+      emits: :booking_ended,
+      rejects: [:only_a_crew_member_is_released, :bookings_end_on_installation]
+    )
+
+    event :booking_ended, "A crew member's booking ended with the installation" do
+      field(:last_day, :date, label: "The last day the booking holds")
+    end
   end
 
   process_manager :installation_window, "Watching an order's confirmed window",
@@ -433,10 +454,16 @@ defmodule KestrowFieldService.Contracts.Orders do
     on(:window_rescheduled, issues: :release_installer, sets: :window_opens)
     on(:installer_assigned)
     on(:installer_released)
+    on(:order_installed, issues: :end_booking)
 
     timer(:window_opens, "First day of the window", at: :opens_at, issues: :open_window)
 
     ends_on(:order_installed)
+
+    constraint(
+      :installation_frees_the_crew,
+      "An installed order ends every booking of its crew on the day it was installed"
+    )
 
     constraint(
       :rescheduling_releases_the_crew,
@@ -490,6 +517,7 @@ defmodule KestrowFieldService.Contracts.Orders do
       :order_installed,
       :installer_assigned,
       :installer_released,
+      :booking_ended,
       :line_opened,
       :line_confirmed_in_stock,
       :line_ordered,
@@ -659,6 +687,7 @@ defmodule KestrowFieldService.Contracts.Orders do
       :window_rescheduled,
       :installer_assigned,
       :installer_released,
+      :booking_ended,
       :order_installed
     ] do
     field(:earliest_start, :date, optional: true)
@@ -678,7 +707,8 @@ defmodule KestrowFieldService.Contracts.Orders do
       :qualification_recorded,
       :unavailability_recorded,
       :installer_assigned,
-      :installer_released
+      :installer_released,
+      :booking_ended
     ] do
     field(:installer_id, :id)
     field(:installer_name, :string)
@@ -1377,6 +1407,120 @@ defmodule KestrowFieldService.Contracts.Orders do
 
     command(:assign_installer, %{order_id: "order-1", installer_id: "inst-dan"})
     rejected(:free_in_the_window)
+  end
+
+  scenario "an installer whose other order was installed early is free on its later days" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    given(:window_confirmed, %{
+      order_id: "order-1",
+      window_from: "2027-01-13",
+      window_to: "2027-01-14"
+    })
+
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north})
+
+    given(:qualification_recorded, %{
+      installer_id: "inst-dan",
+      code: :fire_door_installer,
+      valid_until: "2027-06-30"
+    })
+
+    given(:installer_assigned, %{
+      order_id: "order-elsewhere",
+      installer_id: "inst-dan",
+      installer_name: "Dan Okafor",
+      window_from: "2027-01-11",
+      window_to: "2027-01-15"
+    })
+
+    given(:booking_ended, %{
+      order_id: "order-elsewhere",
+      installer_id: "inst-dan",
+      last_day: "2027-01-12"
+    })
+
+    command(:assign_installer, %{order_id: "order-1", installer_id: "inst-dan"})
+    expect(:installer_assigned, %{window_from: "2027-01-13", window_to: "2027-01-14"})
+  end
+
+  scenario "an installed order takes no crew" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    given(:window_confirmed, %{
+      order_id: "order-1",
+      window_from: "2027-01-12",
+      window_to: "2027-01-13"
+    })
+
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north})
+    given(:order_installed, %{order_id: "order-1"})
+    command(:assign_installer, %{order_id: "order-1", installer_id: "inst-dan"})
+    rejected(:no_crew_once_installed)
+  end
+
+  scenario "an installed order ends its crew member's booking on the day it was installed" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2026-11-23T09:00:00Z")
+
+    given(
+      :window_confirmed,
+      %{order_id: "order-1", window_from: "2027-01-11", window_to: "2027-01-15"},
+      at: "2026-11-23T10:00:00Z"
+    )
+
+    given(
+      :installer_assigned,
+      %{
+        order_id: "order-1",
+        installer_id: "inst-dan",
+        installer_name: "Dan Okafor",
+        window_from: "2027-01-11",
+        window_to: "2027-01-15"
+      },
+      at: "2026-11-23T10:05:00Z"
+    )
+
+    given(:order_installed, %{order_id: "order-1"}, at: "2027-01-12T15:30:00Z")
+    command(:end_booking, %{order_id: "order-1", installer_id: "inst-dan"})
+    expect(:booking_ended, %{last_day: "2027-01-12"})
+  end
+
+  scenario "a booking does not end before its order is installed" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    given(:installer_assigned, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      installer_name: "Dan Okafor",
+      window_from: "2027-01-11",
+      window_to: "2027-01-15"
+    })
+
+    command(:end_booking, %{order_id: "order-1", installer_id: "inst-dan"})
+    rejected(:bookings_end_on_installation)
+  end
+
+  scenario "an installed order ends every booking of its crew",
+    illustrates: :installation_frees_the_crew do
+    target(:installation_window)
+
+    given(:window_confirmed, %{
+      order_id: "order-1",
+      window_from: "2027-01-11",
+      window_to: "2027-01-15"
+    })
+
+    given(:installer_assigned, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      installer_name: "Dan Okafor",
+      window_from: "2027-01-11",
+      window_to: "2027-01-15"
+    })
+
+    on(:order_installed, %{order_id: "order-1"})
+    issues(:end_booking, %{installer_id: "inst-dan"})
+    ended(true)
   end
 
   scenario "an installer released from another order is free again" do

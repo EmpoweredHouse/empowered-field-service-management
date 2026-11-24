@@ -123,6 +123,16 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
     end)
   end
 
+  # The crew member's booking ends on the day the order was installed.
+  @impl true
+  def booking_ended(%BookingEnded{} = event),
+    do: change(event, fn row -> [crew: Enum.map(row.crew, &ended(&1, event))] end)
+
+  defp ended(%CrewMember{installer_id: id} = member, %BookingEnded{installer_id: id} = event),
+    do: %{member | window_to: event.last_day}
+
+  defp ended(member, _event), do: member
+
   @impl true
   def line_opened(%LineOpened{} = event),
     do:

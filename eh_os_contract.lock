@@ -54,6 +54,13 @@
       sku: [type: :id]
     ]
   },
+  "kestrow-field-service.orders.booking_ended" => %{
+    1 => [
+      installer_id: [type: :id],
+      last_day: [type: :date],
+      order_id: [type: :id]
+    ]
+  },
   "kestrow-field-service.orders.crew_arrived_on_site" => %{
     1 => [
       order_id: [type: :id]

@@ -86,6 +86,17 @@ defmodule KestrowFieldService.Fulfilment.CrewCalendar do
         &Map.update!(&1, "bookings", fn b -> Map.delete(b, order_id) end)
       )
 
+  @doc "Ends the installer's booking on `order_id` on `last_day`: its later days are free."
+  @spec end_booking(calendar(), String.t(), String.t(), Date.t()) :: :ok
+  def end_booking(calendar, installer_id, order_id, last_day) do
+    change(calendar, installer_id, fn days ->
+      case get_in(days, ["bookings", order_id]) do
+        [from, _to] -> put_in(days, ["bookings", order_id], [from, Date.to_iso8601(last_day)])
+        nil -> days
+      end
+    end)
+  end
+
   @doc "Every installer of `calendar`, by name."
   @spec installers(calendar()) :: [installer()]
   def installers(calendar) do

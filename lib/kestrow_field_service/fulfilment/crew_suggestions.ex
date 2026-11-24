@@ -49,5 +49,9 @@ defmodule KestrowFieldService.Fulfilment.CrewSuggestions do
     do: CrewCalendar.release(:suggestions, e.installer_id, e.order_id)
 
   @impl true
+  def booking_ended(%BookingEnded{} = e),
+    do: CrewCalendar.end_booking(:suggestions, e.installer_id, e.order_id, e.last_day)
+
+  @impl true
   def reset, do: CrewCalendar.reset(:suggestions)
 end
