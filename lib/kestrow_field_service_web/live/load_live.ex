@@ -1,7 +1,8 @@
 defmodule KestrowFieldServiceWeb.LoadLive do
   @moduledoc """
   The crews' load, in three views a segment switches between: `/load`, each installer's hours a
-  working day over eight weeks, a day opening beside the cell clicked; `/load/capacity`,
+  working day over eight weeks, a day opening beside the cell clicked, `?from=2027-01-04` starting
+  them on that week's Monday instead of next week's; `/load/capacity`,
   capacity against demand by qualification (`?set=fd|security`), with the week's decision; and
   `/load/region`, where the crews go and the work at risk.
   """
@@ -9,7 +10,7 @@ defmodule KestrowFieldServiceWeb.LoadLive do
 
   alias EhOsContract.Auth.Session
   alias KestrowFieldService.Load
-  alias KestrowFieldServiceWeb.{LoadComponents, LoadViews}
+  alias KestrowFieldServiceWeb.{Axis, LoadComponents, LoadViews}
 
   on_mount {KestrowFieldServiceWeb.SignedIn, :planner}
 
@@ -32,7 +33,12 @@ defmodule KestrowFieldServiceWeb.LoadLive do
 
     {:noreply,
      socket
-     |> assign(set: set, selected: nil, page_title: title(socket.assigns.live_action))
+     |> assign(
+       set: set,
+       from: Axis.monday(params["from"]),
+       selected: nil,
+       page_title: title(socket.assigns.live_action)
+     )
      |> load()}
   end
 
@@ -82,16 +88,16 @@ defmodule KestrowFieldServiceWeb.LoadLive do
 
   defp load(socket) do
     with {:ok, actor} <- Session.actor(socket.assigns.session),
-         {:ok, view} <- read(socket.assigns.live_action, actor, socket.assigns.set) do
+         {:ok, view} <- read(socket.assigns.live_action, actor, socket.assigns) do
       assign(socket, view: view, error: nil)
     else
       {:error, reason} -> assign(socket, error: reason, view: nil)
     end
   end
 
-  defp read(:by_installer, actor, _set), do: Load.by_installer(actor)
-  defp read(:capacity, actor, set), do: Load.capacity(actor, set)
-  defp read(:region, actor, _set), do: Load.region(actor)
+  defp read(:by_installer, actor, assigns), do: Load.by_installer(actor, assigns.from)
+  defp read(:capacity, actor, assigns), do: Load.capacity(actor, assigns.set)
+  defp read(:region, actor, _assigns), do: Load.region(actor)
 
   defp title(:by_installer), do: "Crew load"
   defp title(:capacity), do: "Capacity"

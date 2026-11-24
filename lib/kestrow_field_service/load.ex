@@ -2,8 +2,9 @@ defmodule KestrowFieldService.Load do
   @moduledoc """
   The crews' load for the planner and the operations manager, in three views:
 
-  - **by installer**: eight weeks of each installer's weekdays from next Monday, with the hours
-    booked and each day's state (`KestrowFieldService.Planning.installer_load/3`), the fire door
+  - **by installer**: eight weeks of each installer's weekdays from next Monday, or from the
+    Monday the planner moved to, with the hours booked and each day's state
+    (`KestrowFieldService.Planning.installer_load/3`), the days of their firm two weeks, the fire door
     pairs nobody has booked each day (`crew_availability/5`), and the work nobody is on yet: the
     confirmed orders with no crew, and those accepted and not yet dated, at their proposed or
     estimated window;
@@ -30,17 +31,22 @@ defmodule KestrowFieldService.Load do
     end
   end
 
-  @doc "Eight weeks of each installer's load from the first Monday, and the work nobody is on yet."
-  @spec by_installer(Actor.t()) :: {:ok, map()} | {:error, term()}
-  def by_installer(%Actor{} = actor) do
+  @doc """
+  Eight weeks of each installer's load from the first Monday, or from the Monday `from` when the
+  planner moved the weeks, their firm two weeks' days, and the work nobody is on yet.
+  """
+  @spec by_installer(Actor.t(), Date.t() | nil) :: {:ok, map()} | {:error, term()}
+  def by_installer(%Actor{} = actor, from \\ nil) do
     now = Clock.current().now()
     today = Clock.date_of(now)
-    from = first_monday(today)
+    firm_from = first_monday(today)
+    from = from || firm_from
     to = Date.add(from, @weeks * 7 - 3)
 
     with {:ok, board} <- Ask.board(actor),
          {:ok, roster} <- Ask.roster(actor),
          {:ok, load} <- Planning.installer_load(actor, from, to),
+         {:ok, firm} <- firm(actor, load, from, firm_from),
          {:ok, pairs} <- Planning.crew_availability(actor, [:fire_door_installer], from, to, nil),
          {:ok, undated} <- undated(actor, board, today) do
       roster = Map.new(roster, &{&1.installer_id, &1})
@@ -51,6 +57,8 @@ defmodule KestrowFieldService.Load do
          today: today,
          from: from,
          to: to,
+         firm_from: firm_from,
+         firm: Map.new(firm, &{&1.installer_id, Enum.take(&1.days, 10)}),
          rows: rows(load, roster, board),
          pairs: Map.new(pairs, &{&1.day, &1.pairs_overall}),
          no_crew: Enum.filter(board, &(&1.status == :window_confirmed and not &1.crew_assigned)),
@@ -143,6 +151,12 @@ defmodule KestrowFieldService.Load do
       end
     end)
   end
+
+  # The firm two weeks' load, read again only when the planner moved the weeks off them.
+  defp firm(_actor, load, from, from), do: {:ok, load}
+
+  defp firm(actor, _load, _from, firm_from),
+    do: Planning.installer_load(actor, firm_from, Date.add(firm_from, 11))
 
   # The orders accepted and not yet dated, each at the window it would take: the one proposed,
   # else the estimate's.

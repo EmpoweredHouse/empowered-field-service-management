@@ -3,6 +3,7 @@ defmodule KestrowFieldServiceWeb.LoadComponents do
   Crew load by installer as the design draws it: a row per installer, a cell per weekday shaded
   by the hours booked of 8 (a held day outlined, an unavailable day hatched, a day nobody can book
   them hatched coral, a bank holiday narrow), the firm two weeks marked, each one's firm share;
+  the weeks moved two at a step by `?from=`, the firm two weeks staying today's;
   under them the fire door pairs nobody has booked and the work nobody is on yet. A cell opens its
   day in a popover beside it.
   """
@@ -19,6 +20,7 @@ defmodule KestrowFieldServiceWeb.LoadComponents do
   @pad_x 16
   @row 56
   @rows_top 14 + 30 + 4 + 26
+  @step 14
 
   attr :view, :map, default: nil
   attr :error, :any, default: nil
@@ -40,7 +42,8 @@ defmodule KestrowFieldServiceWeb.LoadComponents do
       <.load_head
         view={:by_installer}
         title="Who is booked, and who is free"
-        sub="Hours booked per installer per working day, of 8. The first two weeks are firm."
+        sub="Hours booked per installer per working day, of 8. The next two weeks are firm."
+        weeks={weeks_nav(@view)}
       />
       <p class="cap" id="no-installers">No installers yet: register them first.</p>
     </div>
@@ -65,7 +68,8 @@ defmodule KestrowFieldServiceWeb.LoadComponents do
       <.load_head
         view={:by_installer}
         title="Who is booked, and who is free"
-        sub="Hours booked per installer per working day, of 8. The first two weeks are firm."
+        sub="Hours booked per installer per working day, of 8. The next two weeks are firm."
+        weeks={weeks_nav(@view)}
       />
 
       <section
@@ -85,16 +89,16 @@ defmodule KestrowFieldServiceWeb.LoadComponents do
             :for={{[monday | _], k} <- Enum.with_index(@weeks)}
             style={"grid-column: #{2 + k * 6} / #{7 + k * 6}; display: flex; flex-direction: column; gap: 5px; min-width: 0;"}
             title={
-              if k < 2,
+              if firm_week?(monday, @view),
                 do: "Firm: confirmed windows and their crews",
                 else: "Forecast: booked so far, more will come"
             }
           >
             <span
               class="num"
-              style={"font-size: 10px; white-space: nowrap; color: #{if k < 2, do: "var(--text-primary)", else: "var(--text-secondary)"};"}
+              style={"font-size: 10px; white-space: nowrap; color: #{if firm_week?(monday, @view), do: "var(--text-primary)", else: "var(--text-secondary)"};"}
             >w/c {Format.day_month(monday)}</span>
-            <div style={"height: #{if k < 2, do: 2, else: 1}px; background: #{if k < 2, do: "var(--text-primary)", else: "var(--border-strong)"}; border-radius: 1px;"}>
+            <div style={"height: #{if firm_week?(monday, @view), do: 2, else: 1}px; background: #{if firm_week?(monday, @view), do: "var(--text-primary)", else: "var(--border-strong)"}; border-radius: 1px;"}>
             </div>
           </div>
           <div
@@ -152,8 +156,8 @@ defmodule KestrowFieldServiceWeb.LoadComponents do
             </div>
           <% end %>
           <div class="hm-pct" style={"grid-column: #{@pct_col};"}>
-            <span class="dot" style={"background: #{firm_dot(firm(row))};"}></span>{Format.percent(
-              firm(row)
+            <span class="dot" style={"background: #{firm_dot(firm(row, @view))};"}></span>{Format.percent(
+              firm(row, @view)
             )}
           </div>
         </div>
@@ -238,6 +242,7 @@ defmodule KestrowFieldServiceWeb.LoadComponents do
   attr :view, :atom, required: true
   attr :title, :string, required: true
   attr :sub, :string, required: true
+  attr :weeks, :map, default: nil, doc: "the weeks' way back and on, for `Kfs.weeks/1`"
 
   @doc "The crew load's head: its title and the segment between its three views."
   def load_head(assigns) do
@@ -247,7 +252,8 @@ defmodule KestrowFieldServiceWeb.LoadComponents do
         <h1 class="title">{@title}</h1>
         <p class="sub">{@sub}</p>
       </div>
-      <div class="head-right">
+      <div class="head-right" style="gap: 16px;">
+        <Kfs.weeks :if={@weeks} {@weeks} />
         <nav class="seg" aria-label="Crew load views">
           <.link patch={~p"/load"} class={@view == :by_installer && "on"}>By installer</.link>
           <.link patch={~p"/load/capacity"} class={@view == :capacity && "on"}>Capacity</.link>
@@ -520,14 +526,29 @@ defmodule KestrowFieldServiceWeb.LoadComponents do
 
     cond do
       ending && Date.diff(week_end, ending.valid_until) in 0..4 -> "hm-gap-exp"
-      week == 1 -> "hm-gap-firm"
+      Date.add(view.from, week * 7) == Date.add(view.firm_from, 7) -> "hm-gap-firm"
       true -> "hm-gap"
     end
   end
 
-  # The share of the first two weeks' hours booked: of 8 a working day not off.
-  defp firm(row) do
-    firm = Enum.take(row.days, 10)
+  defp firm_week?(monday, view), do: Date.diff(monday, view.firm_from) in [0, 7]
+
+  # The weeks two at a step from the Monday shown, and back to the first Monday.
+  defp weeks_nav(view) do
+    moved =
+      &if(&1 == view.firm_from, do: ~p"/load", else: ~p"/load?#{[from: to_string(&1)]}")
+
+    %{
+      back: moved.(Date.add(view.from, -@step)),
+      today: ~p"/load",
+      forward: moved.(Date.add(view.from, @step)),
+      at_today: view.from == view.firm_from
+    }
+  end
+
+  # The share of the firm two weeks' hours booked: of 8 a working day not off.
+  defp firm(row, view) do
+    firm = Map.get(view.firm, row.installer_id, [])
     available = Enum.count(firm, &(&1.state not in [:bank_holiday, :unavailable]))
     booked = firm |> Enum.map(& &1.hours) |> Enum.sum()
     if available == 0, do: nil, else: booked * 100 / (available * 8)
