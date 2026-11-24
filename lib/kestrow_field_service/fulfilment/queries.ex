@@ -27,8 +27,11 @@ defmodule KestrowFieldService.Fulfilment.ScheduleBoardQuery do
   alias KestrowFieldService.Fulfilment.OrderProgress
 
   @impl true
-  def schedule_board(%ScheduleBoard{}, _ctx) do
+  def schedule_board(%ScheduleBoard{from: from}, _ctx) do
+    since = KestrowFieldService.Clock.midnight(from || four_weeks_ago())
+
     from(r in Row,
+      where: is_nil(r.installed_at) or r.installed_at >= ^since,
       order_by: [
         asc: not is_nil(r.installed_at),
         asc_nulls_last: r.confirmed_from,
@@ -39,6 +42,8 @@ defmodule KestrowFieldService.Fulfilment.ScheduleBoardQuery do
     |> EhOsContract.Config.fetch!(:repo).all()
     |> OrderProgress.with_names()
   end
+
+  defp four_weeks_ago, do: Date.add(KestrowFieldService.Clock.current().today(), -28)
 end
 
 defmodule KestrowFieldService.Fulfilment.OrderTimelineQuery do
@@ -55,10 +60,10 @@ defmodule KestrowFieldService.Fulfilment.OrderTimelineQuery do
   alias KestrowFieldService.Kitting.ReadyBy
 
   @impl true
-  def order_timeline(%OrderTimeline{order_id: order_id}, _ctx) do
+  def order_timeline(%OrderTimeline{order_id: order_id, from: from}, _ctx) do
     rows =
       Row
-      |> for_order(order_id)
+      |> for_order(order_id, from)
       |> order_by([r], [r.order_id, r.position])
       |> EhOsContract.Config.fetch!(:repo).all()
 
@@ -76,8 +81,20 @@ defmodule KestrowFieldService.Fulfilment.OrderTimelineQuery do
 
   defp kitted(row, _ready), do: row
 
-  defp for_order(query, nil), do: query
-  defp for_order(query, order_id), do: where(query, [r], r.order_id == ^order_id)
+  # Without an order: every order not yet installed, and those installed since `from`.
+  defp for_order(query, nil, from) do
+    since = Clock.midnight(from || Date.add(Clock.current().today(), -28))
+
+    done =
+      from(r in Row,
+        where: r.stage == ^:installed and not is_nil(r.reached_at) and r.reached_at < ^since,
+        select: r.order_id
+      )
+
+    where(query, [r], r.order_id not in subquery(done))
+  end
+
+  defp for_order(query, order_id, _from), do: where(query, [r], r.order_id == ^order_id)
 end
 
 defmodule KestrowFieldService.Fulfilment.EstimateInstallationWindowQuery do

@@ -159,6 +159,18 @@ defmodule KestrowFieldService.Contracts.Kitting do
     reads: :kit_lines,
     by: [:warehouse, :planner] do
     param(:order_id, :id, optional: true, label: "One order's kit; every kit when left out")
+
+    param(:from, :date,
+      optional: true,
+      label:
+        "Without an order, lines settled since this day; four weeks before today when left out"
+    )
+
+    constraint(
+      :bounded_by_from,
+      "Without an order, it answers every line still open or ordered, and those in stock or " <>
+        "received ready since `from`, so it does not grow with the log"
+    )
   end
 
   query(:stock_levels, "Stock on hand", reads: :stock_levels, by: [:warehouse, :planner])
@@ -464,6 +476,49 @@ defmodule KestrowFieldService.Contracts.Kitting do
     answers([
       %{sku: "KD-FD60-LEAF", status: :ordered, expected_on: "2026-12-04", quantity: 8}
     ])
+  end
+
+  scenario "every kit leaves out a line settled before `from`", illustrates: :bounded_by_from do
+    given(
+      :line_opened,
+      %{
+        order_id: "order-2",
+        sku: "KD-HINGE-SS",
+        label: "Stainless hinge",
+        quantity: 30,
+        lead_days: 4,
+        from_stock: true,
+        ready_by: "2026-01-10",
+        kit_status: :to_pick,
+        kit_ready_by: "2026-01-10"
+      },
+      at: "2026-01-10T09:00:00Z"
+    )
+
+    given(
+      :line_confirmed_in_stock,
+      %{order_id: "order-2", sku: "KD-HINGE-SS", kit_status: :ready, kit_ready_by: "2026-01-12"},
+      at: "2026-01-12T10:00:00Z"
+    )
+
+    given(
+      :line_opened,
+      %{
+        order_id: "order-1",
+        sku: "KD-FD60-LEAF",
+        label: "FD60 door leaf",
+        quantity: 8,
+        lead_days: 15,
+        from_stock: false,
+        ready_by: "2026-03-17",
+        kit_status: :to_order,
+        kit_ready_by: "2026-03-17"
+      },
+      at: "2026-03-02T09:00:00Z"
+    )
+
+    query(:kit_lines, %{from: "2026-03-01"})
+    answers([%{order_id: "order-1", sku: "KD-FD60-LEAF", status: :open}])
   end
 
   scenario "the warehouse sees the last count of each SKU" do

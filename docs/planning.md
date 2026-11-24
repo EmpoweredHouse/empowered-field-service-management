@@ -23,7 +23,10 @@ planner's, since only a planner may read the roster. A person without them gets
 `{:error, :missing_capability}`.
 
 Every figure is computed from the log as it stands, history included: there is no imported
-history. A week before the log began shows nothing booked.
+history. A view reads the board from its own first day (`schedule_board`'s `from`): the board
+answers every order not yet installed and those installed since then, so the views do not grow
+with the log. `order_timeline` and `kit_lines` without an order are bounded the same way, four
+weeks back by default. A week before the log began shows nothing booked.
 
 ## The rules
 

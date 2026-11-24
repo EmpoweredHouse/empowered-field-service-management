@@ -761,10 +761,21 @@ defmodule KestrowFieldService.Contracts.Orders do
   query :schedule_board, "Every order, by its window",
     reads: :order_progress,
     by: [:planner, :warehouse] do
+    param(:from, :date,
+      optional: true,
+      label: "Installed orders since this day; four weeks before today when left out"
+    )
+
     constraint(
       :open_orders_by_window,
       "Orders not yet installed come first, by their confirmed window, then those still " <>
         "unconfirmed by the date requested"
+    )
+
+    constraint(
+      :bounded_by_from,
+      "It answers every order not yet installed, and those installed since `from`, so it does " <>
+        "not grow with the log"
     )
   end
 
@@ -792,6 +803,18 @@ defmodule KestrowFieldService.Contracts.Orders do
     reads: :order_timeline,
     by: :planner do
     param(:order_id, :id, optional: true, label: "One order; every order when left out")
+
+    param(:from, :date,
+      optional: true,
+      label:
+        "Without an order, orders installed since this day; four weeks before today when left out"
+    )
+
+    constraint(
+      :bounded_by_from,
+      "Without an order, it answers every order not yet installed, and those installed since " <>
+        "`from`, so it does not grow with the log"
+    )
   end
 
   query :estimate_installation_window, "Estimate the earliest installation window",
@@ -2077,6 +2100,50 @@ defmodule KestrowFieldService.Contracts.Orders do
   scenario "an order Sales never handed over has no status" do
     query(:order_status, %{order_id: "order-unknown"})
     answers(nil)
+  end
+
+  scenario "the board leaves out an order installed before `from`",
+    illustrates: :bounded_by_from do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-done"),
+      at: "2026-01-05T09:00:00Z"
+    )
+
+    given(:order_installed, %{order_id: "order-done"}, at: "2026-02-02T15:00:00Z")
+
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-open"),
+      at: "2026-03-02T09:00:00Z"
+    )
+
+    query(:schedule_board, %{from: "2026-03-01"})
+    answers([%{order_id: "order-open"}])
+  end
+
+  scenario "the timeline of every order leaves out one installed before `from`",
+    illustrates: :bounded_by_from do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-done"),
+      at: "2026-01-05T09:00:00Z"
+    )
+
+    given(:order_installed, %{order_id: "order-done"}, at: "2026-02-02T15:00:00Z")
+
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-open"),
+      at: "2026-03-02T09:00:00Z"
+    )
+
+    query(:order_timeline, %{from: "2026-03-01"})
+
+    answers(
+      for stage <- [
+            :received,
+            :window_confirmed,
+            :kitting,
+            :kitted,
+            :scheduled,
+            :on_site,
+            :installed
+          ],
+          do: %{order_id: "order-open", stage: stage}
+    )
   end
 
   scenario "the board shows the crew and puts the earliest window first",

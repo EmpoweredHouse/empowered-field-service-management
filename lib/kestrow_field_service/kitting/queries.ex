@@ -12,18 +12,21 @@ defmodule KestrowFieldService.Kitting.KitLinesQuery do
   alias KestrowFieldService.Kitting.ReadyBy
 
   @impl true
-  def kit_lines(%KitLines{order_id: order_id}, _ctx) do
+  def kit_lines(%KitLines{order_id: order_id, from: from}, _ctx) do
     today = Clock.current().today()
 
     Row
-    |> for_order(order_id)
+    |> for_order(order_id, from || Date.add(today, -28))
     |> order_by([r], [r.order_id, r.sku])
     |> EhOsContract.Config.fetch!(:repo).all()
     |> Enum.map(&%{&1 | ready_by: ReadyBy.line(&1, today)})
   end
 
-  defp for_order(query, nil), do: query
-  defp for_order(query, order_id), do: where(query, [r], r.order_id == ^order_id)
+  # Without an order: every line still open or ordered, and those settled since `from`.
+  defp for_order(query, nil, from),
+    do: where(query, [r], r.status in ^[:open, :ordered] or r.ready_by >= ^from)
+
+  defp for_order(query, order_id, _from), do: where(query, [r], r.order_id == ^order_id)
 end
 
 defmodule KestrowFieldService.Kitting.StockLevelsQuery do

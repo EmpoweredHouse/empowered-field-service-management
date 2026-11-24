@@ -37,7 +37,7 @@ defmodule KestrowFieldService.Planning do
   @spec crew_availability(Actor.t(), [atom()], Date.t(), Date.t(), String.t() | nil) ::
           {:ok, [map()]} | {:error, term()}
   def crew_availability(%Actor{} = actor, required, from, to, postcode) do
-    with {:ok, installers, board} <- crews(actor) do
+    with {:ok, installers, board} <- crews(actor, from) do
       {:ok, Plan.crew_availability(installers, board, required, from, to, postcode)}
     end
   end
@@ -45,7 +45,7 @@ defmodule KestrowFieldService.Planning do
   @doc "Each installer's weekdays of `from`..`to`: state, hours booked and order."
   @spec installer_load(Actor.t(), Date.t(), Date.t()) :: {:ok, [map()]} | {:error, term()}
   def installer_load(%Actor{} = actor, from, to) do
-    with {:ok, installers, board} <- crews(actor) do
+    with {:ok, installers, board} <- crews(actor, from) do
       {:ok, Plan.installer_load(installers, references(board), from, to)}
     end
   end
@@ -53,7 +53,7 @@ defmodule KestrowFieldService.Planning do
   @doc "Capacity in crew-days for `weeks` weeks from the week of `from`, by qualification set."
   @spec crew_capacity(Actor.t(), Date.t(), pos_integer()) :: {:ok, [map()]} | {:error, term()}
   def crew_capacity(%Actor{} = actor, from, weeks) when weeks > 0 do
-    with {:ok, installers, board} <- crews(actor) do
+    with {:ok, installers, board} <- crews(actor, from) do
       {:ok, Plan.crew_capacity(installers, board, from, weeks)}
     end
   end
@@ -61,7 +61,7 @@ defmodule KestrowFieldService.Planning do
   @doc "Booked, soft and roster hours for each week `from`..`to` touches."
   @spec utilisation_by_week(Actor.t(), Date.t(), Date.t()) :: {:ok, [map()]} | {:error, term()}
   def utilisation_by_week(%Actor{} = actor, from, to) do
-    with {:ok, installers, board} <- crews(actor) do
+    with {:ok, installers, board} <- crews(actor, from) do
       {:ok, Plan.utilisation_by_week(installers, board, from, to)}
     end
   end
@@ -91,7 +91,7 @@ defmodule KestrowFieldService.Planning do
   """
   @spec promise_outcomes(Actor.t(), Date.t(), Date.t()) :: {:ok, [map()]} | {:error, term()}
   def promise_outcomes(%Actor{} = actor, from, to) do
-    with {:ok, board} <- ask(actor, "schedule_board", %{}) do
+    with {:ok, board} <- ask(actor, "schedule_board", %{"from" => Date.to_iso8601(from)}) do
       references = references(board)
       orders = Map.new(board, &{run_key(&1.order_id), &1.order_id})
       since = Clock.midnight(from)
@@ -109,9 +109,10 @@ defmodule KestrowFieldService.Planning do
     end
   end
 
-  defp crews(actor) do
+  # The board from the view's first day: an order installed before it books no day the view shows.
+  defp crews(actor, from) do
     with {:ok, roster} <- ask(actor, "installers", %{}),
-         {:ok, board} <- ask(actor, "schedule_board", %{}) do
+         {:ok, board} <- ask(actor, "schedule_board", %{"from" => Date.to_iso8601(from)}) do
       {:ok, Plan.installers(roster, board), board}
     end
   end
