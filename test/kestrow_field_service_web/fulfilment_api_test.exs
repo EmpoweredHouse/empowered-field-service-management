@@ -552,7 +552,8 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
   end
 
   test "a window opens on its first day", %{conn: conn, tokens: t} do
-    today = Date.utc_today()
+    # Tuesday 24 November 2026, 09:00: a window confirmed for that day and the next.
+    today = ~D[2026-11-24]
     order_id = Ecto.UUID.generate()
 
     order =
@@ -562,11 +563,15 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
         requested_to: Date.add(today, 7)
       )
 
-    ok!(command(conn, t.sales, "accept_order", order))
-    window = %{order_id: order_id, window_from: today, window_to: Date.add(today, 1)}
-    ok!(command(conn, t.planner, "confirm_window", window))
-    EhOsContract.Testing.drain()
-    EhOsContract.Testing.drain()
+    EhOsContract.Clock.at(~U[2026-11-24 09:00:00Z], fn ->
+      sales = credential("u-sales", [capability("accept_order")])
+      planner = credential("u-planner", [capability("confirm_window")])
+      ok!(command(conn, sales, "accept_order", order))
+      window = %{order_id: order_id, window_from: today, window_to: Date.add(today, 1)}
+      ok!(command(conn, planner, "confirm_window", window))
+      EhOsContract.Testing.drain()
+      EhOsContract.Testing.drain()
+    end)
 
     on_site =
       Enum.find(

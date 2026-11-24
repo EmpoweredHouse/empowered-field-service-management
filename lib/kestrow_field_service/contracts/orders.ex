@@ -103,6 +103,12 @@ defmodule KestrowFieldService.Contracts.Orders do
     )
 
     invariant(
+      :window_on_working_days,
+      "A window starts and ends on a working day: Monday to Friday, but England and Wales's " <>
+        "bank holidays"
+    )
+
+    invariant(
       :window_agreed_with_customer,
       "A window is confirmed inside the window the customer requested, or as proposed to them"
     )
@@ -180,7 +186,8 @@ defmodule KestrowFieldService.Contracts.Orders do
         :window_settled_once,
         :window_in_order,
         :window_at_most_two_weeks,
-        :window_not_in_the_past
+        :window_not_in_the_past,
+        :window_on_working_days
       ],
       from: [:received, :window_proposed],
       or_rejects: :window_settled_once do
@@ -196,6 +203,7 @@ defmodule KestrowFieldService.Contracts.Orders do
         :window_in_order,
         :window_at_most_two_weeks,
         :window_not_in_the_past,
+        :window_on_working_days,
         :window_agreed_with_customer
       ],
       from: [:received, :window_proposed],
@@ -211,7 +219,8 @@ defmodule KestrowFieldService.Contracts.Orders do
         :only_a_confirmed_window_changes,
         :window_in_order,
         :window_at_most_two_weeks,
-        :window_not_in_the_past
+        :window_not_in_the_past,
+        :window_on_working_days
       ],
       from: [:window_confirmed, :on_site, :site_not_ready],
       or_rejects: :only_a_confirmed_window_changes do
@@ -1130,6 +1139,51 @@ defmodule KestrowFieldService.Contracts.Orders do
     })
 
     rejected(:window_not_in_the_past)
+  end
+
+  # 2027-01-16 is a Saturday, 2027-01-17 a Sunday.
+  scenario "a window is not proposed to start on a weekend" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    command(:propose_window, %{
+      order_id: "order-1",
+      window_from: "2027-01-16",
+      window_to: "2027-01-19"
+    })
+
+    rejected(:window_on_working_days)
+  end
+
+  scenario "a window is not confirmed to end on a weekend" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    command(:confirm_window, %{
+      order_id: "order-1",
+      window_from: "2027-01-13",
+      window_to: "2027-01-17"
+    })
+
+    rejected(:window_on_working_days)
+  end
+
+  # Boxing Day 2026 is a Saturday, so its bank holiday is Monday 28 December.
+  scenario "a window is not rescheduled to start on a bank holiday" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"))
+
+    given(:window_confirmed, %{
+      order_id: "order-1",
+      window_from: "2027-01-12",
+      window_to: "2027-01-13"
+    })
+
+    command(:reschedule_window, %{
+      order_id: "order-1",
+      window_from: "2026-12-28",
+      window_to: "2026-12-30",
+      reason: :customer_request
+    })
+
+    rejected(:window_on_working_days)
   end
 
   scenario "a window starting today is confirmed" do

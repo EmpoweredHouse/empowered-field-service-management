@@ -10,6 +10,8 @@ defmodule KestrowFieldService.Fulfilment.Installation do
 
   use KestrowFieldService.Contracts.Orders, aggregate: :installation
 
+  alias KestrowFieldService.Contracts.Orders.DomainServices.InstallationCalendar
+
   @longest_window_days 14
   @most_units 1_000
   @longest_lead_days 365
@@ -161,10 +163,20 @@ defmodule KestrowFieldService.Fulfilment.Installation do
 
   defp window_rules(%{window_from: from, window_to: to} = command) do
     cond do
-      before?(to, from) -> reject(:window_in_order)
-      Date.diff(to, from) + 1 > @longest_window_days -> reject(:window_at_most_two_weeks)
-      before?(from, today(command)) -> reject(:window_not_in_the_past)
-      true -> :ok
+      before?(to, from) ->
+        reject(:window_in_order)
+
+      Date.diff(to, from) + 1 > @longest_window_days ->
+        reject(:window_at_most_two_weeks)
+
+      before?(from, today(command)) ->
+        reject(:window_not_in_the_past)
+
+      not (InstallationCalendar.working_day(from) and InstallationCalendar.working_day(to)) ->
+        reject(:window_on_working_days)
+
+      true ->
+        :ok
     end
   end
 
