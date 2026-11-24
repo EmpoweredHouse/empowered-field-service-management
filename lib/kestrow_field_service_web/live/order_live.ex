@@ -7,7 +7,7 @@ defmodule KestrowFieldServiceWeb.OrderLive do
   use KestrowFieldServiceWeb, :live_view
 
   alias EhOsContract.Auth.Session
-  alias KestrowFieldService.OrderView
+  alias KestrowFieldService.{OrderView, Shell}
   alias KestrowFieldServiceWeb.{OrderComponents, Orders, Reschedule}
 
   on_mount {KestrowFieldServiceWeb.SignedIn, :planner}
@@ -65,8 +65,12 @@ defmodule KestrowFieldServiceWeb.OrderLive do
     with {:ok, actor} <- Session.actor(socket.assigns.session),
          {:ok, _receipt} <-
            OrderView.reschedule(actor, order.order_id, params, socket.assigns.key) do
+      # A window moved off its crew's days waits for a crew again: the sidebar counts it.
       {:noreply,
-       socket |> assign(rescheduling: nil, refusal: nil, key: Ecto.UUID.generate()) |> load()}
+       socket
+       |> assign(rescheduling: nil, refusal: nil, key: Ecto.UUID.generate())
+       |> assign(:counts, Shell.counts(actor))
+       |> load()}
     else
       {:error, reason} ->
         {:noreply, assign(socket, rescheduling: params, refusal: Reschedule.refusal(reason))}

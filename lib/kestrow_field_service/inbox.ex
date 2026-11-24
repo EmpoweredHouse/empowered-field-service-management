@@ -17,8 +17,9 @@ defmodule KestrowFieldService.Inbox do
 
   @doc """
   The inbox now, with the order `reference` (or id) chosen, else the first waiting. Answers the
-  time, the three lists, the overdue count, the twelve weeks' record and the chosen order with
-  what fits it, or why it cannot be read.
+  time, the three lists, the overdue count, how many confirmed orders wait for a crew (an answer
+  here adds one), the twelve weeks' record and the chosen order with what fits it, or why it
+  cannot be read.
   """
   @spec view(Actor.t(), String.t() | nil) :: {:ok, map()} | {:error, term()}
   def view(%Actor{} = actor, reference \\ nil) do
@@ -33,6 +34,7 @@ defmodule KestrowFieldService.Inbox do
        Map.merge(lists, %{
          now: now,
          overdue: Enum.count(lists.waiting, &(DateTime.compare(&1.deadline_at, now) == :lt)),
+         crews_waiting: Enum.count(board, &KestrowFieldService.Crews.waiting?/1),
          record: summary(record),
          chosen: chosen
        })}
@@ -80,7 +82,7 @@ defmodule KestrowFieldService.Inbox do
 
   defp lists(actor, board, today) do
     waiting =
-      board |> Enum.filter(&(&1.status == :received)) |> Enum.sort_by(& &1.received_at, DateTime)
+      board |> Enum.filter(&waiting?/1) |> Enum.sort_by(& &1.received_at, DateTime)
 
     proposed = Enum.filter(board, &(&1.status == :window_proposed))
 

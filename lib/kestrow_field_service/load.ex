@@ -18,7 +18,7 @@ defmodule KestrowFieldService.Load do
   """
 
   alias EhOsContract.Actor
-  alias KestrowFieldService.{Ask, Clock, Planning, Schedule}
+  alias KestrowFieldService.{Ask, Clock, Crews, Planning, Schedule}
 
   @weeks 8
 
@@ -62,7 +62,7 @@ defmodule KestrowFieldService.Load do
          firm: Map.new(firm, &{&1.installer_id, firm_days(&1.days, firm_from)}),
          rows: rows(load, roster, board),
          pairs: Map.new(pairs, &{&1.day, &1.pairs_overall}),
-         no_crew: Enum.filter(board, &(&1.status == :window_confirmed and not &1.crew_assigned)),
+         no_crew: Enum.filter(board, &Crews.waiting?/1),
          undated: undated,
          board: Map.new(named, &{&1.order_id, &1})
        }}
@@ -140,7 +140,7 @@ defmodule KestrowFieldService.Load do
   # For each confirmed order with no crew yet, the two installers suggested first.
   defp suggested(actor, board) do
     board
-    |> Enum.filter(&(&1.status == :window_confirmed and not &1.crew_assigned))
+    |> Enum.filter(&Crews.waiting?/1)
     |> Enum.reduce_while({:ok, %{}}, fn order, {:ok, acc} ->
       case Ask.query(actor, "suggest_crew", %{"order_id" => order.order_id}) do
         {:ok, rows} ->

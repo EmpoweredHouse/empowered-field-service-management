@@ -44,6 +44,7 @@ defmodule KestrowFieldServiceWeb.TimelineLiveTest do
       |> render_submit()
 
       assert has_element?(view, ".sub", "Mon 14 – Fri 18 Dec")
+      assert has_element?(view, "#nav-crews-count-2", "2")
     end
 
     test "a window only proposed is called so, and a long axis labels only the weeks that fit",

@@ -186,7 +186,10 @@ defmodule KestrowFieldServiceWeb.InboxLive do
         arrived: arrived,
         pulse: pulse(socket.assigns, seen, count)
       )
-      |> assign(:counts, Map.put(socket.assigns.counts, :inbox, count))
+      |> assign(
+        :counts,
+        Map.merge(socket.assigns.counts, %{inbox: count, crews: view.crews_waiting})
+      )
     else
       {:error, reason} -> assign(socket, error: reason, view: Map.get(socket.assigns, :view))
     end
