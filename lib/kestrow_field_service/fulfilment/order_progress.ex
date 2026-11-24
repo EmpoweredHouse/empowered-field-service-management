@@ -16,7 +16,7 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
 
   alias KestrowFieldService.Arrivals
   alias KestrowFieldService.Domain.Values.CrewMember
-  alias KestrowFieldService.Fulfilment.{Progress, Regions}
+  alias KestrowFieldService.Fulfilment.{Progress, Regions, Requirements}
 
   @impl true
   def order_accepted(%OrderAccepted{} = event) do
@@ -29,8 +29,7 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
       region: Regions.of_postcode(event.postcode),
       requested_from: event.requested_from,
       requested_to: event.requested_to,
-      required_qualifications:
-        event.lines |> Enum.flat_map(& &1.required_qualifications) |> Enum.uniq(),
+      required_qualifications: Requirements.of(event.lines),
       install_minutes:
         Enum.sum(for line <- event.lines, do: line.quantity * line.install_minutes_per_unit),
       status: :received,

@@ -13,7 +13,7 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
   use KestrowFieldService.Contracts.Orders, dcb: :crew_booking
 
   alias KestrowFieldService.Domain.Values.{Booking, HeldQualification, UnavailableDays}
-  alias KestrowFieldService.Fulfilment.Crew
+  alias KestrowFieldService.Fulfilment.{Crew, Requirements}
 
   @refusals %{
     on_the_crew: :on_the_crew_once,
@@ -59,7 +59,7 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
 
   @impl true
   def evolve(state, %OrderAccepted{lines: lines}) do
-    required = lines |> Enum.flat_map(& &1.required_qualifications) |> Enum.uniq()
+    required = Requirements.of(lines)
     %{state | required_qualifications: required}
   end
 

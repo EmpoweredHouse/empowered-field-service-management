@@ -7,11 +7,11 @@ defmodule KestrowFieldService.Fulfilment.CrewSuggestions do
 
   use KestrowFieldService.Contracts.Orders, read_model: :crew_suggestions
 
-  alias KestrowFieldService.Fulfilment.CrewCalendar
+  alias KestrowFieldService.Fulfilment.{CrewCalendar, Requirements}
 
   @impl true
   def order_accepted(%OrderAccepted{} = e) do
-    required = e.lines |> Enum.flat_map(& &1.required_qualifications) |> Enum.uniq()
+    required = Requirements.of(e.lines)
     CrewCalendar.put_order(e.order_id, required, e.postcode, e.requested_from, e.requested_to)
   end
 

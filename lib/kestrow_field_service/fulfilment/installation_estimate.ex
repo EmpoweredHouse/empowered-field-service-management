@@ -9,7 +9,7 @@ defmodule KestrowFieldService.Fulfilment.InstallationEstimate do
 
   use KestrowFieldService.Contracts.Orders, read_model: :installation_estimate
 
-  alias KestrowFieldService.Fulfilment.{CrewCalendar, Regions}
+  alias KestrowFieldService.Fulfilment.{CrewCalendar, Regions, Requirements}
 
   @impl true
   def installer_registered(%InstallerRegistered{} = e),
@@ -25,7 +25,7 @@ defmodule KestrowFieldService.Fulfilment.InstallationEstimate do
 
   @impl true
   def order_accepted(%OrderAccepted{} = e) do
-    required = e.lines |> Enum.flat_map(& &1.required_qualifications) |> Enum.uniq()
+    required = Requirements.of(e.lines)
     CrewCalendar.put_hold(e.order_id, Regions.of_postcode(e.postcode), required)
   end
 
