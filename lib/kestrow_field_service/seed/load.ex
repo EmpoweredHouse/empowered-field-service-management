@@ -30,7 +30,7 @@ defmodule KestrowFieldService.Seed.Load do
   @type outcome :: :added | :already | :awaited
 
   @doc """
-  Sends `steps` (the whole story unless given) through `req`, a `Req.Request` whose `base_url`
+  Sends `steps` (the `:small` telling unless given) through `req`, a `Req.Request` whose `base_url`
   is the installation's address. `tokens` maps each person's key in `Story.people/0` to a
   credential; `settle` runs before each look for a reaction's work (`Process.sleep/1` by
   default), and `wait` is how many looks it takes before giving up (600). `log` is called with
@@ -39,7 +39,7 @@ defmodule KestrowFieldService.Seed.Load do
   """
   @spec run(keyword()) :: [{String.t(), outcome()}]
   def run(opts) do
-    steps = Keyword.get_lazy(opts, :steps, &Story.steps/0)
+    steps = Keyword.get_lazy(opts, :steps, fn -> Story.steps(:small) end)
 
     context = %{
       req: Keyword.fetch!(opts, :req),

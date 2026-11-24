@@ -26,11 +26,21 @@ defmodule KestrowFieldService.Seed.Story do
     older ones the design's own. Stock is counted on 23 October, so the first orders' kits open
     to order and the next ones' from stock, and again on 25 November, before KO-0093.
 
-  `steps/0` is the whole story, to 15:30 on 25 November; `steps/1` cuts it at a moment, such as
-  `handover/0`, before Sales hands KQ-0147 over. A new policy or process manager takes what the
-  log holds as history, so the seed opens the orders' kits and the windows that have begun, and
-  releases a rescheduled crew, itself, as `open_kit` and `installation_window` would: those
-  steps are `by: :reaction`.
+  **Two tellings.** `:small` stops at the story's present, 08:40 on 25 November, Sales' own
+  present: nothing Sales has not handed over in its seed, so KQ-0147, handed over live, takes
+  the next number, KO-0093. `:full` is the whole story, to 15:30, for the design's screens.
+  `steps/1` gives either, or the story before any moment.
+
+  **Times move with the day the seed runs** (`shift/2`): each step is stamped its time in the
+  story plus how far the present is from now, as Sales' seed moves its own, so the two apps'
+  histories meet. The business dates stay: the windows, days off, certificates and expected
+  deliveries are the design's. So the move is bounded by what keeps every site report inside its
+  window, and a window opens at midnight of its first day, as `installation_window` opens it,
+  whatever the move.
+
+  A new policy or process manager takes what the log holds as history, so the seed opens the
+  orders' kits and the windows that have begun, and releases a rescheduled crew, itself, as
+  `open_kit` and `installation_window` would: those steps are `by: :reaction`.
   """
 
   alias KestrowFieldService.Contracts.{Kitting, Orders, Workforce}
@@ -120,6 +130,7 @@ defmodule KestrowFieldService.Seed.Story do
   ]
 
   @handover ~U[2026-11-25 10:12:00Z]
+  @presents %{small: ~U[2026-11-25 08:40:00Z], full: ~U[2026-11-25 15:30:00Z]}
 
   @doc """
   The people who send the story's steps: their key in a step's `by`, the id the story gives them
@@ -142,9 +153,40 @@ defmodule KestrowFieldService.Seed.Story do
       end
   end
 
-  @doc "The moment Sales hands KQ-0147 over, which becomes KO-0093: 10:12 on 25 November 2026."
-  @spec handover() :: DateTime.t()
-  def handover, do: @handover
+  @doc "The story's present in a telling: 08:40 on 25 November for `:small`, 15:30 for `:full`."
+  @spec present(:small | :full) :: DateTime.t()
+  def present(telling), do: Map.fetch!(@presents, telling)
+
+  @doc """
+  How far to move the story's times so that its present is `now`, in microseconds, within the
+  bounds that keep every site report on a day of its window (`shift_bounds/1`).
+  """
+  @spec shift(:small | :full, DateTime.t()) :: integer()
+  def shift(telling, now) do
+    {earliest, latest} = shift_bounds(steps(telling))
+    now |> DateTime.diff(present(telling), :microsecond) |> max(earliest) |> min(latest)
+  end
+
+  @doc """
+  The moves that keep each site report of `steps` within its window, its first day's midnight
+  to its last day's end: the latest of the earliest and the earliest of the latest.
+  """
+  @spec shift_bounds([Step.t()]) :: {integer(), integer()}
+  def shift_bounds(steps) do
+    bounds =
+      for {report, {from, to}} <- site_reports(steps) do
+        {DateTime.diff(midnight(from), report.at, :microsecond),
+         DateTime.diff(midnight(Date.add(to, 1)), report.at, :microsecond) - 1}
+      end
+
+    {bounds |> Enum.map(&elem(&1, 0)) |> Enum.max(),
+     bounds |> Enum.map(&elem(&1, 1)) |> Enum.min()}
+  end
+
+  @doc "Whether a step keeps its time in the story whatever the move: a window opening at midnight."
+  @spec fixed?(Step.t()) :: boolean()
+  def fixed?(%Step{command: %Order.OpenWindow{}}), do: true
+  def fixed?(%Step{}), do: false
 
   @doc "The whole story's steps, in the order of their times."
   @spec steps() :: [Step.t()]
@@ -166,9 +208,13 @@ defmodule KestrowFieldService.Seed.Story do
     |> Enum.sort_by(& &1.at, DateTime)
   end
 
-  @doc "The story's steps before `moment`."
-  @spec steps(DateTime.t()) :: [Step.t()]
-  def steps(moment), do: Enum.filter(steps(), &(DateTime.compare(&1.at, moment) == :lt))
+  @doc "The steps of a telling (`:small` or `:full`), or of the whole story before `moment`."
+  @spec steps(:small | :full | DateTime.t()) :: [Step.t()]
+  def steps(:full), do: steps()
+  def steps(:small), do: steps(present(:small))
+
+  def steps(%DateTime{} = moment),
+    do: Enum.filter(steps(), &(DateTime.compare(&1.at, moment) == :lt))
 
   @doc "The id the story gives order KO-00`number`."
   @spec order_id(80..95) :: String.t()
@@ -647,6 +693,29 @@ defmodule KestrowFieldService.Seed.Story do
     end
     |> timed(at, 10, :andy)
   end
+
+  # Each report from site with the window it was confirmed or rescheduled to before it.
+  defp site_reports(steps) do
+    {reports, _windows} =
+      Enum.flat_map_reduce(steps, %{}, fn %Step{command: command} = step, windows ->
+        case command do
+          %{__struct__: module, order_id: order_id, window_from: from, window_to: to}
+          when module in [Order.ConfirmWindow, Order.RescheduleWindow] ->
+            {[], Map.put(windows, order_id, {from, to})}
+
+          %{__struct__: module, order_id: order_id}
+          when module in [Order.ReportOnSite, Order.ReportSiteNotReady, Order.ReportInstalled] ->
+            {[{step, Map.fetch!(windows, order_id)}], windows}
+
+          _other ->
+            {[], windows}
+        end
+      end)
+
+    reports
+  end
+
+  defp midnight(day), do: DateTime.new!(day, ~T[00:00:00], "Etc/UTC")
 
   # Steps sent one after another by one person, `gap` seconds apart from `at`.
   defp timed(steps, at, gap, by) do

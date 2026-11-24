@@ -56,7 +56,8 @@ defmodule KestrowFieldService.Seed.LoadTest do
   end
 
   test "the seed records the design's board", %{conn: conn} do
-    Seed.add("small")
+    Mox.stub(KestrowFieldService.ClockMock, :now, fn -> Story.present(:full) end)
+    Seed.add("full")
     EhOsContract.Testing.drain()
 
     assert board(conn, credential("u-planner", capabilities(:planner))) == @board
@@ -73,7 +74,8 @@ defmodule KestrowFieldService.Seed.LoadTest do
     req = Req.new(base_url: "http://localhost", plug: KestrowFieldServiceWeb.Endpoint)
     settle = fn -> EhOsContract.Testing.drain() end
 
-    outcomes = Load.run(req: req, tokens: tokens, settle: settle, wait: 3)
+    outcomes =
+      Load.run(req: req, tokens: tokens, steps: Story.steps(:full), settle: settle, wait: 3)
 
     assert Enum.frequencies_by(outcomes, &elem(&1, 1)) |> Map.keys() |> Enum.sort() ==
              [:added, :awaited]
@@ -131,7 +133,7 @@ defmodule KestrowFieldService.Seed.LoadTest do
              ["Ruth Ellison", nil, "Rachel Hirst", "Andy Kaye", "Kasia Nowak"]
 
     # A second run finds everything there already.
-    again = Load.run(req: req, tokens: tokens, settle: settle, wait: 3)
+    again = Load.run(req: req, tokens: tokens, steps: Story.steps(:full), settle: settle, wait: 3)
     assert Enum.all?(again, fn {_key, outcome} -> outcome in [:already, :awaited] end)
   end
 

@@ -6,16 +6,17 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
   application through `/api`, as the people who send each step (`KestrowFieldService.Seed.Load`).
   docs/demo-data.md says when to run it, and how to get the credentials.
 
-      mix kestrow_field_service.load [--until handover] [--remote | --dev]
+      mix kestrow_field_service.load [--profile small | full | --until <time>] [--remote | --dev]
 
   - `KESTROW_LOAD_URL`: the application's address, `http://localhost:4000` by default.
   - `KESTROW_LOAD_TOKEN_<PERSON>`: a credential for each person who sends a step, by their key in
     `Story.people/0` in capitals (`RACHEL`, `ANDY`, `RUTH`, `KASIA`, `TOM`), or else
     `KESTROW_LOAD_TOKEN_<ROLE>` for their role (`PLANNER`, `WAREHOUSE`, `SALES_COORDINATOR`,
     `INSTALLER`).
-  - `--until handover` stops before Sales hands KQ-0147 over, for a demonstration that hands it
-    over live; `--until <time>`, an ISO 8601 time in UTC, before that moment of the story, such
-    as `2026-11-25T10:13:00Z` for the inbox at 10:14, with KO-0093 handed over and not answered.
+  - `--profile` is the seed's: `small`, the default, the story to its present, 08:40 on
+    25 November, so the next order Sales hands over live becomes KO-0093; `full`, the whole story.
+    `--until <time>`, an ISO 8601 time in UTC, stops the whole story before that moment, such as
+    `2026-11-25T10:13:00Z` for the inbox at 10:14, with KO-0093 handed over and not answered.
   - `--remote` lets it load an address other than this machine's; without it the task refuses.
   - `--dev` signs in as each of the story's people through the development sign-in of a
     `mix phx.server` on this machine, with the `EH_OS_CONTRACT_DEV_TOKEN` it printed, instead of
@@ -30,7 +31,7 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
 
   alias KestrowFieldService.Seed.{Load, Story}
 
-  @switches [until: :string, remote: :boolean, dev: :boolean]
+  @switches [profile: :string, until: :string, remote: :boolean, dev: :boolean]
 
   @impl Mix.Task
   def run(args) do
@@ -44,7 +45,7 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
 
     url = System.get_env("KESTROW_LOAD_URL", "http://localhost:4000")
     local!(url, opts[:remote], opts[:dev])
-    steps = steps(opts[:until])
+    steps = steps(opts[:profile], opts[:until])
 
     Mix.shell().info("Loading #{length(steps)} steps into #{url}")
 
@@ -58,16 +59,17 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
     Mix.shell().info("Loaded.")
   end
 
-  defp steps(nil), do: Story.steps()
-  defp steps("handover"), do: Story.steps(Story.handover())
+  defp steps(nil, nil), do: Story.steps(:small)
+  defp steps("small", nil), do: Story.steps(:small)
+  defp steps("full", nil), do: Story.steps(:full)
+  defp steps(nil, moment), do: Story.steps(until!(moment))
+  defp steps(profile, nil), do: Mix.raise("--profile takes small or full, not #{profile}")
+  defp steps(_profile, _moment), do: Mix.raise("give --profile or --until, not both")
 
-  defp steps(moment) do
+  defp until!(moment) do
     case DateTime.from_iso8601(moment) do
-      {:ok, at, 0} ->
-        Story.steps(at)
-
-      _other ->
-        Mix.raise("--until takes handover or a time in UTC (2026-11-25T10:13:00Z), not #{moment}")
+      {:ok, at, 0} -> at
+      _other -> Mix.raise("--until takes a time in UTC (2026-11-25T10:13:00Z), not #{moment}")
     end
   end
 

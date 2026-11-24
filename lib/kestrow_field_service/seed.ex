@@ -22,15 +22,17 @@ defmodule KestrowFieldService.Seed do
     or secrets, and refuses the environments `:production_environments` names; `run/0` also
     refuses where `EHOS_ENVIRONMENT` names none, as EHOS always names one.
   - **`EHOS_SEED_PROFILE` chooses what `add/2` adds**: `empty`; `small`, the default, the UI
-    design's whole story to 15:30 on 25 November 2026; or `demo`, the story until Sales hands
-    KQ-0147 over, for a demonstration that hands it over live (`KestrowFieldService.Seed.Story`).
+    design's story to its present, 08:40 on 25 November 2026, which is Sales' own, so the next
+    order Sales hands over live becomes KO-0093; or `full`, the whole story to 15:30, for the
+    design's screens. Each step is stamped its time in the story moved so the present is now,
+    as Sales' seed moves its own (`KestrowFieldService.Seed.Story`).
   """
 
   alias EhOsContract.{Actor, Clock, Receipt, Rejection}
-  alias KestrowFieldService.Seed.Step
+  alias KestrowFieldService.Seed.{Step, Story}
 
   @app :kestrow_field_service
-  @profiles ["empty", "small", "demo"]
+  @profiles ["empty", "small", "full"]
 
   # The commands a person may issue that no profile issues, with why: for example
   # `AddCustomer => "its event holds a personal field, which the seed cannot seal yet"`
@@ -109,7 +111,8 @@ defmodule KestrowFieldService.Seed do
     refuse_production!(config)
     EhOsContract.Registry.load!()
 
-    {added, _receipts} = Enum.map_reduce(steps(known(profile)), %{}, &step/2)
+    {steps, shift} = steps(known(profile))
+    {added, _receipts} = Enum.map_reduce(steps, %{}, &step(&1, &2, shift))
     added
   end
 
@@ -119,18 +122,19 @@ defmodule KestrowFieldService.Seed do
 
   # A step's command is a struct, or a function of the receipts of the steps before it, keyed by
   # step, for an identity the engine generated: `fn %{"company" => r} -> ... end`.
-  defp steps("empty"), do: []
+  # Each telling's steps, with how far to move their times so its present is now.
+  defp steps("empty"), do: {[], 0}
 
-  defp steps("small"), do: KestrowFieldService.Seed.Story.steps()
+  defp steps(profile) do
+    telling = String.to_existing_atom(profile)
+    {Story.steps(telling), Story.shift(telling, KestrowFieldService.Clock.current().now())}
+  end
 
-  defp steps("demo"),
-    do: KestrowFieldService.Seed.Story.steps(KestrowFieldService.Seed.Story.handover())
-
-  defp step(%Step{key: key, contract: contract, command: build, at: at}, receipts) do
+  defp step(%Step{key: key, contract: contract, command: build} = step, receipts, shift) do
     command = command(build, receipts)
 
     {outcome, receipt} =
-      Clock.at(at, fn ->
+      Clock.at(stamp(step, shift), fn ->
         contract
         |> EhOsContract.dispatch(command,
           actor: Actor.system(:sample_data),
@@ -140,6 +144,11 @@ defmodule KestrowFieldService.Seed do
       end)
 
     {{key, command.__struct__, outcome}, Map.put(receipts, key, receipt)}
+  end
+
+  # A window opens at midnight of its first day, whenever the story is moved to.
+  defp stamp(step, shift) do
+    if Story.fixed?(step), do: step.at, else: DateTime.add(step.at, shift, :microsecond)
   end
 
   defp command(build, receipts) when is_function(build, 1), do: build.(receipts)

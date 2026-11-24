@@ -15,14 +15,21 @@ defmodule KestrowFieldServiceWeb.Pages do
   alias EhOsContract.Auth.{Session, Testing}
 
   @doc """
-  Records the `small` profile's story, the design's demo data, and runs the reactions after it,
-  as a deploy and a seed would. The first drain is the deploy: what the log held before it is
-  history.
+  Records the `full` profile's story, the design's demo data, at the story's own times (the seed
+  runs as if now were the story's present, so a page's times are the design's whatever day the
+  tests run), and runs the reactions after it, as a deploy and a seed would. The first drain is
+  the deploy: what the log held before it is history.
   """
   @spec seed!() :: :ok
   def seed! do
     EhOsContract.Testing.drain()
-    KestrowFieldService.Seed.add("small")
+
+    Mox.stub(KestrowFieldService.ClockMock, :now, fn ->
+      KestrowFieldService.Seed.Story.present(:full)
+    end)
+
+    KestrowFieldService.Seed.add("full")
+    Mox.stub_with(KestrowFieldService.ClockMock, KestrowFieldService.ClockImpl)
     EhOsContract.Testing.drain()
     :ok
   end

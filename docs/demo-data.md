@@ -16,12 +16,30 @@ too.
 
 ## The seed
 
-`EHOS_SEED_PROFILE` chooses how much of the story it records: `small`, the default, to 15:30 on
-25 November; `demo`, the story until Sales hands KQ-0147 over at 10:12, for a demonstration in
-which Sales hands it over live and it becomes KO-0093. It stamps each fact with its time in the
-story, so the history, the promise verdicts and the kits' dates are the design's on whatever day it
-runs. It records every fact as `:sample_data`, as the template's seed does, so the history names
-no person: only a credential can, and only a test builds one.
+`EHOS_SEED_PROFILE` chooses how much of the story it records:
+
+- `small`, the default and the demonstration's: the story to its present, 08:40 on 25 November,
+  which is Sales' own present. Nothing Sales has not handed over in its own seed is here, so the
+  order Sales hands over live takes the next number, KO-0093, as the sequence gives it.
+- `full`: the whole story, to 15:30, for the design's screens and the pages' tests.
+
+**Times move with the day it runs**, as Sales' seed moves its own: each fact is stamped its time
+in the story plus how far the present is from now (`Story.shift/2`), so the two apps' histories
+meet, and an answer due "in 4 h" is due four hours after its handover, today. The business dates
+stay the design's: windows, days off, certificates, expected deliveries. Two things keep them
+apart:
+
+- A window opens at midnight of its first day, as `installation_window` opens it, whatever the
+  move.
+- The move stops where a site report would leave its window. That is from 00:59 on 25 November
+  (KO-0087's crew reached site at 07:41 on its window's first day) to 00:35 on 28 November
+  (its site-not-ready, two days before its window ended). A seed run earlier or later is moved
+  to the nearest end, so its history starts some hours in the future, or ends some days in the
+  past.
+
+So the demonstration's environment is best seeded on its day, after 01:00. The seed records every
+fact as `:sample_data`, as the template's seed does, so the history names no person: only a
+credential can, and only a test builds one.
 
 ## The load
 
@@ -46,8 +64,8 @@ export KESTROW_LOAD_TOKEN_RUTH=…     # or KESTROW_LOAD_TOKEN_SALES_COORDINATOR
 export KESTROW_LOAD_TOKEN_ANDY=…     # or KESTROW_LOAD_TOKEN_WAREHOUSE
 export KESTROW_LOAD_TOKEN_KASIA=…    # or KESTROW_LOAD_TOKEN_INSTALLER, for both installers
 export KESTROW_LOAD_TOKEN_TOM=…
-mix kestrow_field_service.load --remote                    # the whole story
-mix kestrow_field_service.load --remote --until handover   # stop before KQ-0147
+mix kestrow_field_service.load --remote                  # the story to 08:40 on 25 November
+mix kestrow_field_service.load --remote --profile full   # the whole story
 mix kestrow_field_service.load --dev --until 2026-11-25T10:13:00Z   # the inbox at 10:14
 ```
 
@@ -93,10 +111,15 @@ does not name, and everyone while EHOS refuses, has no name, and a page shows th
 
 ## Decisions
 
-- **One story, two ways in.** The seed and the load share `Story.steps/0`, so the demo's data is
+- **One story, two ways in.** The seed and the load share `Story.steps/1`, so the demo's data is
   written once and the load is the seed's own steps. Rejected: a fixture file the load reads,
   which the seed would not follow.
-- **The seed stamps the story's times** (`EhOsContract.Clock.at/2`), so a page shows the design's
-  times and dates. The load cannot: `/api` stamps the present.
+- **The seed moves the story to now** (`EhOsContract.Clock.at/2`), as Sales' does, so the apps'
+  histories meet and nothing is in the future. It is bounded so that no site report leaves its
+  window. Rejected: the story's own times, which put the history in the future when seeded before
+  25 November. Also rejected: an unbounded move, which seeded a day early puts KO-0089's crew on
+  site on the Sunday before its window. The load cannot move anything: `/api` stamps the present.
+- **The default is Sales' present**, so the demonstration needs nobody to remember a profile, and
+  the next number is the sequence's. `full` keeps the design's later screens.
 - **The load waits for reactions, never sends their commands**: a running installation's
   `open_kit` and `installation_window` take them, and a person may not.
