@@ -37,12 +37,13 @@ defmodule KestrowFieldServiceWeb.InboxLive do
      |> assign(:seen, nil)
      |> assign(:arrived, MapSet.new())
      |> assign(:pulse, nil)
+     |> assign(:just_answered, nil)
      |> assign(:key, Ecto.UUID.generate())}
   end
 
   @impl true
   def handle_params(params, _uri, socket) do
-    {:noreply, socket |> assign(:reference, params["order"]) |> load()}
+    {:noreply, socket |> assign(reference: params["order"], just_answered: nil) |> load()}
   end
 
   @impl true
@@ -120,6 +121,7 @@ defmodule KestrowFieldServiceWeb.InboxLive do
        socket
        |> assign(mode: :confirm, proposal: nil, refusal: nil, key: Ecto.UUID.generate())
        |> assign(:reference, socket.assigns.view.chosen.order_reference)
+       |> assign(:just_answered, socket.assigns.view.chosen.order_id)
        |> load()}
     else
       {:error, reason} -> {:noreply, socket |> assign(:refusal, reason) |> load()}
@@ -192,6 +194,7 @@ defmodule KestrowFieldServiceWeb.InboxLive do
         proposal={@proposal}
         refusal={@refusal}
         arrived={@arrived}
+        just_answered={@just_answered}
         key={@key}
       />
     </Layouts.app>

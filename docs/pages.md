@@ -36,7 +36,10 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
   outside every layer so it wins over daisyUI's classes of the same names. The tokens the canvas
   adds or changes are set at the end of `app.css` (docs/platform-issues.md).
 - **Motion** is the canvas's keyframes on the system's durations; all of it stops under
-  `prefers-reduced-motion`, and none of it carries information the page does not also show.
+  `prefers-reduced-motion`, and none of it carries information the page does not also show. A
+  moment plays once, where it happens: the sidebar's Inbox count glows only when it rose on the
+  open inbox, and the confirm's disc, check and sealed bar only for the answer given on that page;
+  chosen again, or opened later, they are drawn still.
 - **An order Sales hands over reaches the inbox at once**: `order_progress` announces each order
   it takes (`KestrowFieldService.Arrivals`, on Phoenix.PubSub), from inside the transaction that
   accepts it, so the inbox looks again every 100 ms until it can read it, and it drops in at the

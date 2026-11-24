@@ -59,6 +59,25 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
              )
     end
 
+    test "the answer given here celebrates once; chosen again, or opened later, it is drawn still",
+         %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0095")
+
+      view |> element("#confirm") |> render_click()
+
+      assert celebrating?(view)
+
+      view |> element("#answered-KO-0095") |> render_click()
+
+      assert has_element?(view, "#outcome", "Window confirmed")
+      assert still?(view)
+
+      {:ok, later, _html} = live(conn, ~p"/inbox?order=KO-0095")
+
+      assert has_element?(later, "#outcome", "Window confirmed")
+      assert still?(later)
+    end
+
     test "proposing another window waits for the customer", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0095")
 
@@ -95,6 +114,7 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
 
       assert has_element?(view, "#refusal", "Someone answered this order a moment ago.")
       assert has_element?(view, "#outcome", "Window confirmed")
+      assert still?(view)
     end
 
     test "a new order from Sales drops in at the top at once, without waiting for the next look",
@@ -158,6 +178,20 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
         window_to: Date.to_iso8601(order.requested_from)
       })
     )
+  end
+
+  # The disc glows, the check draws itself and the promise bar seals.
+  defp celebrating?(view) do
+    has_element?(view, "#outcome-disc.pulse-once") and
+      has_element?(view, "#outcome path.check-draw") and
+      view |> element("#outcome-seal") |> render() =~ "kfs-seal"
+  end
+
+  # None of the three moves: the disc, the check and the bar are drawn as they end.
+  defp still?(view) do
+    not has_element?(view, "#outcome-disc.pulse-once") and
+      not has_element?(view, "#outcome path.check-draw") and
+      not (view |> element("#outcome-seal") |> render() =~ "kfs-seal")
   end
 
   defp hand_over(conn) do

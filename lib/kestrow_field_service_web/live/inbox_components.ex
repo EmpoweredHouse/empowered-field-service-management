@@ -18,6 +18,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
   attr :proposal, :map, default: nil
   attr :refusal, :any, default: nil
   attr :arrived, :any, required: true
+  attr :just_answered, :string, default: nil, doc: "the order answered on this page just now"
   attr :key, :string, required: true
 
   def page(%{view: nil, error: error} = assigns) when error != nil do
@@ -137,6 +138,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
           mode={@mode}
           proposal={@proposal}
           refusal={@refusal}
+          fresh={@view.chosen.order_id == @just_answered}
           key={@key}
         />
         <section
@@ -241,6 +243,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
   attr :mode, :atom, required: true
   attr :proposal, :map, default: nil
   attr :refusal, :any, default: nil
+  attr :fresh, :boolean, default: false
   attr :key, :string, required: true
 
   defp decision(assigns) do
@@ -264,7 +267,12 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
         proposal={@proposal}
         refusal={@refusal}
       />
-      <.answered :if={@order.status != :received} order={@order} refusal={@refusal} />
+      <.answered
+        :if={@order.status != :received}
+        order={@order}
+        refusal={@refusal}
+        fresh={@fresh}
+      />
     </section>
     """
   end
@@ -518,7 +526,10 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
 
   attr :order, :map, required: true
   attr :refusal, :any, default: nil
+  attr :fresh, :boolean, default: false, doc: "answered on this page just now: it celebrates"
 
+  # The disc's glow, the check drawn and the promise sealed play for an answer given on this page
+  # just now; an answer chosen later is drawn as it ends.
   defp answered(assigns) do
     ~H"""
     <div
@@ -526,7 +537,8 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
       id="outcome"
     >
       <div
-        class="pulse-once"
+        class={@fresh && "pulse-once"}
+        id="outcome-disc"
         style="width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--lime);"
       >
         <svg
@@ -539,7 +551,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
           stroke-linejoin="miter"
           aria-hidden="true"
         >
-          <path class="check-draw" d="M20 6 9 17l-5-5"></path>
+          <path class={@fresh && "check-draw"} d="M20 6 9 17l-5-5"></path>
         </svg>
       </div>
       <p :if={@refusal} class="err" id="refusal">{refusal(@refusal)}</p>
@@ -556,7 +568,10 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
         style="--i: 3; width: 400px; display: flex; flex-direction: column; gap: 6px; white-space: nowrap;"
       >
         <div style="position: relative; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden;">
-          <div style={"position: absolute; inset: 0; background: var(--accent-mark); border-radius: 3px; transform-origin: right center; animation: kfs-seal 700ms var(--ease) both; --left: #{spare_share(@order)};"}>
+          <div
+            id="outcome-seal"
+            style={"position: absolute; inset: 0; background: var(--accent-mark); border-radius: 3px; transform-origin: right center; #{seal(@fresh, @order)}"}
+          >
           </div>
         </div>
         <div class="num t3" style="font-size: 11px; display: flex; justify-content: space-between;">
@@ -875,6 +890,11 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
 
   defp answer_line(order),
     do: "Confirmed #{Format.range(order.confirmed_from, order.confirmed_to)}"
+
+  defp seal(true, order),
+    do: "animation: kfs-seal 700ms var(--ease) both; --left: #{spare_share(order)};"
+
+  defp seal(false, _order), do: ""
 
   defp outcome_title(%{status: :window_proposed}), do: "Window proposed"
   defp outcome_title(_order), do: "Window confirmed"
