@@ -61,7 +61,7 @@ jobs:
           app-id: ${{ secrets.EHOS_CI_APP_ID }}
           private-key: ${{ secrets.EHOS_CI_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: eh-os-contract,ehos-tools
+          repositories: ehos_contract,ehos-tools
           permission-contents: read
       - run: mix local.hex --force --if-missing
       # Git reads the token from this step's environment alone, as in CI.

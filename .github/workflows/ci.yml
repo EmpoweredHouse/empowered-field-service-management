@@ -115,7 +115,7 @@ jobs:
           app-id: ${{ secrets.EHOS_CI_APP_ID }}
           private-key: ${{ secrets.EHOS_CI_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: eh-os-contract,ehos-tools
+          repositories: ehos_contract,ehos-tools
           permission-contents: read
       # The newest Hex, even where mise-action's cache restores an older one with the toolchain:
       # the audit below needs Hex 2.6.0 or later.
@@ -196,7 +196,7 @@ jobs:
           app-id: ${{ secrets.EHOS_CI_APP_ID }}
           private-key: ${{ secrets.EHOS_CI_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: eh-os-contract,ehos-tools
+          repositories: ehos_contract,ehos-tools
           permission-contents: read
       # An image name is lowercase; the repository's name may not be.
       - id: name
