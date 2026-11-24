@@ -78,6 +78,11 @@ mix kestrow_field_service.load --dev --until 2026-11-25T10:13:00Z   # the inbox 
   idempotency key on every run, so a second run adds only what is missing.
 - `--remote` is what lets it send to an address other than this machine's.
 
+**It replays the story only before its dates.** A window that starts before the day it is sent
+is refused (`window_not_in_the_past`), as any planner's would be. So from 2 November 2026 the load
+stops at KO-0087, whose requested window ended on 20 November, and the seed is the way to get the
+story in. The load test sends each step at its story time (`around:`) to hold the two to one board.
+
 **What differs from the seed**: the installation stamps the time the load runs, not the story's.
 So the history and the promise verdicts are today's; a kit's ready-by date counts from today; a
 window whose first day has passed opens as soon as it is confirmed; and the history names the

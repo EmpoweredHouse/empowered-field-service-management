@@ -64,7 +64,11 @@ defmodule KestrowFieldService.Seed.LoadTest do
   end
 
   test "the load sends the same story through /api, each step as its person", %{conn: conn} do
-    tokens = Map.new(Story.people(), &{&1.key, credential(&1.person_id, capabilities(&1.role))})
+    # Each credential is made when it is used, so one sent at the story's time is valid then.
+    tokens =
+      Map.new(Story.people(), fn person ->
+        {person.key, fn -> credential(person.person_id, capabilities(person.role)) end}
+      end)
 
     stub_people(
       for person <- Story.people(),
@@ -74,18 +78,29 @@ defmodule KestrowFieldService.Seed.LoadTest do
     req = Req.new(base_url: "http://localhost", plug: KestrowFieldServiceWeb.Endpoint)
     settle = fn -> EhOsContract.Testing.drain() end
 
+    # The endpoint runs in this process, so each step is sent at its time in the story, as the
+    # seed records it: a window in the past is refused.
+    at_story_time = fn step, send -> EhOsContract.Clock.at(step.at, send) end
+
     outcomes =
-      Load.run(req: req, tokens: tokens, steps: Story.steps(:full), settle: settle, wait: 3)
+      Load.run(
+        req: req,
+        tokens: tokens,
+        steps: Story.steps(:full),
+        settle: settle,
+        wait: 3,
+        around: at_story_time
+      )
 
     assert Enum.frequencies_by(outcomes, &elem(&1, 1)) |> Map.keys() |> Enum.sort() ==
              [:added, :awaited]
 
-    assert board(conn, tokens.rachel) == @board
+    assert board(conn, tokens.rachel.()) == @board
 
     # Who acted is the person whose credential sent it, and the reactions are field service's.
     history =
       conn
-      |> query(tokens.rachel, "order_history", %{order_id: Story.order_id(87)})
+      |> query(tokens.rachel.(), "order_history", %{order_id: Story.order_id(87)})
       |> json_response(200)
       |> Map.fetch!("rows")
 
@@ -133,7 +148,16 @@ defmodule KestrowFieldService.Seed.LoadTest do
              ["Ruth Ellison", nil, "Rachel Hirst", "Andy Kaye", "Kasia Nowak"]
 
     # A second run finds everything there already.
-    again = Load.run(req: req, tokens: tokens, steps: Story.steps(:full), settle: settle, wait: 3)
+    again =
+      Load.run(
+        req: req,
+        tokens: tokens,
+        steps: Story.steps(:full),
+        settle: settle,
+        wait: 3,
+        around: at_story_time
+      )
+
     assert Enum.all?(again, fn {_key, outcome} -> outcome in [:already, :awaited] end)
   end
 

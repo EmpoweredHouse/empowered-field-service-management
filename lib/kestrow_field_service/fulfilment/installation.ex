@@ -21,21 +21,12 @@ defmodule KestrowFieldService.Fulfilment.Installation do
   def accept_order(%AcceptOrder{lines: []}, _state), do: reject(:order_has_lines)
 
   def accept_order(%AcceptOrder{} = command, state) do
-    cond do
-      not quantities_at_least_one?(command.lines) -> reject(:quantities_at_least_one)
-      not figures_within_reason?(command.lines) -> reject(:figures_within_reason)
-      not within_size?(command.lines) -> reject(:order_within_size)
-      Enum.any?(command.lines, &(&1.components == [])) -> reject(:lines_name_their_components)
-      before?(command.requested_to, command.requested_from) -> reject(:window_in_order)
-      state.accepted == nil -> accepted(command)
-      state.accepted == digest(command) -> emit([])
-      true -> reject(:accepted_order_unchanged)
-    end
+    with :ok <- order_rules(command), do: accept(command, state)
   end
 
   @impl true
   def propose_window(%ProposeWindow{} = command, _state) do
-    with :ok <- window_rules(command.window_from, command.window_to) do
+    with :ok <- window_rules(command) do
       emit(%WindowProposed{
         order_id: command.order_id,
         window_from: command.window_from,
@@ -46,7 +37,7 @@ defmodule KestrowFieldService.Fulfilment.Installation do
 
   @impl true
   def confirm_window(%ConfirmWindow{} = command, state) do
-    with :ok <- window_rules(command.window_from, command.window_to),
+    with :ok <- window_rules(command),
          :ok <- agreed(command.window_from, command.window_to, state) do
       emit(%WindowConfirmed{
         order_id: command.order_id,
@@ -58,7 +49,7 @@ defmodule KestrowFieldService.Fulfilment.Installation do
 
   @impl true
   def reschedule_window(%RescheduleWindow{} = command, _state) do
-    with :ok <- window_rules(command.window_from, command.window_to) do
+    with :ok <- window_rules(command) do
       emit(%WindowRescheduled{
         order_id: command.order_id,
         window_from: command.window_from,
@@ -142,13 +133,40 @@ defmodule KestrowFieldService.Fulfilment.Installation do
     end)
   end
 
-  defp window_rules(from, to) do
+  # The rules the order itself keeps, whatever was accepted before.
+  defp order_rules(command) do
     cond do
-      before?(to, from) -> reject(:window_in_order)
-      Date.diff(to, from) + 1 > @longest_window_days -> reject(:window_at_most_two_weeks)
+      not quantities_at_least_one?(command.lines) -> reject(:quantities_at_least_one)
+      not figures_within_reason?(command.lines) -> reject(:figures_within_reason)
+      not within_size?(command.lines) -> reject(:order_within_size)
+      Enum.any?(command.lines, &(&1.components == [])) -> reject(:lines_name_their_components)
+      before?(command.requested_to, command.requested_from) -> reject(:window_in_order)
+      before?(command.requested_to, today(command)) -> reject(:requested_window_not_over)
       true -> :ok
     end
   end
+
+  # The same order again, field for field, is accepted with no event; another is refused.
+  defp accept(command, state) do
+    cond do
+      state.accepted == nil -> accepted(command)
+      state.accepted == digest(command) -> emit([])
+      true -> reject(:accepted_order_unchanged)
+    end
+  end
+
+  defp window_rules(%{window_from: from, window_to: to} = command) do
+    cond do
+      before?(to, from) -> reject(:window_in_order)
+      Date.diff(to, from) + 1 > @longest_window_days -> reject(:window_at_most_two_weeks)
+      before?(from, today(command)) -> reject(:window_not_in_the_past)
+      true -> :ok
+    end
+  end
+
+  # The business's day the command was sent on: London's. The seed sends its steps at the story's
+  # times (`EhOsContract.Clock.at/2`), so its today is the story's.
+  defp today(command), do: KestrowFieldService.Clock.date_of(command.__meta__.occurred_at)
 
   defp agreed(from, to, state) do
     inside_requested =

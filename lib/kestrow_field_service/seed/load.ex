@@ -13,7 +13,9 @@ defmodule KestrowFieldService.Seed.Load do
     crew released) is never sent: the installation's own reaction takes it, and the load waits
     until the planner can read it before the next step.
   - **The installation stamps the time it runs**, unlike the seed, which stamps the story's: the
-    facts are the seed's, their times are today's.
+    facts are the seed's, their times are today's. So the load replays the story only while its
+    windows are ahead: a window that starts before the day it is sent is refused
+    (`window_not_in_the_past`), as any planner's would be.
   - It logs each step's key and outcome, never a command's fields.
   """
 
@@ -32,10 +34,12 @@ defmodule KestrowFieldService.Seed.Load do
   @doc """
   Sends `steps` (the `:small` telling unless given) through `req`, a `Req.Request` whose `base_url`
   is the installation's address. `tokens` maps each person's key in `Story.people/0` to a
-  credential; `settle` runs before each look for a reaction's work (`Process.sleep/1` by
+  credential, or to a function that makes one when it is needed; `settle` runs before each look for a reaction's work (`Process.sleep/1` by
   default), and `wait` is how many looks it takes before giving up (600). `log` is called with
   each step's line. Raises on the first step refused for a reason other than its fact being
   there already, naming the step and the rule.
+  `around` wraps each send, `fn step, send -> send.() end` by default; a test in the same
+  process sends it at the story's time with `EhOsContract.Clock.at/2`.
   """
   @spec run(keyword()) :: [{String.t(), outcome()}]
   def run(opts) do
@@ -46,7 +50,8 @@ defmodule KestrowFieldService.Seed.Load do
       tokens: Keyword.fetch!(opts, :tokens),
       settle: Keyword.get(opts, :settle, fn -> Process.sleep(500) end),
       wait: Keyword.get(opts, :wait, 600),
-      log: Keyword.get(opts, :log, fn _line -> :ok end)
+      log: Keyword.get(opts, :log, fn _line -> :ok end),
+      around: Keyword.get(opts, :around, fn _step, send -> send.() end)
     }
 
     missing = missing_people(steps, context.tokens)
@@ -76,18 +81,20 @@ defmodule KestrowFieldService.Seed.Load do
   defp send_step(%Step{by: :reaction} = step, context), do: await(step, context, context.wait)
 
   defp send_step(%Step{} = step, context) do
-    response =
-      Req.post!(context.req,
-        url: "/api/commands/#{capability(step.command)}",
-        json: body(step.command),
-        headers: [
-          {"authorization", "Bearer " <> Map.fetch!(context.tokens, step.by)},
-          {"idempotency-key", idempotency_key(step.key)}
-        ],
-        retry: false
-      )
-
+    response = context.around.(step, fn -> post(step, context) end)
     outcome(response, step)
+  end
+
+  defp post(step, context) do
+    Req.post!(context.req,
+      url: "/api/commands/#{capability(step.command)}",
+      json: body(step.command),
+      headers: [
+        {"authorization", "Bearer " <> bearer(context, step.by)},
+        {"idempotency-key", idempotency_key(step.key)}
+      ],
+      retry: false
+    )
   end
 
   defp outcome(%Req.Response{status: 200, body: %{"duplicate" => true}}, _step), do: :already
@@ -135,11 +142,19 @@ defmodule KestrowFieldService.Seed.Load do
       Req.get!(context.req,
         url: "/api/queries/#{@domain}.#{name}",
         params: params,
-        headers: [{"authorization", "Bearer " <> Map.fetch!(context.tokens, :rachel)}],
+        headers: [{"authorization", "Bearer " <> bearer(context, :rachel)}],
         retry: false
       )
 
     rows
+  end
+
+  # A credential, or a function that makes one when it is needed.
+  defp bearer(context, key) do
+    case Map.fetch!(context.tokens, key) do
+      make when is_function(make, 0) -> make.()
+      credential -> credential
+    end
   end
 
   defp capability(%module{}),

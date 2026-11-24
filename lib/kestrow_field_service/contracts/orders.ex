@@ -98,6 +98,11 @@ defmodule KestrowFieldService.Contracts.Orders do
     invariant(:window_at_most_two_weeks, "A window spans at most 14 days")
 
     invariant(
+      :window_not_in_the_past,
+      "A window is proposed, confirmed or rescheduled to start today or later, in London"
+    )
+
+    invariant(
       :window_agreed_with_customer,
       "A window is confirmed inside the window the customer requested, or as proposed to them"
     )
@@ -122,7 +127,8 @@ defmodule KestrowFieldService.Contracts.Orders do
         :quantities_at_least_one,
         :figures_within_reason,
         :order_within_size,
-        :lines_name_their_components
+        :lines_name_their_components,
+        :requested_window_not_over
       ] do
       # Absent for a direct order, which no Sales quote precedes.
       field(:quote_reference, :string, optional: true)
@@ -155,12 +161,22 @@ defmodule KestrowFieldService.Contracts.Orders do
         :lines_name_their_components,
         "Every line names at least one component, so every order has a kit to gather"
       )
+
+      constraint(
+        :requested_window_not_over,
+        "The window the customer requested ends today or later, in London"
+      )
     end
 
     command :propose_window, "Propose the customer another window",
       by: [:planner, :sample_data],
       emits: :window_proposed,
-      rejects: [:window_settled_once, :window_in_order, :window_at_most_two_weeks],
+      rejects: [
+        :window_settled_once,
+        :window_in_order,
+        :window_at_most_two_weeks,
+        :window_not_in_the_past
+      ],
       from: [:received, :window_proposed],
       or_rejects: :window_settled_once do
       field(:window_from, :date)
@@ -174,6 +190,7 @@ defmodule KestrowFieldService.Contracts.Orders do
         :window_settled_once,
         :window_in_order,
         :window_at_most_two_weeks,
+        :window_not_in_the_past,
         :window_agreed_with_customer
       ],
       from: [:received, :window_proposed],
@@ -185,7 +202,12 @@ defmodule KestrowFieldService.Contracts.Orders do
     command :reschedule_window, "Reschedule the window",
       by: [:planner, :sample_data],
       emits: :window_rescheduled,
-      rejects: [:only_a_confirmed_window_changes, :window_in_order, :window_at_most_two_weeks],
+      rejects: [
+        :only_a_confirmed_window_changes,
+        :window_in_order,
+        :window_at_most_two_weeks,
+        :window_not_in_the_past
+      ],
       from: [:window_confirmed, :on_site, :site_not_ready],
       or_rejects: :only_a_confirmed_window_changes do
       field(:window_from, :date)
@@ -856,6 +878,38 @@ defmodule KestrowFieldService.Contracts.Orders do
     })
 
     rejected(:accepted_order_unchanged)
+  end
+
+  # A scenario's command is sent at 09:00 on 1 January 2026, unless a given says otherwise.
+  scenario "a requested window already over is refused" do
+    command(:accept_order, %{@accepted | requested_from: "2025-12-01", requested_to: "2025-12-05"})
+
+    rejected(:requested_window_not_over)
+  end
+
+  # The command is sent a minute after the order: on the 13th, then on the 12th.
+  scenario "a window starting before today is not confirmed" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2027-01-13T08:00:00Z")
+
+    command(:confirm_window, %{
+      order_id: "order-1",
+      window_from: "2027-01-12",
+      window_to: "2027-01-13"
+    })
+
+    rejected(:window_not_in_the_past)
+  end
+
+  scenario "a window starting today is confirmed" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2027-01-12T07:00:00Z")
+
+    command(:confirm_window, %{
+      order_id: "order-1",
+      window_from: "2027-01-12",
+      window_to: "2027-01-13"
+    })
+
+    expect(:window_confirmed, %{window_from: "2027-01-12"})
   end
 
   scenario "a line with no component is refused" do
