@@ -179,6 +179,33 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     assert %{"site_problem" => "no_power"} = List.last(history)
   end
 
+  test "Sales reads who confirmed the window, by their id and by EHOS's name for them",
+       %{conn: conn, tokens: t} do
+    stub_people([%{id: "u-planner", email: "rachel@kestrow.example", name: "Rachel Hirst"}])
+    order_id = confirmed_order(conn, t)
+
+    ok!(
+      command(conn, t.planner, "reschedule_window", %{
+        order_id: order_id,
+        window_from: "2027-01-19",
+        window_to: "2027-01-20",
+        reason: "customer_request"
+      })
+    )
+
+    sales = credential("u-sales", [capability("order_status")])
+    status = row(query(conn, sales, "order_status", %{order_id: order_id}))
+
+    assert Map.take(status, ~w(confirmed_from window_confirmed_by window_confirmed_by_name)) == %{
+             "confirmed_from" => "2027-01-19",
+             "window_confirmed_by" => "u-planner",
+             "window_confirmed_by_name" => "Rachel Hirst"
+           }
+
+    assert [%{"window_confirmed_by_name" => "Rachel Hirst"}] =
+             rows(query(conn, t.planner, "schedule_board"))
+  end
+
   test "a planner takes in a direct order, and its history names the planner",
        %{conn: conn, tokens: t} do
     order_id = Ecto.UUID.generate()

@@ -487,6 +487,17 @@ defmodule KestrowFieldService.Contracts.Orders do
     field(:crew_assigned, :boolean)
     field(:received_at, :timestamp)
     field(:window_confirmed_at, :timestamp, optional: true)
+
+    field(:window_confirmed_by, :string,
+      optional: true,
+      label: "The EHOS subject of the person who confirmed it then; none for sample data"
+    )
+
+    field(:window_confirmed_by_name, :string,
+      optional: true,
+      label: "Their name, as EHOS's people give it when the order is read"
+    )
+
     field(:kitting_at, :timestamp, optional: true)
     field(:kitted_at, :timestamp, optional: true)
     field(:scheduled_at, :timestamp, optional: true)

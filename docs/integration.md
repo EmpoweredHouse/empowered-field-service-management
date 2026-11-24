@@ -163,6 +163,8 @@ Param `order_id`. Answers `{"row": null}` for an order never handed over, and ot
 | `kit_ready_by` | the day the kit will be ready |
 | `crew_assigned` | `true` while an installer is booked for the confirmed window |
 | `received_at`, `window_confirmed_at`, `kitting_at`, `kitted_at`, `scheduled_at`, `on_site_at`, `installed_at` | when each stage was first reached, `null` until then |
+| `window_confirmed_by` | the EHOS id of the person who confirmed the window at `window_confirmed_at`; `null` before, and for the demo's sample data |
+| `window_confirmed_by_name` | their name, as EHOS's people give it when Sales asks; `null` when EHOS gives none, and Sales then shows "a planner" |
 
 The row holds more (the order as accepted, the crew's names, the requested window), which the
 planner's board reads; Sales may ignore it. Each crew member carries the window they were booked

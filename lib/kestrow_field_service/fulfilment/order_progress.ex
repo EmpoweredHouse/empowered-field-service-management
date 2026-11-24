@@ -4,7 +4,9 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
   of each event, so Sales and the planner read a command's result as soon as it returns. The kit
   comes from `Kitting`'s events, each of which carries the kit's status; the crew from the
   bookings, each with the window it was made for, and `crew_assigned` says whether one of them
-  is for the confirmed window.
+  is for the confirmed window. Who first confirmed the window is the person whose credential
+  sent the confirmation, by their EHOS subject; their name is EHOS's, given when a row is read
+  (`with_names/1`), so none is kept here.
   """
 
   use KestrowFieldService.Contracts.Orders, read_model: :order_progress
@@ -59,7 +61,9 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
         confirmed_from: event.window_from,
         confirmed_to: event.window_to,
         crew_assigned: booked_for?(row.crew, event.window_from, event.window_to),
-        window_confirmed_at: row.window_confirmed_at || at(event)
+        window_confirmed_at: row.window_confirmed_at || at(event),
+        window_confirmed_by:
+          if(row.window_confirmed_at, do: row.window_confirmed_by, else: subject(event))
       ]
     end)
   end
@@ -178,5 +182,22 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
     do: Enum.any?(crew, &(&1.window_from == from and &1.window_to == to))
 
   defp at(event), do: event.__meta__.occurred_at
+
+  @doc "`rows`, each with the name of whoever confirmed its window, as EHOS's people give it now."
+  @spec with_names([Row.t()]) :: [Row.t()]
+  def with_names(rows) do
+    names = KestrowFieldService.People.names(Enum.map(rows, & &1.window_confirmed_by))
+    for row <- rows, do: %{row | window_confirmed_by_name: names[row.window_confirmed_by]}
+  end
+
+  # The person a credential names, by their EHOS subject; nobody for the seed or a reaction.
+  defp subject(event) do
+    case event.__meta__.actor do
+      %EhOsContract.Actor{kind: :credential, subject: subject} -> subject
+      "actor:" <> subject -> subject
+      _other -> nil
+    end
+  end
+
   defp repo, do: EhOsContract.Config.fetch!(:repo)
 end

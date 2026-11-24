@@ -1,11 +1,20 @@
 defmodule KestrowFieldService.Fulfilment.OrderStatusQuery do
-  @moduledoc "`Orders`' `order_status` query: where one order stands, or nil for one never handed over."
+  @moduledoc """
+  `Orders`' `order_status` query: where one order stands, or nil for one never handed over, with
+  the name of whoever confirmed its window as EHOS's people give it now.
+  """
 
   use KestrowFieldService.Contracts.Orders, query: :order_status
 
+  alias KestrowFieldService.Fulfilment.OrderProgress
+
   @impl true
-  def order_status(%OrderStatus{order_id: order_id}, _ctx),
-    do: EhOsContract.Config.fetch!(:repo).get(Row, order_id)
+  def order_status(%OrderStatus{order_id: order_id}, _ctx) do
+    case EhOsContract.Config.fetch!(:repo).get(Row, order_id) do
+      nil -> nil
+      row -> row |> List.wrap() |> OrderProgress.with_names() |> hd()
+    end
+  end
 end
 
 defmodule KestrowFieldService.Fulfilment.ScheduleBoardQuery do
@@ -14,6 +23,8 @@ defmodule KestrowFieldService.Fulfilment.ScheduleBoardQuery do
   use KestrowFieldService.Contracts.Orders, query: :schedule_board
 
   import Ecto.Query
+
+  alias KestrowFieldService.Fulfilment.OrderProgress
 
   @impl true
   def schedule_board(%ScheduleBoard{}, _ctx) do
@@ -26,6 +37,7 @@ defmodule KestrowFieldService.Fulfilment.ScheduleBoardQuery do
       ]
     )
     |> EhOsContract.Config.fetch!(:repo).all()
+    |> OrderProgress.with_names()
   end
 end
 
