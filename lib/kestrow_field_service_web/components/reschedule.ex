@@ -6,7 +6,7 @@ defmodule KestrowFieldServiceWeb.Reschedule do
   """
   use Phoenix.Component
 
-  alias KestrowFieldServiceWeb.{Format, Icons, Orders}
+  alias KestrowFieldServiceWeb.{Kfs, Orders}
 
   @reasons [
     {"site_not_ready", "Site not ready"},
@@ -33,28 +33,20 @@ defmodule KestrowFieldServiceWeb.Reschedule do
       style={"#{@style} width: 340px; display: flex; flex-direction: column; gap: 12px; text-align: left;"}
     >
       <div style="display: flex; gap: 10px;">
-        <label class="field" style="flex: 1;">
-          From<span class="input date-input" style="width: 100%;"><Icons.icon
-            name={:calendar}
-            size={14}
-          /><span>{text(@params["window_from"])}</span><input
-            type="date"
-            name="window[window_from]"
-            value={@params["window_from"]}
-            aria-label="From"
-          /></span>
-        </label>
-        <label class="field" style="flex: 1;">
-          To<span class="input date-input" style="width: 100%;"><Icons.icon
-            name={:calendar}
-            size={14}
-          /><span>{text(@params["window_to"])}</span><input
-            type="date"
-            name="window[window_to]"
-            value={@params["window_to"]}
-            aria-label="To"
-          /></span>
-        </label>
+        <Kfs.date_field
+          label="From"
+          name="window[window_from]"
+          value={@params["window_from"]}
+          id="reschedule-from"
+          style="flex: 1;"
+        />
+        <Kfs.date_field
+          label="To"
+          name="window[window_to]"
+          value={@params["window_to"]}
+          id="reschedule-to"
+          style="flex: 1;"
+        />
       </div>
       <label class="field">
         Why
@@ -114,14 +106,4 @@ defmodule KestrowFieldServiceWeb.Reschedule do
   def refusal({:invalid, _fields}), do: "Choose both days and the reason."
   def refusal(:missing_capability), do: "Only a planner reschedules a window."
   def refusal(_reason), do: "The window could not be moved just now. Try again."
-
-  defp text(nil), do: ""
-  defp text(""), do: ""
-
-  defp text(iso) do
-    case Date.from_iso8601(iso) do
-      {:ok, date} -> Format.day_year(date)
-      _error -> iso
-    end
-  end
 end

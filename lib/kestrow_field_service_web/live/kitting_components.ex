@@ -358,19 +358,12 @@ defmodule KestrowFieldServiceWeb.KittingComponents do
           style="right: 0; top: calc(100% + 6px); width: 240px; display: flex; flex-direction: column; gap: 10px; text-align: left;"
         >
           <input type="hidden" name="sku" value={@line.sku} />
-          <label class="field">
-            Expected from the supplier<span class="input date-input" style="width: 100%;"><Icons.icon
-              name={:calendar}
-              size={14}
-            /><span>{Format.day_year(@line.ready_by)}</span><input
-              type="date"
-              name="line[expected_on]"
-              value={Date.to_iso8601(@line.ready_by)}
-              aria-label="Expected on"
-              id={"expected-#{@line.sku}"}
-              onchange="this.previousElementSibling.textContent = this.value"
-            /></span>
-          </label>
+          <Kfs.date_field
+            label="Expected from the supplier"
+            name="line[expected_on]"
+            value={@line.ready_by}
+            id={"expected-#{@line.sku}"}
+          />
           <div style="display: flex; gap: 8px;">
             <button type="submit" class="btn btn-primary btn-sm">Mark ordered</button>
             <button type="button" class="btn btn-ghost btn-sm" phx-click="cancel_order">Cancel</button>

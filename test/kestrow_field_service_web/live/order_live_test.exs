@@ -83,6 +83,16 @@ defmodule KestrowFieldServiceWeb.OrderLiveTest do
       assert has_element?(view, "#feed", "Reason: the customer's request.")
     end
 
+    test "the reschedule's days open the browser's calendar", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/orders/KO-0091")
+
+      view |> element("#reschedule-open") |> render_click()
+
+      assert has_element?(view, ~s|#reschedule-from[type="date"][phx-hook$="DatePicker"]|)
+      assert has_element?(view, ~s|#reschedule-to[type="date"][phx-hook$="DatePicker"]|)
+      refute has_element?(view, ~s|input[type="date"]:not([phx-hook])|)
+    end
+
     test "a window past two weeks is refused in one sentence", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/orders/KO-0091")
 

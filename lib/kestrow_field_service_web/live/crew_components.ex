@@ -7,7 +7,7 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
   use KestrowFieldServiceWeb, :html
 
   alias KestrowFieldService.Geography
-  alias KestrowFieldServiceWeb.{Format, Icons, Kfs, Orders, Sites}
+  alias KestrowFieldServiceWeb.{Format, Kfs, Orders, Sites}
 
   @pitch 46
   @divider 30
@@ -355,18 +355,13 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
           >
             <input type="hidden" name="installer" value={@installer.installer_id} />
             <input type="hidden" name="renewal[code]" value={expiring_code(@installer, @view)} />
-            <label class="field" style="flex: 1;">
-              Valid until<span class="input date-input" style="width: 100%;"><Icons.icon
-                name={:calendar}
-                size={14}
-              /><span>{Format.day_year(Date.add(@view.window_to, 365))}</span><input
-                type="date"
-                name="renewal[valid_until]"
-                value={Date.to_iso8601(Date.add(@view.window_to, 365))}
-                aria-label="Valid until"
-                onchange="this.previousElementSibling.textContent = this.value"
-              /></span>
-            </label>
+            <Kfs.date_field
+              label="Valid until"
+              name="renewal[valid_until]"
+              value={Date.add(@view.window_to, 365)}
+              id={"renewal-#{@installer.installer_id}-until"}
+              style="flex: 1;"
+            />
             <button type="submit" class="btn btn-primary btn-sm" style="height: 36px;">Record the renewal</button>
           </.form>
         </div>

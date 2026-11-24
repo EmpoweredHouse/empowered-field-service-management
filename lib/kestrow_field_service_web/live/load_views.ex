@@ -315,18 +315,12 @@ defmodule KestrowFieldServiceWeb.LoadViews do
     >
       <input type="hidden" name="installer" value={@installer} />
       <input type="hidden" name="renewal[code]" value={@code} />
-      <label class="field">
-        Valid until<span class="input date-input" style="width: 100%;"><Icons.icon
-          name={:calendar}
-          size={14}
-        /><span>{Format.day_year(@until)}</span><input
-          type="date"
-          name="renewal[valid_until]"
-          value={Date.to_iso8601(@until)}
-          aria-label="Valid until"
-          onchange="this.previousElementSibling.textContent = this.value"
-        /></span>
-      </label>
+      <Kfs.date_field
+        label="Valid until"
+        name="renewal[valid_until]"
+        value={@until}
+        id="renewal-until"
+      />
       <p :if={@refusal} class="err">{@refusal}</p>
       <div style="display: flex; gap: 8px;">
         <button type="submit" class="btn btn-primary btn-sm">Record the renewal</button>
