@@ -13,9 +13,12 @@ defmodule KestrowFieldService.Seed.Load do
     crew released) is never sent: the installation's own reaction takes it, and the load waits
     until the planner can read it before the next step.
   - **The installation stamps the time it runs**, unlike the seed, which stamps the story's: the
-    facts are the seed's, their times are today's. So the load replays the story only while its
-    windows are ahead: a window that starts before the day it is sent is refused
-    (`window_not_in_the_past`), as any planner's would be.
+    facts are the seed's, their times are today's. So the load cannot replay the story after its
+    dates: a window that starts before the day it is sent, or a requested window already over, is
+    refused (`window_not_in_the_past`, `requested_window_not_over`), and so is a report from site
+    off its installer's booking days (`reported_on_a_day_of_the_booking`), as any person's would
+    be. Its test sends each step at its story time (`around:`); the demo's data comes from the
+    seed (docs/demo-data.md).
   - **An installer is linked to whoever the load has a credential for in their place**, the
     subject that credential names, so the reports from site it sends as them are theirs; one it
     has none for keeps the story's person.

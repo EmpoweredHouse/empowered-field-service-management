@@ -396,5 +396,5 @@ until it is updated or acknowledged ([TESTING.md](TESTING.md), "Dependency advis
 ## This application's notes
 
 - **Mix runs through the pinned toolchain**, `mise exec -- mix …`; it serves on 4100 and 4101, its database on 5437.
-- **Production is the `kestrow` installation's.** The seed never runs there: demo data goes in
-  through the same commands the day before, so the four-hour promise has verdicts on the day.
+- **The show's data comes only from the seed**, in an ephemeral environment; production (`kestrow`)
+  gets none, since `/api` refuses the story's past dates (docs/demo-data.md, "The load").

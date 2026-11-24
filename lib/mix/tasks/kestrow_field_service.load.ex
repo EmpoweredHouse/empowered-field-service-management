@@ -23,7 +23,9 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
     the credentials above: each under the id `Story.people/0` gives them, which `config/dev.exs`
     names.
 
-  It runs nothing of the application here: it only sends HTTP requests.
+  It runs nothing of the application here: it only sends HTTP requests. It cannot replay the story
+  after its dates, which `/api` refuses as it would any person's (docs/demo-data.md, "The load"):
+  the demo's data comes from the seed.
   """
 
   use Mix.Task

@@ -3,16 +3,17 @@
 The UI design's demo data is a story told as commands: Kestrow & Sons' field service from
 19 October to 25 November 2026, sixteen orders KO-0080 to KO-0095, eight installers, and the
 people who plan, kit and fit them. `KestrowFieldService.Seed.Story` is the story, and its moduledoc
-says what happens in it. Two things put it into an installation:
+says what happens in it.
 
-- **the seed**, in an ephemeral environment and in development (`mix ecto.reset`);
-- **the load**, `mix kestrow_field_service.load`, through `/api`, into an installation the seed
-  never runs in.
+**The seed is the one way it goes into an installation**: in an ephemeral environment of EHOS,
+which is where the demonstration runs, and in development (`mix ecto.reset`). Production
+(`kestrow`) holds no demo data.
 
-Both send the same steps, in the same order, and give the same orders, windows, crews and kits
-(`test/kestrow_field_service/seed/load_test.exs` holds them to the same board). Only the load
-names who did what, so the load is the way to get the design's pages one to one, on this machine
-too.
+**The load**, `mix kestrow_field_service.load`, sends the same steps through `/api` as the people
+the story names, but it can no longer replay the story: `/api` stamps the day a step is sent, and
+the story's dates are past ("The load", below). Its test still sends each step at its story time,
+which holds the seed and the load to the same board
+(`test/kestrow_field_service/seed/load_test.exs`).
 
 ## The seed
 
@@ -42,6 +43,18 @@ fact as `:sample_data`, as the template's seed does, so the history names no per
 credential can, and only a test builds one.
 
 ## The load
+
+**It cannot replay the story's past dates.** `/api` stamps the moment a step is sent, and the
+rules about who acts hold for the people the load sends as, as for any planner or installer:
+
+- a window that starts before the day it is sent is refused, and so is an order whose requested
+  window is already over (`window_not_in_the_past`, `requested_window_not_over`, from F6);
+- a report from site comes only on a day of the installer's booking
+  (`reported_on_a_day_of_the_booking`, from F5).
+
+The story runs from 19 October to 25 November 2026, so a load sent after its first requested
+window ended stops at that order, on this machine (`--dev`) as at another address (`--remote`).
+What follows is how it sends the story, which its test does at the story's own times.
 
 It sends each step as the person the story names, with that person's credential, and waits for
 what the installation's own reactions do (a kit opened, a window opened, a rescheduled crew
@@ -80,11 +93,6 @@ mix kestrow_field_service.load --dev --until 2026-11-25T10:13:00Z   # the inbox 
   idempotency key on every run, so a second run adds only what is missing.
 - `--remote` is what lets it send to an address other than this machine's.
 
-**It replays the story only before its dates.** A window that starts before the day it is sent
-is refused (`window_not_in_the_past`), as any planner's would be. So from 2 November 2026 the load
-stops at KO-0087, whose requested window ended on 20 November, and the seed is the way to get the
-story in. The load test sends each step at its story time (`around:`) to hold the two to one board.
-
 **What differs from the seed**: the installation stamps the time the load runs, not the story's.
 So the history and the promise verdicts are today's; a kit's ready-by date counts from today; a
 window whose first day has passed opens as soon as it is confirmed; and the history names the
@@ -118,6 +126,11 @@ does not name, and everyone while EHOS refuses, has no name, and a page shows th
 
 ## Decisions
 
+- **The demo's data comes from the seed alone** (Michał, 24 November 2026): the rules about who
+  acts (F5, F6) hold for every person, so `/api` refuses the story's past dates, and the seed
+  stamps the story's own times as `:sample_data`. Rejected: exempting the load from those rules,
+  which would let any credential write the past; and loading production the day before, which
+  the same rules refuse.
 - **One story, two ways in.** The seed and the load share `Story.steps/1`, so the demo's data is
   written once and the load is the seed's own steps. Rejected: a fixture file the load reads,
   which the seed would not follow.
