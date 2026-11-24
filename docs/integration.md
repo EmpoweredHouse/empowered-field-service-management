@@ -103,7 +103,8 @@ quantity` of each SKU, summed over the order's lines.
   of quantity 0, `figures_within_reason` for more than 1,000 units of a line or a component, a
   lead time outside 0 to 365 days or crew minutes a unit outside 0 to 2,400, `order_within_size`
   for more than 100 lines or more than 50 components on a line, `lines_name_their_components` for
-  a line with no component, and `window_in_order` when `requested_to` is before `requested_from`.
+  a line with no component, `window_in_order` when `requested_to` is before `requested_from`, and
+  `requested_window_not_over` when `requested_to` is before today in London.
 - Within four working hours a planner confirms a window or proposes another (the process's
   promise): 09:00 to 17:00 in London, Monday to Friday but bank holidays, counted from the next
   opening for an order handed over outside them. `order_status` shows which.
