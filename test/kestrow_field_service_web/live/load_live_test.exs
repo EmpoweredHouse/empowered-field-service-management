@@ -68,11 +68,24 @@ defmodule KestrowFieldServiceWeb.LoadLiveTest do
     end
 
     test "back two weeks, the firm weeks are the later ones on the axis", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/load")
+      firm = firm_shares(view)
+
       {:ok, view, _html} = live(conn, ~p"/load?from=2026-11-16")
 
-      assert has_element?(view, ~s|[title^="Forecast:"]|, "w/c 16 Nov")
+      assert has_element?(view, ~s|[title^="Booked:"]|, "w/c 16 Nov")
+      assert has_element?(view, ~s|[title^="Booked:"]|, "w/c 23 Nov")
       assert has_element?(view, ~s|[title^="Firm:"]|, "w/c 30 Nov")
       assert has_element?(view, ~s|[title^="Firm:"]|, "w/c 7 Dec")
+      assert has_element?(view, ~s|[title^="Forecast:"]|, "w/c 14 Dec")
+      assert has_element?(view, ".hm-gap-firm")
+      assert firm_shares(view) == firm
+    end
+
+    test "on past the firm weeks, no gap marks their end", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/load?from=2026-12-14")
+
+      refute has_element?(view, ".hm-gap-firm")
     end
   end
 

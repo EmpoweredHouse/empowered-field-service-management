@@ -46,7 +46,8 @@ defmodule KestrowFieldService.Load do
     with {:ok, board} <- Ask.board(actor),
          {:ok, roster} <- Ask.roster(actor),
          {:ok, load} <- Planning.installer_load(actor, from, to),
-         {:ok, firm} <- firm(actor, load, from, firm_from),
+         {:ok, firm} <- firm(actor, load, from, to, firm_from),
+         {:ok, named} <- named(actor, board, from, today),
          {:ok, pairs} <- Planning.crew_availability(actor, [:fire_door_installer], from, to, nil),
          {:ok, undated} <- undated(actor, board, today) do
       roster = Map.new(roster, &{&1.installer_id, &1})
@@ -58,12 +59,12 @@ defmodule KestrowFieldService.Load do
          from: from,
          to: to,
          firm_from: firm_from,
-         firm: Map.new(firm, &{&1.installer_id, Enum.take(&1.days, 10)}),
+         firm: Map.new(firm, &{&1.installer_id, firm_days(&1.days, firm_from)}),
          rows: rows(load, roster, board),
          pairs: Map.new(pairs, &{&1.day, &1.pairs_overall}),
          no_crew: Enum.filter(board, &(&1.status == :window_confirmed and not &1.crew_assigned)),
          undated: undated,
-         board: Map.new(board, &{&1.order_id, &1})
+         board: Map.new(named, &{&1.order_id, &1})
        }}
     end
   end
@@ -152,11 +153,24 @@ defmodule KestrowFieldService.Load do
     end)
   end
 
-  # The firm two weeks' load, read again only when the planner moved the weeks off them.
-  defp firm(_actor, load, from, from), do: {:ok, load}
+  # The firm two weeks' load: the load read, while the weeks shown hold them all, else read again.
+  defp firm(actor, load, from, to, firm_from) do
+    firm_to = Date.add(firm_from, 11)
 
-  defp firm(actor, _load, _from, firm_from),
-    do: Planning.installer_load(actor, firm_from, Date.add(firm_from, 11))
+    if Date.compare(from, firm_from) != :gt and Date.compare(to, firm_to) != :lt,
+      do: {:ok, load},
+      else: Planning.installer_load(actor, firm_from, firm_to)
+  end
+
+  defp firm_days(days, firm_from), do: Enum.filter(days, &(Date.diff(&1.day, firm_from) in 0..11))
+
+  # The orders a day shown may name: the board, which keeps the last four weeks' installations,
+  # and the ones installed since the first day shown when the weeks start before that.
+  defp named(actor, board, from, today) do
+    if Date.compare(from, Date.add(today, -28)) == :lt,
+      do: Ask.board(actor, from),
+      else: {:ok, board}
+  end
 
   # The orders accepted and not yet dated, each at the window it would take: the one proposed,
   # else the estimate's.

@@ -47,9 +47,16 @@ defmodule KestrowFieldService.Ask do
   defp more(actor, page, rows),
     do: roster(actor, %{"after" => List.last(page).installer_id}, rows)
 
-  @doc "The board, every order by its window, as `schedule_board` answers it."
-  @spec board(Actor.t()) :: {:ok, [map()]} | {:error, term()}
-  def board(actor), do: query(actor, "schedule_board")
+  @doc """
+  The board, every order by its window, as `schedule_board` answers it: the orders installed in
+  the last four weeks, or since `from` when it is given.
+  """
+  @spec board(Actor.t(), Date.t() | nil) :: {:ok, [map()]} | {:error, term()}
+  def board(actor, from \\ nil)
+  def board(actor, nil), do: query(actor, "schedule_board")
+
+  def board(actor, %Date{} = from),
+    do: query(actor, "schedule_board", %{"from" => Date.to_iso8601(from)})
 
   @doc "The board's order whose reference or id is `ref`."
   @spec find([map()], String.t() | nil) :: map() | nil

@@ -88,11 +88,7 @@ defmodule KestrowFieldServiceWeb.LoadComponents do
           <div
             :for={{[monday | _], k} <- Enum.with_index(@weeks)}
             style={"grid-column: #{2 + k * 6} / #{7 + k * 6}; display: flex; flex-direction: column; gap: 5px; min-width: 0;"}
-            title={
-              if firm_week?(monday, @view),
-                do: "Firm: confirmed windows and their crews",
-                else: "Forecast: booked so far, more will come"
-            }
+            title={week_title(monday, @view)}
           >
             <span
               class="num"
@@ -532,6 +528,14 @@ defmodule KestrowFieldServiceWeb.LoadComponents do
   end
 
   defp firm_week?(monday, view), do: Date.diff(monday, view.firm_from) in [0, 7]
+
+  defp week_title(monday, view) do
+    cond do
+      firm_week?(monday, view) -> "Firm: confirmed windows and their crews"
+      Date.compare(monday, view.firm_from) == :lt -> "Booked: this week and the weeks before"
+      true -> "Forecast: booked so far, more will come"
+    end
+  end
 
   # The weeks two at a step from the Monday shown, and back to the first Monday.
   defp weeks_nav(view) do
