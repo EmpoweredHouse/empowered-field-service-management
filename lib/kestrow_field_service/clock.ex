@@ -11,8 +11,23 @@ defmodule KestrowFieldService.Clock do
   @doc "Now, in UTC."
   @callback now() :: DateTime.t()
 
-  @doc "Today, in UTC."
+  @doc "Today, in London: the business's day."
   @callback today() :: Date.t()
+
+  @zone "Europe/London"
+
+  @doc "The business's time zone: every business date and \"today\" is London's."
+  @spec zone() :: String.t()
+  def zone, do: @zone
+
+  @doc "The day `at` falls on in London."
+  @spec date_of(DateTime.t()) :: Date.t()
+  def date_of(%DateTime{} = at), do: at |> DateTime.shift_zone!(@zone) |> DateTime.to_date()
+
+  @doc "Midnight in London at the start of `day`, in UTC, as the log keeps a time."
+  @spec midnight(Date.t()) :: DateTime.t()
+  def midnight(%Date{} = day),
+    do: day |> DateTime.new!(~T[00:00:00], @zone) |> DateTime.shift_zone!("Etc/UTC")
 
   @impl_module Application.compile_env!(:kestrow_field_service, [__MODULE__, :impl])
 
@@ -29,5 +44,5 @@ defmodule KestrowFieldService.ClockImpl do
   def now, do: DateTime.utc_now()
 
   @impl true
-  def today, do: Date.utc_today()
+  def today, do: KestrowFieldService.Clock.date_of(DateTime.utc_now())
 end

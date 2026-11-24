@@ -3,7 +3,7 @@ defmodule KestrowFieldService.Fulfilment.InstallationWindow do
   `Orders`' `installation_window`: from the moment an order's window is confirmed until it is
   installed, it opens the window on its first day (which starts the promise to install within
   it) and remembers the crew, so a rescheduled window releases everyone booked for the old one.
-  A window opens at midnight UTC of its first day, which is midnight in England in the winter.
+  A window opens at midnight in London of its first day.
   """
 
   use KestrowFieldService.Contracts.Orders, process_manager: :installation_window
@@ -35,5 +35,5 @@ defmodule KestrowFieldService.Fulfilment.InstallationWindow do
   def evolve(state, %InstallerReleased{installer_id: id}), do: %{state | crew: state.crew -- [id]}
   def evolve(state, _), do: state
 
-  defp opens_at(day), do: DateTime.new!(day, ~T[00:00:00], "Etc/UTC")
+  defp opens_at(day), do: KestrowFieldService.Clock.midnight(day)
 end

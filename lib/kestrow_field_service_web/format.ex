@@ -9,12 +9,12 @@ defmodule KestrowFieldServiceWeb.Format do
   @months ~w(Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec)
   @letters ~w(M T W T F S S)
 
-  @doc "The UK's local time of a UTC time: an hour ahead from March's last Sunday to October's."
+  # The business's time zone, as `KestrowFieldService.Clock.zone/0` names it.
+  @zone "Europe/London"
+
+  @doc "The UK's local time of a UTC time: London's, Greenwich Mean Time or British Summer Time."
   @spec local(DateTime.t()) :: NaiveDateTime.t()
-  def local(%DateTime{} = at) do
-    naive = DateTime.to_naive(DateTime.shift_zone!(at, "Etc/UTC"))
-    if summer?(naive), do: NaiveDateTime.add(naive, 3600), else: naive
-  end
+  def local(%DateTime{} = at), do: at |> DateTime.shift_zone!(@zone) |> DateTime.to_naive()
 
   @doc "The UK's local day of a UTC time."
   @spec local_day(DateTime.t()) :: Date.t()
@@ -152,16 +152,4 @@ defmodule KestrowFieldServiceWeb.Format do
   def first_name(name), do: name |> String.split(" ", parts: 2) |> hd()
 
   defp pad(n), do: n |> Integer.to_string() |> String.pad_leading(2, "0")
-
-  # British Summer Time runs from 01:00 UTC on March's last Sunday to 01:00 UTC on October's.
-  defp summer?(%NaiveDateTime{year: year} = at) do
-    starts = NaiveDateTime.new!(last_sunday(year, 3), ~T[01:00:00])
-    ends = NaiveDateTime.new!(last_sunday(year, 10), ~T[01:00:00])
-    NaiveDateTime.compare(at, starts) != :lt and NaiveDateTime.compare(at, ends) == :lt
-  end
-
-  defp last_sunday(year, month) do
-    last = Date.end_of_month(Date.new!(year, month, 1))
-    Date.add(last, -rem(Date.day_of_week(last), 7))
-  end
 end

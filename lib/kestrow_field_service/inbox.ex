@@ -25,7 +25,7 @@ defmodule KestrowFieldService.Inbox do
   @spec view(Actor.t(), String.t() | nil) :: {:ok, map()} | {:error, term()}
   def view(%Actor{} = actor, reference \\ nil) do
     now = Clock.current().now()
-    today = DateTime.to_date(now)
+    today = Clock.date_of(now)
 
     with {:ok, board} <- Ask.board(actor),
          {:ok, record} <- Record.weeks(actor, board, today, @record_weeks),
@@ -94,7 +94,7 @@ defmodule KestrowFieldService.Inbox do
     confirmed_today =
       Enum.filter(
         board,
-        &(&1.window_confirmed_at && DateTime.to_date(&1.window_confirmed_at) == today)
+        &(&1.window_confirmed_at && Clock.date_of(&1.window_confirmed_at) == today)
       )
 
     with {:ok, waiting} <- summarise(actor, waiting, %{}),

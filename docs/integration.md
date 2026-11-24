@@ -25,7 +25,8 @@ role `kestrow-field-service.sales_coordinator`. The role grants three capabiliti
   its body, and runs nothing; so a changed order is never sent under the key of the first.
 - **A query** is `GET /api/queries/<capability>?<param>=<value>&…`.
 - **Every call** carries `authorization: Bearer <credential>`.
-- Dates are ISO 8601 days, `"2027-01-11"`; timestamps are ISO 8601 in UTC; ids are UUIDs.
+- Dates are ISO 8601 days, `"2027-01-11"`, and a business day is London's (today included);
+  timestamps are ISO 8601 in UTC; ids are UUIDs.
 
 | Answer | Status | Body |
 | --- | --- | --- |

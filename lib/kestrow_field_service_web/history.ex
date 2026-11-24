@@ -231,10 +231,13 @@ defmodule KestrowFieldServiceWeb.History do
   window's last day, which the timeline keeps as the midnight that ends it.
   """
   @spec planned_day(atom(), DateTime.t()) :: Date.t()
-  def planned_day(:installed, %DateTime{hour: 0, minute: 0, second: 0} = at),
-    do: Date.add(DateTime.to_date(at), -1)
+  def planned_day(stage, %DateTime{} = at), do: planned_on(stage, Format.local(at))
 
-  def planned_day(_stage, %DateTime{} = at), do: DateTime.to_date(at)
+  # The midnight in London that ends a window's last day is that day's.
+  defp planned_on(:installed, %NaiveDateTime{hour: 0, minute: 0, second: 0} = local),
+    do: Date.add(NaiveDateTime.to_date(local), -1)
+
+  defp planned_on(_stage, local), do: NaiveDateTime.to_date(local)
 
   defp date(%{reached_at: %DateTime{} = at, stage: stage}, _history)
        when stage in [:received, :window_confirmed], do: Format.stamp(at)
@@ -266,7 +269,7 @@ defmodule KestrowFieldServiceWeb.History do
   # Kitted on another day than the plan says the plan, the first one where it moved.
   defp note(%{stage: :kitted, reached_at: %DateTime{} = at} = stage, _order, _history, _stages) do
     plan = stage.previous_planned_at || stage.planned_at
-    day = plan && DateTime.to_date(plan)
+    day = plan && Format.local_day(plan)
     if day == nil or day == Format.local_day(at), do: "", else: "planned #{Format.day(day)}"
   end
 

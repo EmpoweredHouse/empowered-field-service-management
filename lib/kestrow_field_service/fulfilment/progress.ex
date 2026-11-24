@@ -39,5 +39,5 @@ defmodule KestrowFieldService.Fulfilment.Progress do
   @doc "Midnight UTC at the start of `day`, or nil."
   @spec start_of(Date.t() | nil) :: DateTime.t() | nil
   def start_of(nil), do: nil
-  def start_of(day), do: DateTime.new!(day, ~T[00:00:00], "Etc/UTC")
+  def start_of(day), do: KestrowFieldService.Clock.midnight(day)
 end

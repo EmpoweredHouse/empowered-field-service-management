@@ -34,7 +34,7 @@ defmodule KestrowFieldService.Load do
   @spec by_installer(Actor.t()) :: {:ok, map()} | {:error, term()}
   def by_installer(%Actor{} = actor) do
     now = Clock.current().now()
-    today = DateTime.to_date(now)
+    today = Clock.date_of(now)
     from = first_monday(today)
     to = Date.add(from, @weeks * 7 - 3)
 
@@ -67,7 +67,7 @@ defmodule KestrowFieldService.Load do
   @spec capacity(Actor.t(), :fd | :security) :: {:ok, map()} | {:error, term()}
   def capacity(%Actor{} = actor, set) do
     now = Clock.current().now()
-    today = DateTime.to_date(now)
+    today = Clock.date_of(now)
     from = first_monday(today)
     codes = codes(set)
 
@@ -109,7 +109,7 @@ defmodule KestrowFieldService.Load do
   @spec region(Actor.t()) :: {:ok, map()} | {:error, term()}
   def region(%Actor{} = actor) do
     now = Clock.current().now()
-    today = DateTime.to_date(now)
+    today = Clock.date_of(now)
 
     with {:ok, board} <- Ask.board(actor),
          {:ok, roster} <- Ask.query(actor, "installers"),

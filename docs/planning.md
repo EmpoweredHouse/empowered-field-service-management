@@ -68,6 +68,11 @@ does ([conformance.md](../deps/eh_os_contract/packages/eh_os_contract/docs/confo
 
 ## Decisions
 
+- **Every business day is London's** (`KestrowFieldService.Clock`): "today", the day a command
+  was sent on, the midnight a window opens at, the days a view lists. The log keeps UTC, and a page
+  shows London's time. Rejected: UTC's day, which in British summer time moves a window's opening
+  to 01:00 and a late command to the next day.
+
 - **The crew views are a context's, not queries of the contract.** A query answers its read
   model's rows, so each would need a read model of its shape keeping its own copy of the
   calendar (docs/platform-issues.md); four more copies for views only pages read. The context

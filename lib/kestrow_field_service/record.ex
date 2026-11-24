@@ -8,7 +8,7 @@ defmodule KestrowFieldService.Record do
   """
 
   alias EhOsContract.Actor
-  alias KestrowFieldService.{DemoHistory, Planning}
+  alias KestrowFieldService.{Clock, DemoHistory, Planning}
 
   @typedoc "A week's record of the four-hour answer and of the windows that ended."
   @type week :: %{
@@ -95,7 +95,7 @@ defmodule KestrowFieldService.Record do
   defp in_week?(nil, _monday), do: false
 
   defp in_week?(%DateTime{} = at, monday) do
-    day = DateTime.to_date(at)
+    day = Clock.date_of(at)
     Date.compare(day, monday) != :lt and Date.diff(day, monday) < 7
   end
 

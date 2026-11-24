@@ -94,8 +94,8 @@ defmodule KestrowFieldService.Planning do
     with {:ok, board} <- ask(actor, "schedule_board", %{}) do
       references = references(board)
       orders = Map.new(board, &{run_key(&1.order_id), &1.order_id})
-      since = DateTime.new!(from, ~T[00:00:00], "Etc/UTC")
-      until = DateTime.new!(Date.add(to, 1), ~T[00:00:00], "Etc/UTC")
+      since = Clock.midnight(from)
+      until = Clock.midnight(Date.add(to, 1))
 
       {:ok,
        for promise <- @promises do

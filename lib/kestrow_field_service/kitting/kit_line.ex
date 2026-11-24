@@ -164,6 +164,7 @@ defmodule KestrowFieldService.Kitting.KitLine do
 
   defp own(state, sku), do: Enum.find(state.lines, &(&1.sku == sku))
 
-  defp today(command), do: DateTime.to_date(command.__meta__.occurred_at)
-  defp day_of(event), do: DateTime.to_date(event.__meta__.occurred_at)
+  # The business's day the command was sent on, in London.
+  defp today(command), do: KestrowFieldService.Clock.date_of(command.__meta__.occurred_at)
+  defp day_of(event), do: KestrowFieldService.Clock.date_of(event.__meta__.occurred_at)
 end

@@ -17,7 +17,7 @@ defmodule KestrowFieldService.Schedule do
   @spec view(Actor.t(), atom() | nil) :: {:ok, map()} | {:error, term()}
   def view(%Actor{} = actor, region \\ nil) do
     now = Clock.current().now()
-    today = DateTime.to_date(now)
+    today = Clock.date_of(now)
 
     with {:ok, board} <- Ask.board(actor),
          {:ok, stages} <- Ask.query(actor, "order_timeline"),

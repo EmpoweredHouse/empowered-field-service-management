@@ -54,6 +54,6 @@ defmodule KestrowFieldService.Kitting.KitLines do
     :ok
   end
 
-  defp day_of(event), do: DateTime.to_date(event.__meta__.occurred_at)
+  defp day_of(event), do: KestrowFieldService.Clock.date_of(event.__meta__.occurred_at)
   defp repo, do: EhOsContract.Config.fetch!(:repo)
 end

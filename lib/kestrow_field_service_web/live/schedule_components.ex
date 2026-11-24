@@ -244,7 +244,7 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
   defp kit_bars(%{order: %{kit_ready_by: nil}}, _days, _today), do: []
 
   defp kit_bars(%{order: order} = row, [first | _] = days, today) do
-    start = Enum.max([DateTime.to_date(order.received_at), first], Date)
+    start = Enum.max([Format.local_day(order.received_at), first], Date)
     ready = order.kit_ready_by
     tip = kit_tip(row)
 

@@ -19,7 +19,7 @@ defmodule KestrowFieldService.Operations do
   @spec view(Actor.t(), :long | :short, atom() | nil) :: {:ok, map()} | {:error, term()}
   def view(%Actor{} = actor, range \\ :long, region \\ nil) do
     now = Clock.current().now()
-    today = DateTime.to_date(now)
+    today = Clock.date_of(now)
     this_week = Record.monday(today)
     {back, ahead} = if range == :short, do: {4, 2}, else: {12, 6}
     first = Date.add(this_week, -7 * back)

@@ -25,7 +25,7 @@ defmodule KestrowFieldService.Kits do
   @spec view(Actor.t(), String.t() | nil) :: {:ok, map()} | {:error, term()}
   def view(%Actor{} = actor, reference \\ nil) do
     now = Clock.current().now()
-    today = DateTime.to_date(now)
+    today = Clock.date_of(now)
 
     with {:ok, kits} <- kits(actor, today),
          {:ok, stock} <- Ask.query(actor, "stock_levels") do

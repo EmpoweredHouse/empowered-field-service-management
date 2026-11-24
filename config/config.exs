@@ -7,6 +7,9 @@
 # General application configuration
 import Config
 
+# Europe/London is the business's time zone (KestrowFieldService.Clock).
+config :elixir, :time_zone_database, Tz.TimeZoneDatabase
+
 config :kestrow_field_service, KestrowFieldService.Clock, impl: KestrowFieldService.ClockImpl
 config :kestrow_field_service, KestrowFieldService.Seed, production_environments: ["production"]
 config :kestrow_field_service, KestrowFieldService.Access, impl: KestrowFieldService.AccessImpl
