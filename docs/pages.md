@@ -75,6 +75,14 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
   name, never by a pronoun. Rejected: canned sentences per order.
 - **Every schedule row links to its order's timeline**, underlined on hover. Rejected: links on
   the two rows the design draws, which would leave the others unreachable.
+- **A time axis moves two weeks a step, and back to today** (Michał, 24 Nov): the schedule and
+  the crew load by installer take `?from=`, the Monday their axis starts on, which a reload or a
+  link keeps, and the region keeps it too. What is tied to today stays today's: the Today line, the
+  firm two weeks and the firm share; off the axis, the line is hidden and the band cut at its edge.
+  A bar that runs off the axis is cut square there (`Axis.clip/4`), and one wholly off is not
+  drawn. Capacity, region and risk, and the dashboard keep their fixed weeks: what they decide or
+  count is the weeks from today. Rejected: a longer fixed axis, which would squeeze a day below
+  14 px, and a date picker, which the design does not draw.
 - **A window proposed in the inbox is agreed at once, for now** (Michał, 24 Nov): the customer
   side is not built, so `Inbox.propose` sends `propose_window` and then `confirm_window` for the
   same dates as the same planner, under the proposal's key with `:agreed` after it, and Sales
