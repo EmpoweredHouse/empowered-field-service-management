@@ -35,6 +35,10 @@ defmodule KestrowFieldService.Workforce.InstallerRoster do
   end
 
   @impl true
+  def person_linked(%PersonLinked{} = event),
+    do: change_row(event.installer_id, fn _row -> [person_id: event.person_id] end)
+
+  @impl true
   def unavailability_recorded(%UnavailabilityRecorded{} = event) do
     days = %UnavailableDays{from: event.unavailable_from, to: event.unavailable_to}
 

@@ -22,7 +22,7 @@ defmodule KestrowFieldService.Contracts.Orders do
 
   consumes(
     KestrowFieldService.Contracts.Workforce,
-    [:registered, :qualification_recorded, :unavailability_recorded],
+    [:registered, :qualification_recorded, :unavailability_recorded, :person_linked],
     as: [registered: :installer_registered]
   )
 
@@ -223,16 +223,18 @@ defmodule KestrowFieldService.Contracts.Orders do
       rejects: :only_a_confirmed_window_changes
     )
 
+    # Sent by `relay_site_reports` once `crew_booking` accepted a crew member's report from site.
     command(:report_on_site, "Report the crew on site",
-      by: [:installer, :sample_data],
+      by: :sample_data,
       emits: :crew_arrived_on_site,
       rejects: :progress_within_a_confirmed_window,
       from: [:window_confirmed, :on_site],
       or_rejects: :progress_within_a_confirmed_window
     )
 
+    # Sent by `relay_site_reports` once `crew_booking` accepted a crew member's report from site.
     command :report_site_not_ready, "Report the site not ready",
-      by: [:installer, :sample_data],
+      by: :sample_data,
       emits: :site_found_not_ready,
       rejects: :progress_within_a_confirmed_window,
       from: [:window_confirmed, :on_site],
@@ -240,8 +242,9 @@ defmodule KestrowFieldService.Contracts.Orders do
       field(:problem, :site_problem)
     end
 
+    # Sent by `relay_site_reports` once `crew_booking` accepted a crew member's report from site.
     command(:report_installed, "Report the order installed",
-      by: [:installer, :sample_data],
+      by: :sample_data,
       emits: :order_installed,
       rejects: :installed_after_arrival,
       from: :on_site,
@@ -349,9 +352,19 @@ defmodule KestrowFieldService.Contracts.Orders do
     consults(:installer_assigned, match: :installer_id)
     consults(:installer_released, match: :installer_id)
     consults(:booking_ended, match: :installer_id)
+    consults(:person_linked, match: :installer_id)
+    consults(:crew_arrived_on_site, match: :order_id)
+    consults(:site_found_not_ready, match: :order_id)
 
     state do
       field(:required_qualifications, {:list, :qualification_code}, default: [])
+      field(:person_id, :id, optional: true, label: "The person who signs in as the installer")
+
+      field(:site_report, :site_report,
+        optional: true,
+        label: "The order's last report from site since its window was set"
+      )
+
       field(:window_from, :date, optional: true)
       field(:window_to, :date, optional: true)
       field(:installer_name, :string, optional: true)
@@ -386,6 +399,27 @@ defmodule KestrowFieldService.Contracts.Orders do
 
     invariant(:on_the_crew_once, "An installer is on an order's crew once")
     invariant(:no_crew_once_installed, "An installed order takes no crew")
+
+    invariant(
+      :reported_by_the_installer,
+      "A report from site comes from the person who signs in as the installer it names"
+    )
+
+    invariant(
+      :reported_by_the_crew,
+      "Only an installer booked on the order reports from its site"
+    )
+
+    invariant(
+      :reported_on_a_day_of_the_booking,
+      "A report from site comes on a day of the installer's booking, in London"
+    )
+
+    invariant(
+      :reported_as_the_site_stands,
+      "A report from site follows the site: on site or not ready until installed, installed " <>
+        "once on site, and nothing once the site was found not ready, until the window moves"
+    )
 
     invariant(
       :bookings_end_on_installation,
@@ -438,6 +472,27 @@ defmodule KestrowFieldService.Contracts.Orders do
       field(:reason, :release_reason)
     end
 
+    # The installer the credential's person is, on a day of their booking: `relay_site_reports`
+    # then records it on the order.
+    command :report_from_site, "Report from the site",
+      by: [:installer, :sample_data],
+      emits: :site_reported,
+      rejects: [
+        :reported_by_the_installer,
+        :reported_by_the_crew,
+        :reported_on_a_day_of_the_booking,
+        :reported_as_the_site_stands
+      ] do
+      field(:report, :site_report)
+      field(:problem, :site_problem, optional: true)
+      actor_is(:person_id, or_rejects: :reported_by_the_installer)
+    end
+
+    event :site_reported, "A crew member reported from site" do
+      field(:report, :site_report)
+      field(:problem, :site_problem, optional: true)
+    end
+
     # `installation_window` keeps each crew member of a rescheduled window who still fits it, booked
     # for the new days, and releases the others.
     command(:rebook_installer, "Keep a crew member for the rescheduled window, or release them",
@@ -456,6 +511,11 @@ defmodule KestrowFieldService.Contracts.Orders do
       field(:last_day, :date, label: "The last day the booking holds")
     end
   end
+
+  policy(:relay_site_reports, "A crew member's report from site is recorded on the order",
+    handles: :site_reported,
+    issues: [:report_on_site, :report_site_not_ready, :report_installed]
+  )
 
   # A change to an installer's days off or certificates is never refused; it flags the bookings it
   # breaks, so the planner sees them on the board.
@@ -657,6 +717,7 @@ defmodule KestrowFieldService.Contracts.Orders do
       :crew_arrived_on_site,
       :site_found_not_ready,
       :order_installed,
+      :site_reported,
       :installer_assigned,
       :installer_released,
       :line_opened,
@@ -1716,6 +1777,273 @@ defmodule KestrowFieldService.Contracts.Orders do
     })
 
     issues(:check_bookings, %{installer_id: "inst-dan"})
+  end
+
+  scenario "a crew member reports the crew on site, on a day of the booking",
+    actor: :installer,
+    as: "person-dan" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2027-01-12T07:00:00Z")
+
+    given(
+      :window_confirmed,
+      %{order_id: "order-1", window_from: "2027-01-12", window_to: "2027-01-13"},
+      at: "2027-01-12T07:10:00Z"
+    )
+
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north},
+      at: "2027-01-12T07:20:00Z"
+    )
+
+    given(:person_linked, %{installer_id: "inst-dan", person_id: "person-dan"},
+      at: "2027-01-12T07:30:00Z"
+    )
+
+    given(
+      :installer_assigned,
+      %{
+        order_id: "order-1",
+        installer_id: "inst-dan",
+        installer_name: "Dan Okafor",
+        window_from: "2027-01-12",
+        window_to: "2027-01-13"
+      },
+      at: "2027-01-12T08:00:00Z"
+    )
+
+    command(:report_from_site, %{order_id: "order-1", installer_id: "inst-dan", report: :on_site})
+    expect(:site_reported, %{report: :on_site})
+  end
+
+  scenario "a report from site comes only from the installer it names",
+    actor: :installer,
+    as: "person-ana" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2027-01-12T07:00:00Z")
+
+    given(
+      :window_confirmed,
+      %{order_id: "order-1", window_from: "2027-01-12", window_to: "2027-01-13"},
+      at: "2027-01-12T07:10:00Z"
+    )
+
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north},
+      at: "2027-01-12T07:20:00Z"
+    )
+
+    given(:person_linked, %{installer_id: "inst-dan", person_id: "person-dan"},
+      at: "2027-01-12T07:30:00Z"
+    )
+
+    given(
+      :installer_assigned,
+      %{
+        order_id: "order-1",
+        installer_id: "inst-dan",
+        installer_name: "Dan Okafor",
+        window_from: "2027-01-12",
+        window_to: "2027-01-13"
+      },
+      at: "2027-01-12T08:00:00Z"
+    )
+
+    command(:report_from_site, %{order_id: "order-1", installer_id: "inst-dan", report: :on_site})
+    rejected(:reported_by_the_installer)
+  end
+
+  scenario "an installer not booked on the order does not report from its site",
+    actor: :installer,
+    as: "person-dan" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2027-01-12T07:00:00Z")
+
+    given(
+      :window_confirmed,
+      %{order_id: "order-1", window_from: "2027-01-12", window_to: "2027-01-13"},
+      at: "2027-01-12T07:10:00Z"
+    )
+
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north},
+      at: "2027-01-12T07:20:00Z"
+    )
+
+    given(:person_linked, %{installer_id: "inst-dan", person_id: "person-dan"},
+      at: "2027-01-12T07:30:00Z"
+    )
+
+    command(:report_from_site, %{order_id: "order-1", installer_id: "inst-dan", report: :on_site})
+    rejected(:reported_by_the_crew)
+  end
+
+  scenario "a report from site comes on a day of the booking",
+    actor: :installer,
+    as: "person-dan" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2027-01-10T07:00:00Z")
+
+    given(
+      :window_confirmed,
+      %{order_id: "order-1", window_from: "2027-01-12", window_to: "2027-01-13"},
+      at: "2027-01-10T07:10:00Z"
+    )
+
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north},
+      at: "2027-01-10T07:20:00Z"
+    )
+
+    given(:person_linked, %{installer_id: "inst-dan", person_id: "person-dan"},
+      at: "2027-01-10T07:30:00Z"
+    )
+
+    given(
+      :installer_assigned,
+      %{
+        order_id: "order-1",
+        installer_id: "inst-dan",
+        installer_name: "Dan Okafor",
+        window_from: "2027-01-12",
+        window_to: "2027-01-13"
+      },
+      at: "2027-01-10T08:00:00Z"
+    )
+
+    command(:report_from_site, %{order_id: "order-1", installer_id: "inst-dan", report: :on_site})
+    rejected(:reported_on_a_day_of_the_booking)
+  end
+
+  scenario "an order is reported installed only once the crew is on site",
+    actor: :installer,
+    as: "person-dan" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2027-01-12T07:00:00Z")
+
+    given(
+      :window_confirmed,
+      %{order_id: "order-1", window_from: "2027-01-12", window_to: "2027-01-13"},
+      at: "2027-01-12T07:10:00Z"
+    )
+
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north},
+      at: "2027-01-12T07:20:00Z"
+    )
+
+    given(:person_linked, %{installer_id: "inst-dan", person_id: "person-dan"},
+      at: "2027-01-12T07:30:00Z"
+    )
+
+    given(
+      :installer_assigned,
+      %{
+        order_id: "order-1",
+        installer_id: "inst-dan",
+        installer_name: "Dan Okafor",
+        window_from: "2027-01-12",
+        window_to: "2027-01-13"
+      },
+      at: "2027-01-12T08:00:00Z"
+    )
+
+    command(:report_from_site, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      report: :installed
+    })
+
+    rejected(:reported_as_the_site_stands)
+  end
+
+  scenario "a site found not ready takes no report until its window moves",
+    actor: :installer,
+    as: "person-dan" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2027-01-12T07:00:00Z")
+
+    given(
+      :window_confirmed,
+      %{order_id: "order-1", window_from: "2027-01-12", window_to: "2027-01-13"},
+      at: "2027-01-12T07:10:00Z"
+    )
+
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north},
+      at: "2027-01-12T07:20:00Z"
+    )
+
+    given(:person_linked, %{installer_id: "inst-dan", person_id: "person-dan"},
+      at: "2027-01-12T07:30:00Z"
+    )
+
+    given(
+      :installer_assigned,
+      %{
+        order_id: "order-1",
+        installer_id: "inst-dan",
+        installer_name: "Dan Okafor",
+        window_from: "2027-01-12",
+        window_to: "2027-01-13"
+      },
+      at: "2027-01-12T08:00:00Z"
+    )
+
+    given(:site_found_not_ready, %{order_id: "order-1", problem: :no_access},
+      at: "2027-01-12T08:30:00Z"
+    )
+
+    command(:report_from_site, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      report: :on_site
+    })
+
+    rejected(:reported_as_the_site_stands)
+  end
+
+  scenario "a crew member reports the order installed once on site",
+    actor: :installer,
+    as: "person-dan" do
+    given(:order_accepted, Map.put(@accepted, :order_id, "order-1"), at: "2027-01-12T07:00:00Z")
+
+    given(
+      :window_confirmed,
+      %{order_id: "order-1", window_from: "2027-01-12", window_to: "2027-01-13"},
+      at: "2027-01-12T07:10:00Z"
+    )
+
+    given(:installer_registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :north},
+      at: "2027-01-12T07:20:00Z"
+    )
+
+    given(:person_linked, %{installer_id: "inst-dan", person_id: "person-dan"},
+      at: "2027-01-12T07:30:00Z"
+    )
+
+    given(
+      :installer_assigned,
+      %{
+        order_id: "order-1",
+        installer_id: "inst-dan",
+        installer_name: "Dan Okafor",
+        window_from: "2027-01-12",
+        window_to: "2027-01-13"
+      },
+      at: "2027-01-12T08:00:00Z"
+    )
+
+    given(:crew_arrived_on_site, %{order_id: "order-1"}, at: "2027-01-12T08:30:00Z")
+
+    command(:report_from_site, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      report: :installed
+    })
+
+    expect(:site_reported, %{report: :installed})
+  end
+
+  scenario "a crew member's report from site is recorded on the order" do
+    target(:relay_site_reports)
+
+    on(:site_reported, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      report: :not_ready,
+      problem: :no_power
+    })
+
+    issues(:report_site_not_ready, %{order_id: "order-1", problem: :no_power})
   end
 
   scenario "an installed order takes no crew" do

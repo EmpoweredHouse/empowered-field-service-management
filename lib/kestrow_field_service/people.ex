@@ -24,7 +24,7 @@ defmodule KestrowFieldService.People do
   @roles [
     planner: "kestrow-field-service.confirm_window",
     warehouse: "kestrow-field-service.mark_in_stock",
-    installer: "kestrow-field-service.report_on_site",
+    installer: "kestrow-field-service.report_from_site",
     sales_coordinator: "kestrow-field-service.accept_order"
   ]
 

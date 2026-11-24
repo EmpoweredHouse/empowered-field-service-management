@@ -2,7 +2,8 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
   @moduledoc """
   An order through fulfilment as the people who work it call `/api`: the planner, the warehouse
   and the installer, each with their role's capabilities, and the reactions that run after the
-  commit drained as they would run.
+  commit drained as they would run. An installer is registered as the person `u-<first name>`,
+  who reports from site on the window's first day (`report/5`).
   """
 
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
@@ -15,10 +16,10 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
               confirm_window reschedule_window assign_installer release_installer installers
               expiring_qualifications order_status schedule_board order_timeline
               estimate_installation_window suggest_crew kit_lines stock_levels
-              start_order_numbers order_numbering order_lines order_history accept_order)
+              start_order_numbers order_numbering order_lines order_history accept_order
+              link_person)
   @warehouse ~w(record_stock mark_in_stock mark_ordered mark_received kit_lines stock_levels
                 order_lines)
-  @installer ~w(report_on_site report_site_not_ready report_installed)
 
   setup %{conn: conn} do
     # The first drain is the deploy: what the log holds before it is history.
@@ -27,7 +28,6 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     tokens = %{
       planner: credential("u-planner", Enum.map(@planner, &capability/1)),
       warehouse: credential("u-warehouse", Enum.map(@warehouse, &capability/1)),
-      installer: credential("u-installer", Enum.map(@installer, &capability/1)),
       sales: credential("u-sales", [capability("accept_order")])
     }
 
@@ -93,8 +93,8 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
            } =
              row(query(conn, t.planner, "order_status", %{order_id: order_id}))
 
-    ok!(command(conn, t.installer, "report_on_site", %{order_id: order_id}))
-    ok!(command(conn, t.installer, "report_installed", %{order_id: order_id}))
+    ok!(report(conn, "u-dan", dan, order_id, %{report: "on_site"}))
+    ok!(report(conn, "u-dan", dan, order_id, %{report: "installed"}))
 
     assert %{"stage" => "installed", "installed_at" => installed_at} =
              row(query(conn, t.planner, "order_status", %{order_id: order_id}))
@@ -156,12 +156,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     order_id = confirmed_order(conn, t)
     ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
 
-    ok!(
-      command(conn, t.installer, "report_site_not_ready", %{
-        order_id: order_id,
-        problem: "no_power"
-      })
-    )
+    ok!(report(conn, "u-dan", dan, order_id, %{report: "not_ready", problem: "no_power"}))
 
     assert [%{"position" => 1, "quantity" => 4, "install_minutes" => 960}] =
              rows(query(conn, t.warehouse, "order_lines", %{order_id: order_id}))
@@ -173,7 +168,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
              {"numbered", "field_service", nil},
              {"window_confirmed", "planner", "u-planner"},
              {"installer_assigned", "planner", "u-planner"},
-             {"site_not_ready", "installer", "u-installer"}
+             {"site_not_ready", "installer", "u-dan"}
            ]
 
     assert %{"site_problem" => "no_power"} = List.last(history)
@@ -374,13 +369,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     order_id = confirmed_order(conn, t)
     ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
 
-    ok!(
-      command(conn, t.installer, "report_site_not_ready", %{
-        order_id: order_id,
-        problem: "no_power"
-      })
-    )
-
+    ok!(report(conn, "u-dan", dan, order_id, %{report: "not_ready", problem: "no_power"}))
     EhOsContract.Testing.drain()
 
     ok!(
@@ -451,10 +440,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
 
     ok!(
-      command(conn, t.installer, "report_site_not_ready", %{
-        order_id: order_id,
-        problem: "openings_not_ready"
-      })
+      report(conn, "u-dan", dan, order_id, %{report: "not_ready", problem: "openings_not_ready"})
     )
 
     assert %{"status" => "site_not_ready", "crew_assigned" => true} =
@@ -469,6 +455,34 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     )
 
     assert %{"crew" => [], "crew_assigned" => false} =
+             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+  end
+
+  test "a report from site comes from the installer's person, booked on the order, on a day of it",
+       %{conn: conn, tokens: t} do
+    dan = register(conn, t.planner, "Dan Okafor", "2027-06-30")
+    ana = register(conn, t.planner, "Ana Kowal", "2027-06-30")
+    order_id = confirmed_order(conn, t)
+    ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
+    on_site = %{report: "on_site"}
+
+    assert %{"rejected" => "reported_by_the_installer"} =
+             conn |> report("u-ana", dan, order_id, on_site) |> json_response(422)
+
+    assert %{"rejected" => "reported_by_the_crew"} =
+             conn |> report("u-ana", ana, order_id, on_site) |> json_response(422)
+
+    assert %{"rejected" => "reported_on_a_day_of_the_booking"} =
+             conn
+             |> report("u-dan", dan, order_id, on_site, ~U[2027-01-14 08:00:00Z])
+             |> json_response(422)
+
+    assert %{"rejected" => "reported_as_the_site_stands"} =
+             conn |> report("u-dan", dan, order_id, %{report: "installed"}) |> json_response(422)
+
+    ok!(report(conn, "u-dan", dan, order_id, on_site))
+
+    assert %{"stage" => "on_site"} =
              row(query(conn, t.planner, "order_status", %{order_id: order_id}))
   end
 
@@ -515,8 +529,20 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       })
     )
 
+    person = "u-" <> (name |> String.split() |> hd() |> String.downcase())
+    ok!(command(conn, planner, "link_person", %{installer_id: id, person_id: person}))
     EhOsContract.Testing.drain()
     id
+  end
+
+  # A crew member's report from site, sent as `person` at `at`, 08:00 on the window's first day
+  # unless said, with a credential of that moment.
+  defp report(conn, person, installer_id, order_id, report, at \\ ~U[2027-01-12 08:00:00Z]) do
+    EhOsContract.Clock.at(at, fn ->
+      installer = credential(person, [capability("report_from_site")])
+      params = Map.merge(%{order_id: order_id, installer_id: installer_id}, report)
+      command(conn, installer, "report_from_site", params)
+    end)
   end
 
   defp confirmed_order(conn, t) do

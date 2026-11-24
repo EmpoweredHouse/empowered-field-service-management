@@ -71,6 +71,29 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
     end
   end
 
+  # The person is the installer (`actor_is`, before this runs); they are booked on the order,
+  # today, in London, is a day of their booking, and the report is one the order's lifecycle takes
+  # next, so `relay_site_reports` is never refused.
+  @impl true
+  def report_from_site(%ReportFromSite{} = command, state) do
+    booking = Enum.find(state.bookings, &(&1.order_id == command.order_id))
+    today = KestrowFieldService.Clock.date_of(command.__meta__.occurred_at)
+
+    cond do
+      booking == nil ->
+        reject(:reported_by_the_crew)
+
+      not within?(today, booking) ->
+        reject(:reported_on_a_day_of_the_booking)
+
+      not follows?(command.report, state) ->
+        reject(:reported_as_the_site_stands)
+
+      true ->
+        site_reported(command)
+    end
+  end
+
   # The booking holds its days up to the day the order was installed, and no later.
   @impl true
   def end_booking(%EndBooking{} = command, state) do
@@ -85,12 +108,15 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
   end
 
   def evolve(state, %WindowConfirmed{window_from: from, window_to: to}),
-    do: %{state | window_from: from, window_to: to}
+    do: %{state | window_from: from, window_to: to, site_report: nil}
 
   def evolve(state, %WindowRescheduled{window_from: from, window_to: to}),
-    do: %{state | window_from: from, window_to: to}
+    do: %{state | window_from: from, window_to: to, site_report: nil}
 
   def evolve(state, %InstallerRegistered{name: name}), do: %{state | installer_name: name}
+  def evolve(state, %PersonLinked{person_id: person_id}), do: %{state | person_id: person_id}
+  def evolve(state, %CrewArrivedOnSite{}), do: %{state | site_report: :on_site}
+  def evolve(state, %SiteFoundNotReady{}), do: %{state | site_report: :not_ready}
 
   def evolve(state, %QualificationRecorded{code: code, valid_until: valid_until}) do
     held = %HeldQualification{code: code, valid_until: valid_until}
@@ -185,6 +211,27 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
       })
     end
   end
+
+  defp site_reported(command) do
+    emit(%SiteReported{
+      order_id: command.order_id,
+      installer_id: command.installer_id,
+      report: command.report,
+      problem: command.problem
+    })
+  end
+
+  # As the order's lifecycle moves: on site or not ready while its window stands, installed once on
+  # site; a site found not ready takes nothing more until the window moves, an installed order
+  # nothing at all.
+  defp follows?(_report, %State{installed_on: %Date{}}), do: false
+  defp follows?(:installed, %State{site_report: last}), do: last == :on_site
+  defp follows?(_report, %State{site_report: last}), do: last in [nil, :on_site]
+
+  defp within?(day, booking),
+    do:
+      Date.compare(day, booking.window_from) != :lt and
+        Date.compare(day, booking.window_to) != :gt
 
   defp end_on_installation(_command, nil, _state), do: reject(:only_a_crew_member_is_released)
 

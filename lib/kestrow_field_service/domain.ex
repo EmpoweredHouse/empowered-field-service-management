@@ -225,6 +225,17 @@ defmodule KestrowFieldService.Domain do
   end
 
   value(
+    :site_report,
+    {:enum,
+     [
+       on_site: "The crew is on site",
+       not_ready: "The site is not ready",
+       installed: "The order is installed"
+     ]},
+    label: "What an installer reports from site"
+  )
+
+  value(
     :booking_conflict,
     {:enum,
      [

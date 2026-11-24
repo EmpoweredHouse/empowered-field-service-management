@@ -64,15 +64,21 @@ defmodule KestrowFieldService.Seed.LoadTest do
   end
 
   test "the load sends the same story through /api, each step as its person", %{conn: conn} do
-    # Each credential is made when it is used, so one sent at the story's time is valid then.
+    # Each credential is made when it is used, so one sent at the story's time is valid then. An
+    # installer's names another subject than the story's person: the load links that one.
+    subject = fn
+      %{role: :installer, key: key} -> "ehos-#{key}"
+      person -> person.person_id
+    end
+
     tokens =
       Map.new(Story.people(), fn person ->
-        {person.key, fn -> credential(person.person_id, capabilities(person.role)) end}
+        {person.key, fn -> credential(subject.(person), capabilities(person.role)) end}
       end)
 
     stub_people(
       for person <- Story.people(),
-          do: %{id: person.person_id, email: "#{person.key}@kestrow.example", name: person.name}
+          do: %{id: subject.(person), email: "#{person.key}@kestrow.example", name: person.name}
     )
 
     req = Req.new(base_url: "http://localhost", plug: KestrowFieldServiceWeb.Endpoint)
@@ -141,6 +147,9 @@ defmodule KestrowFieldService.Seed.LoadTest do
              {"installer_assigned", "field_service"},
              {"installer_assigned", "field_service"}
            ]
+
+    assert %{"actor_subject" => "ehos-kasia"} =
+             Enum.find(history, &(&1["fact"] == "crew_on_site"))
 
     # Their names are EHOS's people's; a reaction has none.
     assert history |> Enum.map(& &1["actor_name"]) |> Enum.uniq() ==

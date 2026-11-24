@@ -11,6 +11,9 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
   order with no quote is a planner's direct order, and one with a quote is Sales', which always
   sends one.
 
+  **A report from site** is told from the crew member's `site_reported`, as them, as the fact it
+  records on the order; that fact, which `relay_site_reports` records, is not told twice.
+
   **What a fact replaced** is read from the rows before it: a rescheduled window names the
   window confirmed or rescheduled last, and a release the installer's name from their booking.
   """
@@ -50,15 +53,27 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
   @impl true
   def window_opened(%WindowOpened{} = event), do: put(event, :window_opened, [])
 
+  # A crew member's report is told as the fact it records on the order, as the person who sent it;
+  # the fact `relay_site_reports` then records is not told again. One recorded before 24 November
+  # 2026, when a report went to the order straight, is told as it was.
   @impl true
-  def crew_arrived_on_site(%CrewArrivedOnSite{} = event), do: put(event, :crew_on_site, [])
+  def site_reported(%SiteReported{report: :on_site} = event), do: put(event, :crew_on_site, [])
+
+  def site_reported(%SiteReported{report: :not_ready} = event),
+    do: put(event, :site_not_ready, site_problem: event.problem || :other)
+
+  def site_reported(%SiteReported{report: :installed} = event), do: put(event, :installed, [])
+
+  @impl true
+  def crew_arrived_on_site(%CrewArrivedOnSite{} = event),
+    do: unless_relayed(event, :crew_on_site, [])
 
   @impl true
   def site_found_not_ready(%SiteFoundNotReady{} = event),
-    do: put(event, :site_not_ready, site_problem: event.problem)
+    do: unless_relayed(event, :site_not_ready, site_problem: event.problem)
 
   @impl true
-  def order_installed(%OrderInstalled{} = event), do: put(event, :installed, [])
+  def order_installed(%OrderInstalled{} = event), do: unless_relayed(event, :installed, [])
 
   @impl true
   def installer_assigned(%InstallerAssigned{} = event) do
@@ -135,6 +150,12 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
        do: :warehouse
 
   defp human_role(_planner_fact), do: :planner
+
+  defp unless_relayed(event, fact, details) do
+    if actor(event.__meta__.actor) == "policy:relay_site_reports",
+      do: :ok,
+      else: put(event, fact, details)
+  end
 
   # A second delivery or a rebuild writes the same row again, and changes nothing.
   defp put(event, fact, details) do

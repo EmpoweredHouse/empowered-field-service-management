@@ -31,9 +31,8 @@ defmodule KestrowFieldServiceWeb.ApiTest do
       "propose_window" => window,
       "confirm_window" => window,
       "reschedule_window" => Map.put(window, :reason, "customer_request"),
-      "report_on_site" => %{order_id: @order},
-      "report_site_not_ready" => %{order_id: @order, problem: "no_power"},
-      "report_installed" => %{order_id: @order},
+      "link_person" => %{installer_id: @installer, person_id: "u-dan"},
+      "report_from_site" => %{order_id: @order, installer_id: @installer, report: "on_site"},
       "assign_installer" => %{order_id: @order, installer_id: @installer},
       "release_installer" => %{
         order_id: @order,

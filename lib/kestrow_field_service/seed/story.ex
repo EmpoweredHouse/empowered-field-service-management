@@ -201,6 +201,7 @@ defmodule KestrowFieldService.Seed.Story do
       )
     ]
     |> Kernel.++(installers(~U[2026-10-19 08:05:00Z]))
+    |> Kernel.++(linked(~U[2026-10-19 08:30:00Z]))
     |> Kernel.++(unavailable(~U[2026-10-19 08:40:00Z]))
     |> Kernel.++(stock("23-oct", @stock_october, ~U[2026-10-23 16:00:00Z]))
     |> Kernel.++(Enum.flat_map(80..95, &order/1))
@@ -240,6 +241,15 @@ defmodule KestrowFieldService.Seed.Story do
       ]
     end)
     |> timed(at, 60, :rachel)
+  end
+
+  # Each installer is the person who signs in as them, so their reports from site are theirs.
+  defp linked(at) do
+    for {{key, _name, _region, _held}, index} <- Enum.with_index(@installers, 1) do
+      {"person-#{key}", Workforce,
+       %Roster.LinkPerson{installer_id: installer_id(index), person_id: person_id(10 + index)}}
+    end
+    |> timed(at, 30, :rachel)
   end
 
   defp unavailable(at) do
@@ -406,17 +416,11 @@ defmodule KestrowFieldService.Seed.Story do
       crew(87, ["kasia", "sam"], ~U[2026-11-04 09:10:00Z], "first") ++
       received(87, ["DS-VIEWER-FR"], ~U[2026-11-13 14:30:00Z]) ++
       open_window(87, ~D[2026-11-16]) ++
-      report(
-        87,
-        "on-site",
-        %Order.ReportOnSite{order_id: order_id(87)},
-        ~U[2026-11-16 07:41:00Z],
-        :kasia
-      ) ++
+      report(87, "on-site", :on_site, ~U[2026-11-16 07:41:00Z], :kasia) ++
       report(
         87,
         "not-ready",
-        %Order.ReportSiteNotReady{order_id: order_id(87), problem: :openings_not_ready},
+        {:not_ready, :openings_not_ready},
         ~U[2026-11-16 08:05:00Z],
         :kasia
       ) ++
@@ -470,13 +474,7 @@ defmodule KestrowFieldService.Seed.Story do
       crew(89, ["tom", "priya"], ~U[2026-11-09 12:35:00Z]) ++
       in_stock(89, skus(fd30s(1, 0)), ~U[2026-11-10 09:00:00Z]) ++
       open_window(89, ~D[2026-11-23]) ++
-      report(
-        89,
-        "on-site",
-        %Order.ReportOnSite{order_id: order_id(89)},
-        ~U[2026-11-23 07:52:00Z],
-        :tom
-      )
+      report(89, "on-site", :on_site, ~U[2026-11-23 07:52:00Z], :tom)
   end
 
   # Its FD30 leaves are due on 8 December, a day after the crew starts.
@@ -656,14 +654,25 @@ defmodule KestrowFieldService.Seed.Story do
         "#{key(number)}-open",
         Orders,
         %Order.OpenWindow{order_id: order_id(number)},
-        DateTime.new!(day, ~T[00:00:00], "Etc/UTC"),
+        midnight(day),
         :reaction
       )
     ]
   end
 
-  defp report(number, what, command, at, installer),
-    do: [step("#{key(number)}-#{what}", Orders, command, at, installer)]
+  # A crew member's report from site, sent by them as the installer they are.
+  defp report(number, what, {report, problem}, at, by) do
+    command = %Order.ReportFromSite{
+      order_id: order_id(number),
+      installer_id: installer(Atom.to_string(by)),
+      report: report,
+      problem: problem
+    }
+
+    [step("#{key(number)}-#{what}", Orders, command, at, by)]
+  end
+
+  defp report(number, what, report, at, by), do: report(number, what, {report, nil}, at, by)
 
   defp in_stock(number, skus, at) do
     for sku <- skus do
@@ -698,8 +707,7 @@ defmodule KestrowFieldService.Seed.Story do
           when module in [Order.ConfirmWindow, Order.RescheduleWindow] ->
             {[], Map.put(windows, order_id, {from, to})}
 
-          %{__struct__: module, order_id: order_id}
-          when module in [Order.ReportOnSite, Order.ReportSiteNotReady, Order.ReportInstalled] ->
+          %Order.ReportFromSite{order_id: order_id} ->
             {[{step, Map.fetch!(windows, order_id)}], windows}
 
           _other ->
@@ -710,7 +718,7 @@ defmodule KestrowFieldService.Seed.Story do
     reports
   end
 
-  defp midnight(day), do: DateTime.new!(day, ~T[00:00:00], "Etc/UTC")
+  defp midnight(day), do: KestrowFieldService.Clock.midnight(day)
 
   # Steps sent one after another by one person, `gap` seconds apart from `at`.
   defp timed(steps, at, gap, by) do

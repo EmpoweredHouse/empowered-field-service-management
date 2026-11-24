@@ -55,6 +55,15 @@ defmodule KestrowFieldService.Contracts.Workforce do
       field(:unavailable_to, :date)
     end
 
+    # The person who signs in to EHOS as the installer, by their subject, so a report from site is
+    # theirs alone (`Orders`' `report_from_site`).
+    command :link_person, "Link an installer to the person who signs in as them",
+      by: [:planner, :sample_data],
+      emits: :person_linked,
+      rejects: :only_a_registered_installer do
+      field(:person_id, :id)
+    end
+
     event :registered, "Installer registered" do
       field(:name, :string)
       field(:region, :region)
@@ -70,13 +79,23 @@ defmodule KestrowFieldService.Contracts.Workforce do
       field(:unavailable_from, :date)
       field(:unavailable_to, :date)
     end
+
+    event :person_linked, "Installer linked to the person who signs in as them" do
+      field(:person_id, :id)
+    end
   end
 
   read_model :installer_roster, "Installers, with their qualifications and unavailable days",
-    projects: [:registered, :qualification_recorded, :unavailability_recorded],
+    projects: [:registered, :qualification_recorded, :unavailability_recorded, :person_linked],
     table: "installer_roster",
     key: :installer_id do
     field(:installer_id, :id)
+
+    field(:person_id, :id,
+      optional: true,
+      label: "The person who signs in as the installer, by their EHOS subject"
+    )
+
     field(:name, :string)
     field(:region, :region)
     field(:qualifications, {:list, :held_qualification})
@@ -101,6 +120,17 @@ defmodule KestrowFieldService.Contracts.Workforce do
   scenario "a planner registers an installer" do
     command(:register_installer, %{name: "Dan Okafor", region: :midlands})
     expect(:registered, %{name: "Dan Okafor", region: :midlands})
+  end
+
+  scenario "a planner links an installer to the person who signs in as them" do
+    given(:registered, %{name: "Dan Okafor", region: :north})
+    command(:link_person, %{person_id: "person-dan"})
+    expect(:person_linked, %{person_id: "person-dan"})
+  end
+
+  scenario "only a registered installer is linked to a person" do
+    command(:link_person, %{person_id: "person-dan"})
+    rejected(:only_a_registered_installer)
   end
 
   scenario "an installer is not registered twice" do

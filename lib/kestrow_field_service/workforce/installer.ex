@@ -42,6 +42,12 @@ defmodule KestrowFieldService.Workforce.Installer do
   end
 
   @impl true
+  def link_person(_command, %State{registered: false}), do: reject(:only_a_registered_installer)
+
+  def link_person(%LinkPerson{} = command, _state),
+    do: emit(%PersonLinked{installer_id: command.installer_id, person_id: command.person_id})
+
+  @impl true
   def evolve(state, %Registered{}), do: %{state | registered: true}
   def evolve(state, _), do: state
 end

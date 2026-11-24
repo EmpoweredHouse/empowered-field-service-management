@@ -93,6 +93,13 @@ across three contracts. Kestrow's head of installation owns it and approves them
   releasing the whole crew on any reschedule, which freed a crew already on site for a window
   extended by a day; and consulting every reschedule from the boundary, which
   `consults-without-match` warns reads every order's.
+- **A report from site is the crew member's own, decided where the crew is known**
+  (`crew_booking`'s `report_from_site`): the credential's subject is the person linked to the
+  installer (`link_person`, checked by `actor_is`), who is booked on the order, on a day of the
+  booking in London, and the report is one the order's lifecycle takes next. `relay_site_reports`
+  records it on the order in the same transaction, so the three `report_*` commands are the
+  policy's. Rejected: the `installation` aggregate checking the crew, which it cannot consult; and
+  the installer's role alone, which let any installer report on any order on any day.
 - **The kit's status is decided with each line's event**, from every line of the order and the
   latest count of its SKU, so no read model recomputes it. Rejected: a read model joining lines
   with stock, which every consumer of the status would repeat.

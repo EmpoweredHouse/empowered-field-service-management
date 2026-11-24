@@ -16,10 +16,14 @@ defmodule KestrowFieldService.Seed.Load do
     facts are the seed's, their times are today's. So the load replays the story only while its
     windows are ahead: a window that starts before the day it is sent is refused
     (`window_not_in_the_past`), as any planner's would be.
+  - **An installer is linked to whoever the load has a credential for in their place**, the
+    subject that credential names, so the reports from site it sends as them are theirs; one it
+    has none for keeps the story's person.
   - It logs each step's key and outcome, never a command's fields.
   """
 
   alias KestrowFieldService.Contracts.Kitting.Commands.OpenKitLine
+  alias KestrowFieldService.Contracts.Workforce.Commands.LinkPerson
 
   alias KestrowFieldService.Contracts.Orders.Commands.{
     OpenWindow,
@@ -94,7 +98,7 @@ defmodule KestrowFieldService.Seed.Load do
   defp post(step, context) do
     Req.post!(context.req,
       url: "/api/commands/#{capability(step.command)}",
-      json: body(step.command),
+      json: body(as_sent(step.command, context)),
       headers: [
         {"authorization", "Bearer " <> bearer(context, step.by)},
         {"idempotency-key", idempotency_key(step.key)}
@@ -178,6 +182,24 @@ defmodule KestrowFieldService.Seed.Load do
       make when is_function(make, 0) -> make.()
       credential -> credential
     end
+  end
+
+  # The story's person stands for whoever the load has a credential for in their place.
+  defp as_sent(%LinkPerson{} = command, context) do
+    person = Enum.find(Story.people(), &(&1.person_id == command.person_id))
+
+    if person && Map.has_key?(context.tokens, person.key),
+      do: %{command | person_id: subject(bearer(context, person.key))},
+      else: command
+  end
+
+  defp as_sent(command, _context), do: command
+
+  # The subject a credential names, read from its claims: the installation verifies it, the load
+  # only reads whom it is for.
+  defp subject(credential) do
+    [_header, claims, _signature] = String.split(credential, ".")
+    claims |> Base.url_decode64!(padding: false) |> Jason.decode!() |> Map.fetch!("sub")
   end
 
   defp capability(%module{}),

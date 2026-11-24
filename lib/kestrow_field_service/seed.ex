@@ -39,9 +39,7 @@ defmodule KestrowFieldService.Seed do
   # (ehos-tools#646).
   @not_seeded %{
     KestrowFieldService.Contracts.Orders.Commands.ReleaseInstaller =>
-      "the story's one rescheduled crew is free for its new window, so it is kept",
-    KestrowFieldService.Contracts.Orders.Commands.ReportInstalled =>
-      "no order of the design's demo data is installed yet: KO-0089's crew is on site"
+      "the story's one rescheduled crew is free for its new window, so it is kept"
   }
 
   # Refusals that mean a step's fact is already there, under a key of its own: the seed done.

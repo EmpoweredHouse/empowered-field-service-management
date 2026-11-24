@@ -160,6 +160,18 @@
       ]
     ]
   },
+  "kestrow-field-service.orders.site_reported" => %{
+    1 => [
+      installer_id: [type: :id],
+      order_id: [type: :id],
+      problem: [
+        type:
+          {:enum, [:no_access, :no_power, :openings_not_ready, :other, :other_trades_on_site]},
+        optional: true
+      ],
+      report: [type: {:enum, [:installed, :not_ready, :on_site]}]
+    ]
+  },
   "kestrow-field-service.orders.window_confirmed" => %{
     1 => [
       order_id: [type: :id],
@@ -187,6 +199,12 @@
       ],
       window_from: [type: :date],
       window_to: [type: :date]
+    ]
+  },
+  "kestrow-field-service.workforce.person_linked" => %{
+    1 => [
+      installer_id: [type: :id],
+      person_id: [type: :id]
     ]
   },
   "kestrow-field-service.workforce.qualification_recorded" => %{

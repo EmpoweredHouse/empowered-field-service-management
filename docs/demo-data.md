@@ -49,13 +49,15 @@ released) before the next step.
 
 | Person | Role in EHOS (`kestrow-field-service.…`) | What they send |
 | --- | --- | --- |
-| Rachel Hirst | `planner` | the first order number (80); the installers, their qualifications and days off; the direct orders KO-0080, KO-0084, KO-0092; every window, crew and reschedule |
+| Rachel Hirst | `planner` | the first order number (80); the installers, their qualifications and days off, and the person each signs in as; the direct orders KO-0080, KO-0084, KO-0092; every window, crew and reschedule |
 | Ruth Ellison | `sales_coordinator` | the orders Sales hands over |
 | Andy Kaye | `warehouse` | the stock counts, and each kit line in stock, ordered or received |
 | Kasia Nowak | `installer` | KO-0087: crew on site, site not ready |
 | Tom Ashworth | `installer` | KO-0089: crew on site |
 
-Rachel's credential also reads what the reactions did, so the load always needs it.
+Rachel's credential also reads what the reactions did, so the load always needs it. A report
+from site is taken only from the person linked to the installer, so the load links Kasia and Tom
+to the subject of the credential it has for each, and the others to the story's own people.
 
 ```bash
 export KESTROW_LOAD_URL=https://<the application's address>
