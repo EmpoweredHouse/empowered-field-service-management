@@ -35,8 +35,9 @@ defmodule KestrowFieldService.Record do
     this_week = monday(today)
     mondays = for n <- count..1//-1, do: Date.add(this_week, -7 * n)
 
-    with {:ok, outcomes} <-
-           Planning.promise_outcomes(actor, List.first(mondays), Date.add(this_week, -1)) do
+    # The events up to today: the verdicts are judged at this moment, so an answer given this week
+    # to an order of a counted week must be read, or it would count as late.
+    with {:ok, outcomes} <- Planning.promise_outcomes(actor, List.first(mondays), today) do
       {:ok, Enum.map(mondays, &from_log(&1, outcomes, board))}
     end
   end
