@@ -37,6 +37,9 @@ weeks back by default. A week before the log began shows nothing booked.
   window's first, the last day taking what is left; the window's later days are *held*, booked at
   0 hours. A share longer than 8 hours on every working day of the window is spread evenly over
   them instead (the design's KO-0086: 34.5 h over 4 days, 8.6 h a day).
+- **A change never undoes a booking; it flags it.** A day off or a certificate recorded for an
+  installer checks their bookings (`flag_broken_bookings`), and each one it broke carries
+  `flagged` on the board until the planner books the crew again or releases them.
 - **A booking ends with its order**: once the order is installed, `installation_window` ends each
   crew member's booking on that day (`booking_ended`), so the window's later days are free, and an
   installed order takes no crew.

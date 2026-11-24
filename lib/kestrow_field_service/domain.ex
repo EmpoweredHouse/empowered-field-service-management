@@ -209,7 +209,30 @@ defmodule KestrowFieldService.Domain do
     field(:name, :string)
     field(:window_from, :date, label: "First day of the window booked for")
     field(:window_to, :date, label: "Last day of the window booked for")
+
+    field(:flagged, :booking_conflict,
+      optional: true,
+      label: "What a later change broke in the booking"
+    )
   end
+
+  value :checked_booking, label: "Booking, as a change to the installer checks it" do
+    field(:order_id, :id)
+    field(:window_from, :date)
+    field(:window_to, :date)
+    field(:required_qualifications, {:list, :qualification_code})
+    field(:flagged, {:list, :booking_conflict})
+  end
+
+  value(
+    :booking_conflict,
+    {:enum,
+     [
+       unavailable: "A day off recorded after the booking falls on a working day of it",
+       qualification_expires: "A qualification it needs now ends before the booking does"
+     ]},
+    label: "What broke a booking after it was made"
+  )
 
   value :kit_line_view, label: "Kit line, as the kit sees it" do
     field(:sku, :id)

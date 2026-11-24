@@ -154,7 +154,8 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
       installer_id: command.installer_id,
       installer_name: state.installer_name,
       window_from: state.window_from,
-      window_to: state.window_to
+      window_to: state.window_to,
+      required_qualifications: state.required_qualifications
     })
   end
 

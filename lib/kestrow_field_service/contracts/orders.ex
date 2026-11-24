@@ -426,6 +426,12 @@ defmodule KestrowFieldService.Contracts.Orders do
       field(:installer_name, :string)
       field(:window_from, :date)
       field(:window_to, :date)
+
+      # Absent from bookings made before 24 November 2026, which no change is checked against.
+      field(:required_qualifications, {:list, :qualification_code},
+        optional: true,
+        label: "What the order required when the installer was booked"
+      )
     end
 
     event :installer_released, "Installer released from the crew" do
@@ -450,6 +456,51 @@ defmodule KestrowFieldService.Contracts.Orders do
       field(:last_day, :date, label: "The last day the booking holds")
     end
   end
+
+  # A change to an installer's days off or certificates is never refused; it flags the bookings it
+  # breaks, so the planner sees them on the board.
+  dcb :installer_bookings, "An installer's bookings, against their days off and certificates" do
+    identity(:installer_id)
+
+    consults(:installer_assigned, match: :installer_id)
+    consults(:installer_released, match: :installer_id)
+    consults(:booking_ended, match: :installer_id)
+    consults(:qualification_recorded, match: :installer_id)
+    consults(:unavailability_recorded, match: :installer_id)
+    consults(:booking_flagged, match: :installer_id)
+
+    state do
+      field(:bookings, {:list, :checked_booking}, default: [])
+      field(:qualifications, {:list, :held_qualification}, default: [])
+      field(:unavailable, {:list, :unavailable_days}, default: [])
+    end
+
+    invariant(
+      :breaks_a_booking,
+      "A check flags each booking a change broke, once for each reason, and is refused when the " <>
+        "change broke none"
+    )
+
+    command(:check_bookings, "Flag the bookings a change to the installer breaks",
+      by: :sample_data,
+      emits: :booking_flagged,
+      rejects: [:breaks_a_booking]
+    )
+
+    event :booking_flagged, "A booking a later change broke" do
+      field(:order_id, :id)
+      field(:reason, :booking_conflict)
+    end
+  end
+
+  policy(
+    :flag_broken_bookings,
+    "A day off or a certificate recorded for an installer checks their bookings",
+    handles: [:unavailability_recorded, :qualification_recorded],
+    issues: :check_bookings,
+    delivery: :at_least_once,
+    idempotency: [key: :event_id, owner: :infrastructure]
+  )
 
   process_manager :installation_window, "Watching an order's confirmed window",
     correlate: :order_id do
@@ -527,6 +578,7 @@ defmodule KestrowFieldService.Contracts.Orders do
       :installer_assigned,
       :installer_released,
       :booking_ended,
+      :booking_flagged,
       :line_opened,
       :line_confirmed_in_stock,
       :line_ordered,
@@ -1580,6 +1632,90 @@ defmodule KestrowFieldService.Contracts.Orders do
 
     command(:rebook_installer, %{order_id: "order-1", installer_id: "inst-dan"})
     rejected(:only_a_crew_member_is_released)
+  end
+
+  scenario "a day off recorded after a booking flags it" do
+    given(:installer_assigned, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      installer_name: "Dan Okafor",
+      window_from: "2027-01-11",
+      window_to: "2027-01-15",
+      required_qualifications: [:fire_door_installer]
+    })
+
+    given(:qualification_recorded, %{
+      installer_id: "inst-dan",
+      code: :fire_door_installer,
+      valid_until: "2027-06-30"
+    })
+
+    given(:unavailability_recorded, %{
+      installer_id: "inst-dan",
+      unavailable_from: "2027-01-13",
+      unavailable_to: "2027-01-13"
+    })
+
+    command(:check_bookings, %{installer_id: "inst-dan"})
+    expect(:booking_flagged, %{order_id: "order-1", reason: :unavailable})
+  end
+
+  scenario "a certificate cut short after a booking flags it" do
+    given(:installer_assigned, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      installer_name: "Dan Okafor",
+      window_from: "2027-01-11",
+      window_to: "2027-01-15",
+      required_qualifications: [:fire_door_installer]
+    })
+
+    given(:qualification_recorded, %{
+      installer_id: "inst-dan",
+      code: :fire_door_installer,
+      valid_until: "2027-01-12"
+    })
+
+    command(:check_bookings, %{installer_id: "inst-dan"})
+    expect(:booking_flagged, %{order_id: "order-1", reason: :qualification_expires})
+  end
+
+  scenario "a change that breaks no booking is refused" do
+    given(:installer_assigned, %{
+      order_id: "order-1",
+      installer_id: "inst-dan",
+      installer_name: "Dan Okafor",
+      window_from: "2027-01-11",
+      window_to: "2027-01-15",
+      required_qualifications: [:fire_door_installer]
+    })
+
+    given(:qualification_recorded, %{
+      installer_id: "inst-dan",
+      code: :fire_door_installer,
+      valid_until: "2027-06-30"
+    })
+
+    given(:unavailability_recorded, %{
+      installer_id: "inst-dan",
+      unavailable_from: "2027-01-16",
+      unavailable_to: "2027-01-17"
+    })
+
+    command(:check_bookings, %{installer_id: "inst-dan"})
+    rejected(:breaks_a_booking)
+  end
+
+  scenario "a day off recorded for an installer checks their bookings" do
+    target(:flag_broken_bookings)
+
+    on(:unavailability_recorded, %{
+      installer_id: "inst-dan",
+      unavailable_from: "2027-01-13",
+      unavailable_to: "2027-01-13"
+    })
+
+    issues(:check_bookings, %{installer_id: "inst-dan"})
   end
 
   scenario "an installed order takes no crew" do

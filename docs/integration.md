@@ -176,7 +176,10 @@ Param `order_id`. Answers `{"row": null}` for an order never handed over, and ot
 The row holds more (the order as accepted, the crew's names, the requested window), which the
 planner's board reads; Sales may ignore it. Each crew member carries the window they were booked
 for: a window rescheduled to other days keeps them in `crew`, with the old window and
-`crew_assigned: false`, until the application releases them. A stage that no longer holds falls
+`crew_assigned: false`, until field service books them for the new days or releases them. Each
+also carries `flagged`, `"unavailable"` or `"qualification_expires"`, when a day off or a
+shortened certificate recorded after the booking broke it (field service flags it and never
+refuses the change), and `null` otherwise. A stage that no longer holds falls
 back, and its timestamp stays.
 
 ## Decisions

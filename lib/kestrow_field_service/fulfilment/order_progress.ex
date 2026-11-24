@@ -134,6 +134,16 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
 
   defp ended(member, _event), do: member
 
+  # A later change broke the member's booking: the board shows what, until they are booked again.
+  @impl true
+  def booking_flagged(%BookingFlagged{} = event),
+    do: change(event, fn row -> [crew: Enum.map(row.crew, &flagged(&1, event))] end)
+
+  defp flagged(%CrewMember{installer_id: id} = member, %BookingFlagged{installer_id: id} = event),
+    do: %{member | flagged: event.reason}
+
+  defp flagged(member, _event), do: member
+
   @impl true
   def line_opened(%LineOpened{} = event),
     do:

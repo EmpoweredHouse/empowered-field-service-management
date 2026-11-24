@@ -206,6 +206,27 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
              rows(query(conn, t.planner, "schedule_board"))
   end
 
+  test "a day off recorded after a booking flags it on the board, and is not refused",
+       %{conn: conn, tokens: t} do
+    dan = register(conn, t.planner, "Dan Okafor", "2027-06-30")
+    order_id = confirmed_order(conn, t)
+    ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
+    EhOsContract.Testing.drain()
+
+    ok!(
+      command(conn, t.planner, "record_unavailability", %{
+        installer_id: dan,
+        unavailable_from: "2027-01-13",
+        unavailable_to: "2027-01-13"
+      })
+    )
+
+    EhOsContract.Testing.drain()
+
+    assert %{"crew" => [%{"installer_id" => ^dan, "flagged" => "unavailable"}]} =
+             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+  end
+
   test "a kit line still to order is ready its lead days from today, as days pass",
        %{conn: conn, tokens: t} do
     order_id = Ecto.UUID.generate()

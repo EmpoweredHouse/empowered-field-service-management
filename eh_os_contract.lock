@@ -61,6 +61,13 @@
       order_id: [type: :id]
     ]
   },
+  "kestrow-field-service.orders.booking_flagged" => %{
+    1 => [
+      installer_id: [type: :id],
+      order_id: [type: :id],
+      reason: [type: {:enum, [:qualification_expires, :unavailable]}]
+    ]
+  },
   "kestrow-field-service.orders.crew_arrived_on_site" => %{
     1 => [
       order_id: [type: :id]
@@ -71,6 +78,10 @@
       installer_id: [type: :id],
       installer_name: [type: :string],
       order_id: [type: :id],
+      required_qualifications: [
+        type: {:list, {:enum, [:electrician, :fire_door_installer, :security_door_installer]}},
+        optional: true
+      ],
       window_from: [type: :date],
       window_to: [type: :date]
     ]
