@@ -371,7 +371,7 @@ defmodule KestrowFieldServiceWeb.TimelineComponents do
       <% {_promise, %{verdict: :violated}} -> %>
         <span class="badge badge-error" style="margin-left: auto;">Broken</span>
       <% {:window_answered_within_four_hours, %{deadline_at: %DateTime{} = due}} -> %>
-        <span class="cap" style="margin-left: auto;">due {Format.clock(due)}</span>
+        <span class="cap" style="margin-left: auto;">due {Format.stamp(due, " ")}</span>
       <% {:installed_within_the_window, %{deadline_at: %DateTime{} = due}} -> %>
         <span class="cap" style="margin-left: auto;">by {Format.day(Format.local_day(due))}</span>
       <% {:installed_within_the_window, _none} -> %>

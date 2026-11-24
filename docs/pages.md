@@ -48,6 +48,11 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
   top. Nothing else tells a page that something changed: the inbox also asks again every five
   seconds, and the crew page a moment after a booking, when `crew_suggestions` has caught up.
 
+- **The answer's countdown runs in working hours** to the due time `Inbox` gives
+  (`WorkingDays.answer_due/1`): the ring, the clock, the rows' due time and the time to spare stand
+  still at night, over a weekend and on a bank holiday. The page ticks it from the working periods
+  it is given (`data-periods`); past the due time, it counts how late on the clock.
+
 ## Data the contracts do not keep
 
 - **The twelve weeks before 23 November 2026** are `KestrowFieldService.DemoHistory`, a fixture,

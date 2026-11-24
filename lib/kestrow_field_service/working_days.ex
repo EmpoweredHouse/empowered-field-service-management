@@ -45,6 +45,14 @@ defmodule KestrowFieldService.WorkingDays do
   @spec answer_due(DateTime.t()) :: DateTime.t()
   defdelegate answer_due(received_at), to: WorkingHours
 
+  @doc "The working hours within `from`..`to`, each `{start, stop}` in UTC, in order."
+  @spec working_periods(DateTime.t(), DateTime.t()) :: [{DateTime.t(), DateTime.t()}]
+  defdelegate working_periods(from, to), to: WorkingHours, as: :periods
+
+  @doc "The seconds of working time within `from`..`to`, none when `to` is not after `from`."
+  @spec working_seconds(DateTime.t(), DateTime.t()) :: non_neg_integer()
+  defdelegate working_seconds(from, to), to: WorkingHours, as: :seconds
+
   @doc "Whether `day` is a weekday that is no working day: a bank holiday."
   @spec bank_holiday?(Date.t()) :: boolean()
   def bank_holiday?(%Date{} = day), do: Date.day_of_week(day) <= 5 and not working_day?(day)

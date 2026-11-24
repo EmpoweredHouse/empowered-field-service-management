@@ -1,7 +1,7 @@
 defmodule KestrowFieldServiceWeb.InboxLive do
   @moduledoc """
-  The planner's inbox, `/inbox`: each order Sales hands over, answered within four hours with a
-  confirmed window or another one proposed. `?order=KO-0093` chooses one.
+  The planner's inbox, `/inbox`: each order Sales hands over, answered within four working hours
+  with a confirmed window or another one proposed. `?order=KO-0093` chooses one.
 
   An order Sales hands over drops in at the top at once: the page hears of it as it is accepted
   (`Inbox.subscribe/0`), a moment before the order can be read, so it looks again until the order

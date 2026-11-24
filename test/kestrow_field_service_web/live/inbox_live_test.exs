@@ -55,7 +55,7 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
       assert has_element?(
                view,
                "#inbox-empty",
-               "Nothing to answer. New orders appear here, with 4 hours to answer."
+               "Nothing to answer. New orders appear here, with 4 working hours to answer."
              )
     end
 
@@ -194,6 +194,43 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
       assert view |> element("#waiting-count") |> render() =~ ~r/>\s*1\s*</
       refute has_element?(view, ".inbox-row.arrive")
     end
+
+    # KO-0096 is the next order handed over; the page is opened at `now`.
+    test "the countdown stands still after 17:00, and runs again at 09:00", %{conn: conn} do
+      # Tuesday 1 December at 15:00: two working hours that day, two the next morning.
+      hand_over_at(conn, ~U[2026-12-01 15:00:00Z])
+
+      assert countdown(conn, ~U[2026-12-01 20:00:00Z]) ==
+               {"2:00:00", "left · due 11:00 Wed 2 Dec", "50.00", "due 11:00 Wed 2 Dec",
+                [
+                  [~U[2026-12-01 15:00:00Z], ~U[2026-12-01 17:00:00Z]],
+                  [~U[2026-12-02 09:00:00Z], ~U[2026-12-02 11:00:00Z]]
+                ]}
+    end
+
+    test "the countdown stands still over a weekend", %{conn: conn} do
+      # Friday 4 December at 16:00: one working hour that day, three on Monday.
+      hand_over_at(conn, ~U[2026-12-04 16:00:00Z])
+
+      assert countdown(conn, ~U[2026-12-05 12:00:00Z]) ==
+               {"3:00:00", "left · due 12:00 Mon 7 Dec", "75.00", "due 12:00 Mon 7 Dec",
+                [
+                  [~U[2026-12-04 16:00:00Z], ~U[2026-12-04 17:00:00Z]],
+                  [~U[2026-12-07 09:00:00Z], ~U[2026-12-07 12:00:00Z]]
+                ]}
+    end
+
+    test "the countdown stands still on a bank holiday", %{conn: conn} do
+      # Thursday 24 December at 16:00; Christmas, the weekend and Boxing Day's Monday off.
+      hand_over_at(conn, ~U[2026-12-24 16:00:00Z])
+
+      assert countdown(conn, ~U[2026-12-28 10:00:00Z]) ==
+               {"3:00:00", "left · due 12:00 Tue 29 Dec", "75.00", "due 12:00 Tue 29 Dec",
+                [
+                  [~U[2026-12-24 16:00:00Z], ~U[2026-12-24 17:00:00Z]],
+                  [~U[2026-12-29 09:00:00Z], ~U[2026-12-29 12:00:00Z]]
+                ]}
+    end
   end
 
   describe "who may open it" do
@@ -255,6 +292,38 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
     order = build(:sales_order)
     accepted!(command(conn |> recycle(), token, "accept_order", order))
     EhOsContract.Testing.drain()
+  end
+
+  defp hand_over_at(conn, at) do
+    EhOsContract.Clock.at(at, fn -> hand_over(conn) end)
+  end
+
+  # KO-0096's countdown with the page opened at `now`: its clock, the line under it, the share of
+  # the bar left, the row's due time, and the working periods the page ticks through.
+  defp countdown(conn, now) do
+    Mox.stub(KestrowFieldService.ClockMock, :now, fn -> now end)
+    {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0096")
+    decision = view |> element("#countdown") |> render() |> LazyHTML.from_fragment()
+    row = view |> element("#waiting-KO-0096") |> render() |> LazyHTML.from_fragment()
+
+    periods =
+      for [start, stop] <-
+            decision |> LazyHTML.attribute("data-periods") |> hd() |> Jason.decode!(),
+          do: [utc(start), utc(stop)]
+
+    {text(decision, "[data-clock]"), text(decision, ".cap"), width(decision),
+     row |> text(".cap") |> String.replace(~r/\s+/, " "), periods}
+  end
+
+  defp utc(ms), do: ms |> DateTime.from_unix!(:millisecond) |> DateTime.truncate(:second)
+
+  defp text(html, selector),
+    do: html |> LazyHTML.query(selector) |> LazyHTML.text() |> String.trim()
+
+  defp width(html) do
+    [style] = html |> LazyHTML.query("[data-bar]") |> LazyHTML.attribute("style")
+    [_all, width] = Regex.run(~r/width: ([0-9.]+)%/, style)
+    width
   end
 
   defp board do

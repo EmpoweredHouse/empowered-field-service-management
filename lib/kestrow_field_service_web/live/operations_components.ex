@@ -382,12 +382,12 @@ defmodule KestrowFieldServiceWeb.OperationsComponents do
     [
       line_tile(
         1,
-        "Answered within 4 hours",
+        "Answered within 4 working hours",
         Record.share(within, answered),
         "#{within} of #{answered}",
         if(late > 0, do: "#{late} late"),
         Enum.map(weeks, &Record.share(&1.answered_within, &1.answered)),
-        "Weekly share of windows answered within 4 hours"
+        "Weekly share of windows answered within 4 working hours"
       ),
       line_tile(
         2,

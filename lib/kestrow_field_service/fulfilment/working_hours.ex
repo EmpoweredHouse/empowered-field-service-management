@@ -36,6 +36,36 @@ defmodule KestrowFieldService.Fulfilment.WorkingHours do
     |> DateTime.shift_zone!("Etc/UTC")
   end
 
+  @doc """
+  The working hours within `from`..`to`, each `{start, stop}` in UTC, in order: a countdown to a due
+  time runs in them, and stops outside them.
+  """
+  @spec periods(DateTime.t(), DateTime.t()) :: [{DateTime.t(), DateTime.t()}]
+  def periods(%DateTime{} = from, %DateTime{} = to) do
+    if DateTime.compare(to, from) == :gt do
+      for day <- Date.range(Clock.date_of(from), Clock.date_of(to)),
+          working?(day),
+          start = Enum.max([utc(day, @opens), from], DateTime),
+          stop = Enum.min([utc(day, @closes), to], DateTime),
+          DateTime.compare(stop, start) == :gt,
+          do: {start, stop}
+    else
+      []
+    end
+  end
+
+  @doc "The seconds of working time within `from`..`to`: none when `to` is not after `from`."
+  @spec seconds(DateTime.t(), DateTime.t()) :: non_neg_integer()
+  def seconds(%DateTime{} = from, %DateTime{} = to),
+    do:
+      from
+      |> periods(to)
+      |> Enum.map(fn {start, stop} -> DateTime.diff(stop, start) end)
+      |> Enum.sum()
+
+  defp utc(day, time),
+    do: day |> DateTime.new!(time, Clock.zone()) |> DateTime.shift_zone!("Etc/UTC")
+
   # `local` if the office is open then, else the next opening.
   defp open_from(local) do
     day = NaiveDateTime.to_date(local)

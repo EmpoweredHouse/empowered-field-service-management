@@ -43,4 +43,52 @@ defmodule KestrowFieldService.Fulfilment.WorkingHoursTest do
       assert WorkingHours.answer_due(~U[2026-11-24 09:30:15.123456Z]) == ~U[2026-11-24 13:30:15Z]
     end
   end
+
+  describe "periods/2 and seconds/2" do
+    test "inside one working day, the whole span" do
+      assert WorkingHours.periods(~U[2026-11-24 10:00:00Z], ~U[2026-11-24 12:30:00Z]) ==
+               [{~U[2026-11-24 10:00:00Z], ~U[2026-11-24 12:30:00Z]}]
+
+      assert WorkingHours.seconds(~U[2026-11-24 10:00:00Z], ~U[2026-11-24 12:30:00Z]) == 9000
+    end
+
+    test "across 17:00, the evening and the night do not count" do
+      assert WorkingHours.periods(~U[2026-11-24 15:00:00Z], ~U[2026-11-25 11:00:00Z]) == [
+               {~U[2026-11-24 15:00:00Z], ~U[2026-11-24 17:00:00Z]},
+               {~U[2026-11-25 09:00:00Z], ~U[2026-11-25 11:00:00Z]}
+             ]
+
+      # At 20:00 the clock stands where it stopped at 17:00.
+      assert WorkingHours.seconds(~U[2026-11-24 20:00:00Z], ~U[2026-11-25 11:00:00Z]) == 7200
+    end
+
+    test "across a weekend, Saturday and Sunday do not count" do
+      assert WorkingHours.periods(~U[2026-11-27 16:00:00Z], ~U[2026-11-30 12:00:00Z]) == [
+               {~U[2026-11-27 16:00:00Z], ~U[2026-11-27 17:00:00Z]},
+               {~U[2026-11-30 09:00:00Z], ~U[2026-11-30 12:00:00Z]}
+             ]
+
+      assert WorkingHours.seconds(~U[2026-11-28 12:00:00Z], ~U[2026-11-30 12:00:00Z]) == 3 * 3600
+    end
+
+    test "across a bank holiday, the holiday does not count" do
+      # Christmas on Friday 25 December 2026, Boxing Day's holiday on Monday 28.
+      assert WorkingHours.periods(~U[2026-12-24 16:00:00Z], ~U[2026-12-29 12:00:00Z]) == [
+               {~U[2026-12-24 16:00:00Z], ~U[2026-12-24 17:00:00Z]},
+               {~U[2026-12-29 09:00:00Z], ~U[2026-12-29 12:00:00Z]}
+             ]
+
+      assert WorkingHours.seconds(~U[2026-12-28 10:00:00Z], ~U[2026-12-29 12:00:00Z]) == 3 * 3600
+    end
+
+    test "nothing when the span is empty or backwards" do
+      assert WorkingHours.periods(~U[2026-11-24 12:00:00Z], ~U[2026-11-24 12:00:00Z]) == []
+      assert WorkingHours.seconds(~U[2026-11-24 13:00:00Z], ~U[2026-11-24 12:00:00Z]) == 0
+    end
+
+    test "in British summer time, London's hours" do
+      assert WorkingHours.periods(~U[2027-06-01 07:00:00Z], ~U[2027-06-01 20:00:00Z]) ==
+               [{~U[2027-06-01 08:00:00Z], ~U[2027-06-01 16:00:00Z]}]
+    end
+  end
 end

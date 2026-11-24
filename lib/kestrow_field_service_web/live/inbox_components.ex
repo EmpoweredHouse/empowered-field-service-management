@@ -4,9 +4,15 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
   for an answer and of those answered, and the decision panel for the order chosen, with its
   countdown, what fits in the window the customer asked for, and the two answers; or what became
   of the answer.
+
+  The countdown runs in working hours (09:00–17:00 in London on working days) to the answer's due
+  time, four of them after the handover: it stands still at night, over a weekend and on a bank
+  holiday. The page ticks it from the working periods it is given (`data-periods`); past the due
+  time, it counts how late the answer is on the clock.
   """
   use KestrowFieldServiceWeb, :html
 
+  alias KestrowFieldService.WorkingDays
   alias KestrowFieldServiceWeb.{Format, Icons, Orders, Sites}
   alias KestrowFieldServiceWeb.Kfs
 
@@ -41,7 +47,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
       <div class="head in" style="--i: 0;">
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <h1 class="title">Orders to answer</h1>
-          <p class="sub">Answer each order within 4 hours of Sales handing it over.</p>
+          <p class="sub">Answer each order within 4 working hours of Sales handing it over.</p>
         </div>
         <div class="head-right" style="gap: 0;">
           <div style="padding: 0 20px; border-right: 1px solid var(--border-faint);">
@@ -98,7 +104,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
             style="--i: 1; padding: 12px 16px; border-radius: 12px; border: 1px dashed var(--border-soft);"
             id="inbox-empty"
           >
-            Nothing to answer. New orders appear here, with 4 hours to answer.
+            Nothing to answer. New orders appear here, with 4 working hours to answer.
           </div>
 
           <.waiting_row
@@ -148,7 +154,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
           aria-label="Nothing to answer"
         >
           <p class="cap">
-            Nothing to answer. New orders appear here, with 4 hours to answer.
+            Nothing to answer. New orders appear here, with 4 working hours to answer.
           </p>
         </section>
       </div>
@@ -171,6 +177,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
       phx-value-order={@order.order_reference}
       phx-hook=".Countdown"
       data-deadline={DateTime.to_iso8601(@order.deadline_at)}
+      data-periods={periods(@order)}
       data-total="14400"
     >
       <div style="display: flex; align-items: center; gap: 8px; width: 100%;">
@@ -181,7 +188,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
           title="New from Sales"
           aria-label="New from Sales"
         ></span>
-        <span class="cap" style="margin-left: auto;">due {Format.clock(@order.deadline_at)}</span>
+        <span class="cap" style="margin-left: auto;">due {due_text(@order, @now)}</span>
       </div>
       <div class="h4">{@order.customer_name}</div>
       <div class="t2">{Sites.long(@order)}</div>
@@ -309,9 +316,10 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
           id="countdown"
           phx-hook=".Countdown"
           data-deadline={DateTime.to_iso8601(@order.deadline_at)}
+          data-periods={periods(@order)}
           data-total="14400"
         >
-          <div class="eyebrow">Answer within 4 hours</div>
+          <div class="eyebrow">Answer within 4 working hours</div>
           <div
             class="num"
             data-clock
@@ -503,7 +511,12 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
         destroyed() { clearInterval(this.timer) },
         tick() {
           const total = Number(this.el.dataset.total)
-          const left = Math.round((Date.parse(this.el.dataset.deadline) - Date.now()) / 1000)
+          const now = Date.now()
+          const deadline = Date.parse(this.el.dataset.deadline)
+          // Working time left: each working period's part after now. Past the due time, the clock.
+          const left = now >= deadline
+            ? Math.round((deadline - now) / 1000)
+            : Math.round(JSON.parse(this.el.dataset.periods).reduce((sum, [start, stop]) => sum + Math.max(0, stop - Math.max(start, now)), 0) / 1000)
           const clock = this.el.querySelector("[data-clock]")
           if (clock) {
             if (left < 0) {
@@ -630,7 +643,31 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
 
   defp new?(order, now), do: DateTime.diff(now, order.received_at) < 15 * 60
 
-  defp seconds_left(order, now), do: DateTime.diff(order.deadline_at, now)
+  # Working time left to the due time; past it, how late on the clock, as a negative number.
+  defp seconds_left(order, now) do
+    if DateTime.compare(now, order.deadline_at) == :lt,
+      do: WorkingDays.working_seconds(now, order.deadline_at),
+      else: DateTime.diff(order.deadline_at, now)
+  end
+
+  # The working periods from the handover to the due time, in milliseconds, for the page's tick.
+  defp periods(order) do
+    order.received_at
+    |> WorkingDays.working_periods(order.deadline_at)
+    |> Enum.map(fn {start, stop} ->
+      [DateTime.to_unix(start, :millisecond), DateTime.to_unix(stop, :millisecond)]
+    end)
+    |> Jason.encode!()
+  end
+
+  # The due time, with its day when it is not today.
+  defp due_text(order, now) do
+    if Format.local_day(order.deadline_at) == Format.local_day(now),
+      do: Format.clock(order.deadline_at),
+      else:
+        "#{Format.clock(order.deadline_at)} #{Format.day(Format.local_day(order.deadline_at))}"
+  end
+
   defp clock_text(order, now), do: Format.countdown(seconds_left(order, now))
 
   defp left_pct(order, now),
@@ -938,17 +975,19 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
         "1"
 
       at ->
-        :erlang.float_to_binary(max(DateTime.diff(order.deadline_at, at), 0) / @answer_seconds,
+        :erlang.float_to_binary(
+          WorkingDays.working_seconds(at, order.deadline_at) / @answer_seconds,
           decimals: 2
         )
     end
   end
 
+  # Working time to spare before the due time; past it, how late on the clock.
   defp spare_text(order) do
-    spare = DateTime.diff(order.deadline_at, answered_at(order))
+    at = answered_at(order)
 
-    if spare >= 0,
-      do: "#{Format.duration(spare)} to spare",
-      else: "#{Format.duration(-spare)} late"
+    if DateTime.compare(at, order.deadline_at) != :gt,
+      do: "#{Format.duration(WorkingDays.working_seconds(at, order.deadline_at))} to spare",
+      else: "#{Format.duration(DateTime.diff(at, order.deadline_at))} late"
   end
 end
