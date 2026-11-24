@@ -373,85 +373,116 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
   attr :installer, :map, required: true
   attr :view, :map, required: true
 
-  # The certificate's end, the weeks without it, and the job, on one line of dates.
-  defp certificate_line(assigns) do
+  @doc """
+  The certificate's end, the weeks without it, and the job, on one line of dates. No two labels
+  meet, however near the end is to the job: the weeks between say so in full where they fit,
+  as "1 week" where only that fits, and not at all otherwise (the field's own width decides,
+  `.cert-fit`); the end's day goes left of its mark when the job's days leave it no room
+  (`.cert-ends`); and when the certificate ends once the job has begun, the job's days go up
+  beside "this job".
+  """
+  def certificate_line(assigns) do
     ends = assigns.installer.valid_until
-    from = Date.add(ends, -5)
+    window_from = assigns.view.window_from
+    from = Enum.min([Date.add(ends, -5), Date.add(window_from, -3)], Date)
     to = Date.add(assigns.view.window_to, 7)
     span = max(Date.diff(to, from), 1)
     pct = fn day -> Float.round(Date.diff(day, from) * 100 / span, 1) end
     month = Date.beginning_of_month(Date.add(Date.end_of_month(ends), 1))
+    name = certificate_name(assigns.installer, assigns.view)
+    weeks = div(Date.diff(window_from, ends), 7)
 
     assigns =
       assign(assigns,
         ends: ends,
+        name: name,
+        # The labels are 10 px monospace: 6 px a character, and a gap after the name.
+        name_w: String.length(name) * 6 + 8,
         end_x: pct.(ends),
-        job_x: pct.(assigns.view.window_from),
-        job_w:
-          Float.round(
-            pct.(assigns.view.window_to) - pct.(assigns.view.window_from) + 100 / span,
-            1
-          ),
+        job_x: pct.(window_from),
+        job_w: Float.round(pct.(assigns.view.window_to) - pct.(window_from) + 100 / span, 1),
         month_x: pct.(month),
         month: Format.month(month),
-        gap_x: Float.round((pct.(ends) + pct.(assigns.view.window_from)) / 2 - 10, 1),
-        weeks: div(Date.diff(assigns.view.window_from, ends), 7)
+        weeks: weeks,
+        after_start: Date.compare(ends, window_from) != :lt
       )
 
     ~H"""
     <div
-      style="position: relative; height: 56px; margin: 2px 8px 0 0;"
+      style={"position: relative; height: 56px; margin: 2px 8px 0 0; --e: #{@end_x}%; --j: #{@job_x}%; --name: #{@name_w}px;"}
       role="img"
       aria-label={"Certificate ends #{Format.day_year(@ends)}; the job runs #{Format.short_range(@view.window_from, @view.window_to)}"}
+      id={"certificate-#{@installer.installer_id}"}
     >
       <div
         class="hatch-err"
-        style={"position: absolute; left: #{@end_x}%; right: 0; top: 22px; height: 10px; border-radius: 0 3px 3px 0; opacity: 0.8;"}
+        style="position: absolute; left: var(--e); right: 0; top: 22px; height: 10px; border-radius: 0 3px 3px 0; opacity: 0.8;"
       >
       </div>
       <div
         class="grow-x"
-        style={"position: absolute; left: 0; width: #{@end_x}%; top: 22px; height: 10px; border-radius: 3px 0 0 3px; background: var(--load-3); --i: 2;"}
+        style="position: absolute; left: 0; width: var(--e); top: 22px; height: 10px; border-radius: 3px 0 0 3px; background: var(--load-3); --i: 2;"
       >
       </div>
-      <div style={"position: absolute; left: #{@end_x}%; top: 16px; width: 2px; height: 22px; background: var(--error-ink);"}>
+      <div style="position: absolute; left: var(--e); top: 16px; width: 2px; height: 22px; background: var(--error-ink);">
       </div>
       <div
         class="grow-x"
-        style={"position: absolute; left: #{@job_x}%; width: #{@job_w}%; top: 19px; height: 16px; border-radius: 4px; background: var(--accent-mark); box-shadow: 0 0 0 2px var(--surface-2); --i: 6;"}
+        style={"position: absolute; left: var(--j); width: #{@job_w}%; top: 19px; height: 16px; border-radius: 4px; background: var(--accent-mark); box-shadow: 0 0 0 2px var(--surface-2); --i: 6;"}
       >
       </div>
       <span
         class="num"
         style="position: absolute; left: 0; top: 0; font-size: 10px; color: var(--text-secondary); white-space: nowrap;"
-      >{certificate_name(@installer, @view)}</span>
+      >{@name}</span>
       <span
+        :if={@weeks > 0}
+        class={"num cert-fit cert-fit-#{String.length(gap_text(@weeks))}"}
+        style="position: absolute; left: max(calc(var(--e) + 6px), var(--name)); right: calc(100% - var(--j) + 8px); top: 0; font-size: 10px; color: var(--text-tertiary);"
+        data-gap
+      ><span class="fit-long">{gap_text(@weeks)}</span><span class="fit-short">{Format.plural(
+        @weeks,
+        "week",
+        "weeks"
+      )}</span></span>
+      <span
+        class="num"
+        style="position: absolute; left: max(var(--j), var(--name)); top: 0; font-size: 10px; color: var(--text-primary); white-space: nowrap;"
+        data-job
+      >this job<span :if={@after_start} style="color: var(--text-secondary);"> · {Format.short_range(
+        @view.window_from,
+        @view.window_to
+      )}</span></span>
+      <span
+        :if={@after_start}
         class="num err"
-        style={"position: absolute; left: calc(#{@end_x}% + 6px); top: 40px; font-size: 10px; white-space: nowrap;"}
+        style="position: absolute; left: calc(var(--e) + 6px); top: 40px; font-size: 10px; white-space: nowrap;"
+        data-ends
       >ends {Format.day(@ends)}</span>
       <span
-        :if={@weeks > 0 and @job_x - @end_x >= 40}
-        class="num"
-        style={"position: absolute; left: #{@gap_x}%; top: 0; font-size: 10px; color: var(--text-tertiary); white-space: nowrap;"}
-      >
-        {Format.plural(@weeks, "week", "weeks")} without a valid certificate
-      </span>
+        :if={!@after_start}
+        class="cert-ends"
+        style="position: absolute; left: calc(var(--e) + 6px); right: calc(100% - var(--j) + 6px); top: 40px; height: 12px;"
+      ><span class="num err" style="font-size: 10px; white-space: nowrap;" data-ends>ends {Format.day(
+        @ends
+      )}</span></span>
       <span
+        :if={!@after_start}
         class="num"
-        style={"position: absolute; left: #{@job_x}%; top: 0; font-size: 10px; color: var(--text-primary); white-space: nowrap;"}
-      >this job</span>
-      <span
-        class="num"
-        style={"position: absolute; left: #{@job_x}%; top: 40px; font-size: 10px; color: var(--text-secondary); white-space: nowrap;"}
+        style="position: absolute; left: var(--j); top: 40px; font-size: 10px; color: var(--text-secondary); white-space: nowrap;"
+        data-range
       >{Format.short_range(@view.window_from, @view.window_to)}</span>
       <span
-        :if={@month_x > @end_x + 8 and @month_x < @job_x - 8}
+        :if={@month_x > @end_x + 25 and @month_x < @job_x - 8}
         class="num t3"
         style={"position: absolute; left: #{@month_x}%; top: 40px; font-size: 10px;"}
       >{@month}</span>
     </div>
     """
   end
+
+  # The weeks between, in full: 34 to 36 characters, the widths `.cert-fit-34` to `-36` allow.
+  defp gap_text(weeks), do: "#{Format.plural(weeks, "week", "weeks")} without a valid certificate"
 
   # Each installer in rank, the ones who can take the job first, with how far it slides from
   # its alphabetical place.
