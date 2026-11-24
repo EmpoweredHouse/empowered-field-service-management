@@ -27,6 +27,11 @@ defmodule KestrowFieldServiceWeb.AxisTest do
       assert Axis.clip(@days, ~D[2026-12-14], ~D[2027-01-03], 14) == nil
       assert Axis.clip(@days, ~D[2027-01-16], ~D[2027-01-29], 14) == nil
       assert Axis.clip(@days, ~D[2027-01-07], ~D[2027-01-05], 14) == nil
+      assert Axis.clip([], ~D[2027-01-05], ~D[2027-01-07], 14) == nil
+    end
+
+    test "a bar with a day missing is a mistake, not a bar off the axis" do
+      assert_raise FunctionClauseError, fn -> Axis.clip(@days, ~D[2027-01-05], nil, 14) end
     end
   end
 
@@ -42,6 +47,13 @@ defmodule KestrowFieldServiceWeb.AxisTest do
       assert Axis.monday("") == nil
       assert Axis.monday("next week") == nil
       assert Axis.monday("2027-02-30") == nil
+    end
+
+    test "names nothing outside the years the charts draw" do
+      assert Axis.monday("-0002-01-04") == nil
+      assert Axis.monday("1999-12-27") == nil
+      assert Axis.monday("2101-01-03") == nil
+      assert Axis.monday("2100-12-31") == ~D[2100-12-27]
     end
   end
 end

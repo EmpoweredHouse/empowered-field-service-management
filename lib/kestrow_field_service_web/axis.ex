@@ -49,17 +49,21 @@ defmodule KestrowFieldServiceWeb.Axis do
        else: span(days, Enum.max([from, first], Date), Enum.min([to, last], Date), width)
   end
 
-  def clip(_days, _from, _to, _width), do: nil
+  def clip([], _from, _to, _width), do: nil
 
   @doc """
   The Monday of the week a chart's `?from=` names, the first of its axis once moved off today,
-  or nil when it names no date.
+  or nil when it names no date of the years the charts draw, 2000 to 2100: a year outside them
+  has no bank holidays to hatch, and reads the whole board.
   """
   @spec monday(String.t() | nil) :: Date.t() | nil
   def monday(param) when is_binary(param) do
     case Date.from_iso8601(param) do
-      {:ok, date} -> Date.add(date, 1 - Date.day_of_week(date))
-      {:error, _reason} -> nil
+      {:ok, %Date{year: year} = date} when year in 2000..2100 ->
+        Date.add(date, 1 - Date.day_of_week(date))
+
+      _other ->
+        nil
     end
   end
 
