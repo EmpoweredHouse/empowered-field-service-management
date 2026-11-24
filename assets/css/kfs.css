@@ -212,7 +212,8 @@
 @container (width < 206px) { .kfs .cert-fit-34 .fit-long { display: none; } .kfs .cert-fit-34 .fit-short { display: inline; } }
 @container (width < 212px) { .kfs .cert-fit-35 .fit-long { display: none; } .kfs .cert-fit-35 .fit-short { display: inline; } }
 @container (width < 218px) { .kfs .cert-fit-36 .fit-long { display: none; } .kfs .cert-fit-36 .fit-short { display: inline; } }
-@container (width < 48px) { .kfs .cert-fit .fit-short { display: none; } }
+@container (width < 224px) { .kfs .cert-fit-37 .fit-long { display: none; } .kfs .cert-fit-37 .fit-short { display: inline; } }
+@container (width < 48px) { .kfs .cert-fit .fit-long, .kfs .cert-fit .fit-short { display: none; } }
 .kfs .cert-ends { container-type: inline-size; }
 @container (width < 92px) { .kfs .cert-ends [data-ends] { position: absolute; right: calc(100% + 12px); } }
 

@@ -39,6 +39,16 @@ defmodule KestrowFieldServiceWeb.CertificateLineTest do
     assert text(html, "[data-ends]") == "ends Tue 15 Dec"
   end
 
+  test "a hundred weeks between still fall back to the short words" do
+    html = line(~D[2024-12-13], ~D[2026-11-16], ~D[2026-11-18])
+
+    assert text(html, "[data-gap] .fit-long") == "100 weeks without a valid certificate"
+    assert attr(html, "[data-gap]", "class") =~ "cert-fit-37"
+    # The job sits at the line's far end: its labels end at the line's edge, not past it.
+    assert attr(html, "[data-job]", "style") =~ "calc(100% - 48px)"
+    assert attr(html, "[data-range]", "style") =~ "calc(100% - 54px)"
+  end
+
   test "a job long before the end still starts on the line" do
     html = line(~D[2026-12-15], ~D[2026-12-01], ~D[2026-12-16])
 

@@ -385,6 +385,7 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
         name: name,
         # The labels are 10 px monospace: 6 px a character, and a gap after the name.
         name_w: String.length(name) * 6 + 8,
+        range: Format.short_range(window_from, assigns.view.window_to),
         end_x: pct.(ends),
         job_x: pct.(window_from),
         job_w: Float.round(pct.(assigns.view.window_to) - pct.(window_from) + 100 / span, 1),
@@ -424,7 +425,7 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
       >{@name}</span>
       <span
         :if={@weeks > 0}
-        class={"num cert-fit cert-fit-#{String.length(gap_text(@weeks))}"}
+        class={"num cert-fit cert-fit-#{min(String.length(gap_text(@weeks)), 37)}"}
         style="position: absolute; left: max(calc(var(--e) + 6px), var(--name)); right: calc(100% - var(--j) + 8px); top: 0; font-size: 10px; color: var(--text-tertiary);"
         data-gap
       ><span class="fit-long">{gap_text(@weeks)}</span><span class="fit-short">{Format.plural(
@@ -434,7 +435,7 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
       )}</span></span>
       <span
         class="num"
-        style="position: absolute; left: max(var(--j), var(--name)); top: 0; font-size: 10px; color: var(--text-primary); white-space: nowrap;"
+        style={"position: absolute; left: min(max(var(--j), var(--name)), calc(100% - #{label_w("this job" <> if(@after_start, do: " · " <> @range, else: ""))}px)); top: 0; font-size: 10px; color: var(--text-primary); white-space: nowrap;"}
         data-job
       >this job<span :if={@after_start} style="color: var(--text-secondary);"> · {Format.short_range(
         @view.window_from,
@@ -456,9 +457,9 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
       <span
         :if={!@after_start}
         class="num"
-        style="position: absolute; left: var(--j); top: 40px; font-size: 10px; color: var(--text-secondary); white-space: nowrap;"
+        style={"position: absolute; left: min(var(--j), calc(100% - #{label_w(@range)}px)); top: 40px; font-size: 10px; color: var(--text-secondary); white-space: nowrap;"}
         data-range
-      >{Format.short_range(@view.window_from, @view.window_to)}</span>
+      >{@range}</span>
       <span
         :if={@month_x > @end_x + 25 and @month_x < @job_x - 8}
         class="num t3"
@@ -468,7 +469,10 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
     """
   end
 
-  # The weeks between, in full: 34 to 36 characters, the widths `.cert-fit-34` to `-36` allow.
+  # A label's width: 10 px monospace, 6 px a character.
+  defp label_w(text), do: String.length(text) * 6
+
+  # The weeks between, in full: 34 characters and more, the widths `.cert-fit-34` to `-37` allow.
   defp gap_text(weeks), do: "#{Format.plural(weeks, "week", "weeks")} without a valid certificate"
 
   # Each installer in rank, the ones who can take the job first, with how far it slides from
