@@ -95,6 +95,35 @@ defmodule KestrowFieldServiceWeb.OrderLiveTest do
       assert has_element?(view, "#reschedule-refusal", "A window is at most two weeks")
     end
 
+    test "a window starting on a weekend, or ending on a bank holiday, is refused as it is chosen",
+         %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/orders/KO-0091")
+      view |> element("#reschedule-open") |> render_click()
+
+      weekend = %{window_from: "2026-12-12", window_to: "2026-12-18", reason: "parts_late"}
+      view |> form("#reschedule", window: weekend) |> render_change()
+
+      assert has_element?(
+               view,
+               "#reschedule-off-day",
+               "Sat 12 Dec is a weekend: a window starts on a working day."
+             )
+
+      assert has_element?(view, "#reschedule-send[disabled]")
+
+      view |> form("#reschedule", window: weekend) |> render_submit()
+      assert has_element?(view, "#window-and-crew", "Mon 30 Nov – Fri 4 Dec")
+
+      holiday = %{window_from: "2026-12-21", window_to: "2026-12-28", reason: "parts_late"}
+      view |> form("#reschedule", window: holiday) |> render_change()
+
+      assert has_element?(
+               view,
+               "#reschedule-off-day",
+               "Mon 28 Dec is a bank holiday: a window ends on a working day."
+             )
+    end
+
     test "an order the board does not know says so", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/orders/KO-0000")
 

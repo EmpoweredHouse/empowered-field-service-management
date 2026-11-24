@@ -12,7 +12,7 @@ defmodule KestrowFieldServiceWeb.InboxLive do
 
   alias EhOsContract.Auth.Session
   alias KestrowFieldService.Inbox
-  alias KestrowFieldServiceWeb.InboxComponents
+  alias KestrowFieldServiceWeb.{InboxComponents, Orders}
 
   on_mount {KestrowFieldServiceWeb.SignedIn, :planner}
 
@@ -107,7 +107,11 @@ defmodule KestrowFieldServiceWeb.InboxLive do
   def handle_event("send", %{"window" => params}, socket) when is_map(params) do
     order = socket.assigns.view.chosen
     socket = assign(socket, :proposal, params)
-    answer(socket, &Inbox.propose(&1, order.order_id, params, socket.assigns.key))
+
+    # A window that starts or ends on an off day is refused where it is chosen, and never sent.
+    if Orders.off_day(params),
+      do: {:noreply, socket},
+      else: answer(socket, &Inbox.propose(&1, order.order_id, params, socket.assigns.key))
   end
 
   def handle_event("send", _params, socket), do: handle_event("send", %{"window" => %{}}, socket)

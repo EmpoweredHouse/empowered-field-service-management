@@ -47,7 +47,7 @@ defmodule KestrowFieldServiceWeb.OrderComponents do
 
     ~H"""
     <div class="content" style="gap: 16px;">
-      <div class="head in" style="--i: 0;">
+      <div class="head in" style="--i: 0; position: relative; z-index: 3;">
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <h1 class="title">{@order.customer_name}</h1>
           <p class="sub" style="display: flex; align-items: center; gap: 6px;">

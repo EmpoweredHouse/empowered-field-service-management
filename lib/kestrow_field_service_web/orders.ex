@@ -92,6 +92,30 @@ defmodule KestrowFieldServiceWeb.Orders do
   @spec working_days(Date.t(), Date.t()) :: [Date.t()]
   def working_days(from, to), do: WorkingDays.between(from, to)
 
+  @doc """
+  Why a window form's `params` (`window_from`, `window_to`) cannot be sent as they are: its first
+  or last day is a weekend or one of England's bank holidays, on which a window neither starts nor
+  ends. `nil` when both are working days, or not yet chosen.
+  """
+  @spec off_day(map()) :: String.t() | nil
+  def off_day(params) do
+    Enum.find_value([{"window_from", "starts"}, {"window_to", "ends"}], fn {field, verb} ->
+      off_day(Map.get(params, field), verb)
+    end)
+  end
+
+  defp off_day(iso, verb) when is_binary(iso) do
+    with {:ok, day} <- Date.from_iso8601(iso), false <- WorkingDays.working_day?(day) do
+      "#{Format.day(day)} is #{off_kind(day)}: a window #{verb} on a working day."
+    else
+      _working_or_unreadable -> nil
+    end
+  end
+
+  defp off_day(_none, _verb), do: nil
+
+  defp off_kind(day), do: if(Date.day_of_week(day) > 5, do: "a weekend", else: "a bank holiday")
+
   @doc "`day`, or the next working day."
   @spec next_working_day(Date.t()) :: Date.t()
   def next_working_day(day), do: WorkingDays.next(day)

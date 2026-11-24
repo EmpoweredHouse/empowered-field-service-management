@@ -114,6 +114,26 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
       refute has_element?(view, "#waiting-for-customer", "KO-0095")
     end
 
+    test "a proposal starting on a weekend is refused as it is chosen, and never sent",
+         %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0095")
+      view |> element("#propose") |> render_click()
+
+      sunday = %{window_from: "2027-02-14", window_to: "2027-02-25"}
+      view |> form("#proposal", window: sunday) |> render_change()
+
+      assert has_element?(
+               view,
+               "#proposal-off-day",
+               "Sun 14 Feb is a weekend: a window starts on a working day."
+             )
+
+      assert has_element?(view, "#send[disabled]")
+
+      view |> form("#proposal", window: sunday) |> render_submit()
+      assert has_element?(view, "#waiting-KO-0095")
+    end
+
     test "a proposal past two weeks is refused in one plain sentence", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0095")
 

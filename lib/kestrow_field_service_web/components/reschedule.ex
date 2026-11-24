@@ -6,7 +6,7 @@ defmodule KestrowFieldServiceWeb.Reschedule do
   """
   use Phoenix.Component
 
-  alias KestrowFieldServiceWeb.{Format, Icons}
+  alias KestrowFieldServiceWeb.{Format, Icons, Orders}
 
   @reasons [
     {"site_not_ready", "Site not ready"},
@@ -68,9 +68,19 @@ defmodule KestrowFieldServiceWeb.Reschedule do
           </option>
         </select>
       </label>
+      <p :if={Orders.off_day(@params)} class="err" id="reschedule-off-day">
+        {Orders.off_day(@params)}
+      </p>
       <p :if={@refusal} class="err" id="reschedule-refusal">{@refusal}</p>
       <div style="display: flex; gap: 8px;">
-        <button type="submit" class="btn btn-primary btn-sm" id="reschedule-send">Reschedule</button>
+        <button
+          type="submit"
+          class="btn btn-primary btn-sm"
+          id="reschedule-send"
+          disabled={Orders.off_day(@params) != nil}
+        >
+          Reschedule
+        </button>
         <button type="button" class="btn btn-ghost btn-sm" phx-click="reschedule_cancel">Cancel</button>
       </div>
     </.form>

@@ -8,7 +8,7 @@ defmodule KestrowFieldServiceWeb.TimelineLive do
 
   alias EhOsContract.Auth.Session
   alias KestrowFieldService.OrderView
-  alias KestrowFieldServiceWeb.{Reschedule, TimelineComponents}
+  alias KestrowFieldServiceWeb.{Orders, Reschedule, TimelineComponents}
 
   on_mount {KestrowFieldServiceWeb.SignedIn, :planner}
 
@@ -35,7 +35,16 @@ defmodule KestrowFieldServiceWeb.TimelineLive do
   def handle_event("reschedule_change", %{"window" => params}, socket) when is_map(params),
     do: {:noreply, assign(socket, :rescheduling, params)}
 
+  # A window that starts or ends on an off day is refused where it is chosen, and never sent.
   def handle_event("reschedule", %{"window" => params}, socket) when is_map(params) do
+    if Orders.off_day(params),
+      do: {:noreply, assign(socket, rescheduling: params, refusal: nil)},
+      else: reschedule(socket, params)
+  end
+
+  def handle_event("retry", _params, socket), do: {:noreply, load(socket)}
+
+  defp reschedule(socket, params) do
     order = socket.assigns.view.order
 
     with {:ok, actor} <- Session.actor(socket.assigns.session),
@@ -48,8 +57,6 @@ defmodule KestrowFieldServiceWeb.TimelineLive do
         {:noreply, assign(socket, rescheduling: params, refusal: Reschedule.refusal(reason))}
     end
   end
-
-  def handle_event("retry", _params, socket), do: {:noreply, load(socket)}
 
   defp load(socket) do
     with {:ok, actor} <- Session.actor(socket.assigns.session),

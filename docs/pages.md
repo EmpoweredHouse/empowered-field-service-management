@@ -32,6 +32,8 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
 - **A command** goes through the context to `EhOsContract.call/3` with the actor
   `EhOsContract.Auth.Session.actor/2` gives on that event, the form's params as sent and a fresh
   idempotency key per form. A refusal is said in one sentence where the action was.
+  A window's first or last day on a weekend or one of England's bank holidays is refused in the
+  form as it is chosen (`KestrowFieldServiceWeb.Orders.off_day/1`), and never sent.
 - **The design's layer** is `assets/css/kfs.css`, the canvas's `kfs.css` ported under `.kfs`,
   outside every layer so it wins over daisyUI's classes of the same names. The tokens the canvas
   adds or changes are set at the end of `app.css` (docs/platform-issues.md).

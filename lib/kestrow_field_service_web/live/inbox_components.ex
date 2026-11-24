@@ -457,6 +457,13 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
           </label>
           <span class="cap" style="padding-bottom: 9px;">{proposal_days(@proposal)}</span>
         </.form>
+        <p
+          :if={@mode == :propose and Orders.off_day(@proposal || %{})}
+          class="err"
+          id="proposal-off-day"
+        >
+          {Orders.off_day(@proposal || %{})}
+        </p>
         <div style="display: flex; align-items: center; gap: 10px;">
           <%= if @mode == :confirm do %>
             <button
@@ -479,6 +486,7 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
               class="btn btn-primary"
               title="The customer agrees to it at once, for now: Sales sees the window confirmed"
               id="send"
+              disabled={Orders.off_day(@proposal || %{}) != nil}
             >
               Send the proposal
             </button>
