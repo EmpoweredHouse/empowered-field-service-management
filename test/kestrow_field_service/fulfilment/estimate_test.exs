@@ -1,45 +1,54 @@
 defmodule KestrowFieldService.Fulfilment.EstimateTest do
   use ExUnit.Case, async: true
 
+  import KestrowFieldService.Factories
+
   alias KestrowFieldService.Fulfilment.Estimate
 
   doctest KestrowFieldService.Fulfilment.Regions
 
   @today ~D[2026-11-23]
-  @valid %{fire_door_installer: ~D[2027-06-30]}
 
   test "a job runs over working days, skipping the weekend and Christmas" do
-    crew = [installer(:north), installer(:north)]
+    crew = [build(:crew_installer), build(:crew_installer)]
 
-    assert Estimate.estimate(crew, request(%{requested_from: ~D[2026-12-24]}), @today) ==
+    assert Estimate.estimate(
+             crew,
+             build(:estimate_request, requested_from: ~D[2026-12-24]),
+             @today
+           ) ==
              answer(~D[2026-12-24], ~D[2026-12-30], :parts, 2, 2)
   end
 
   test "only installers of the postcode's region count, and every one where it has none" do
-    crew = [installer(:north), installer(:midlands)]
+    crew = [build(:crew_installer), build(:crew_installer, region: :midlands)]
 
-    assert Estimate.estimate(crew, request(%{}), @today) == answer(nil, nil, :crew, 1, nil)
+    assert Estimate.estimate(crew, build(:estimate_request), @today) ==
+             answer(nil, nil, :crew, 1, nil)
 
-    assert Estimate.estimate(crew, request(%{postcode: "SW1A 1AA"}), @today) ==
+    assert Estimate.estimate(crew, build(:estimate_request, postcode: "SW1A 1AA"), @today) ==
              answer(~D[2026-12-08], ~D[2026-12-10], :parts, 2, 2)
   end
 
   test "unavailable days push the start" do
-    crew = [installer(:north), installer(:north, [{~D[2026-12-07], ~D[2026-12-11]}])]
+    crew = [
+      build(:crew_installer),
+      build(:crew_installer, unavailable: [{~D[2026-12-07], ~D[2026-12-11]}])
+    ]
 
-    assert Estimate.estimate(crew, request(%{}), @today) ==
+    assert Estimate.estimate(crew, build(:estimate_request), @today) ==
              answer(~D[2026-12-14], ~D[2026-12-16], :crew, 2, 2)
   end
 
   describe "a confirmed window with no crew yet" do
     setup do
-      %{crew: [installer(:north), installer(:north), installer(:north)]}
+      %{crew: [build(:crew_installer), build(:crew_installer), build(:crew_installer)]}
     end
 
     test "holds a pair on its days, which the estimate does not offer", %{crew: crew} do
-      held = [hold(:north, [:fire_door_installer], 2)]
+      held = [build(:held_window, region: :north, required: [:fire_door_installer], missing: 2)]
 
-      assert Estimate.estimate(crew, request(%{}), @today, held) == %{
+      assert Estimate.estimate(crew, build(:estimate_request), @today, held) == %{
                earliest_start: ~D[2026-12-10],
                estimated_end: ~D[2026-12-14],
                limited_by: :crew,
@@ -49,9 +58,9 @@ defmodule KestrowFieldService.Fulfilment.EstimateTest do
     end
 
     test "with one installer booked, holds only the one it still needs", %{crew: crew} do
-      held = [hold(:north, [:fire_door_installer], 1)]
+      held = [build(:held_window, region: :north, required: [:fire_door_installer], missing: 1)]
 
-      assert Estimate.estimate(crew, request(%{}), @today, held) == %{
+      assert Estimate.estimate(crew, build(:estimate_request), @today, held) == %{
                earliest_start: ~D[2026-12-08],
                estimated_end: ~D[2026-12-10],
                limited_by: :parts,
@@ -62,9 +71,12 @@ defmodule KestrowFieldService.Fulfilment.EstimateTest do
 
     test "of another region, or needing other qualifications, holds nothing here",
          %{crew: crew} do
-      held = [hold(:midlands, [:fire_door_installer], 2), hold(:north, [:electrician], 2)]
+      held = [
+        build(:held_window, region: :midlands, required: [:fire_door_installer], missing: 2),
+        build(:held_window, region: :north, required: [:electrician], missing: 2)
+      ]
 
-      assert Estimate.estimate(crew, request(%{}), @today, held) == %{
+      assert Estimate.estimate(crew, build(:estimate_request), @today, held) == %{
                earliest_start: ~D[2026-12-08],
                estimated_end: ~D[2026-12-10],
                limited_by: :parts,
@@ -83,9 +95,13 @@ defmodule KestrowFieldService.Fulfilment.EstimateTest do
 
   @tag timeout: 2_000
   test "a job longer than a year is too big for any crew, and is answered at once" do
-    crew = [installer(:north), installer(:north)]
+    crew = [build(:crew_installer), build(:crew_installer)]
 
-    assert Estimate.estimate(crew, request(%{install_hours: 16 * 1_000_000}), @today) ==
+    assert Estimate.estimate(
+             crew,
+             build(:estimate_request, install_hours: 16 * 1_000_000),
+             @today
+           ) ==
              %{
                earliest_start: nil,
                estimated_end: nil,
@@ -96,9 +112,9 @@ defmodule KestrowFieldService.Fulfilment.EstimateTest do
   end
 
   test "a job just past the horizon counts no more installers than one inside it" do
-    crew = [installer(:north), installer(:north)]
-    inside = Estimate.estimate(crew, request(%{install_hours: 16 * 366}), @today)
-    past = Estimate.estimate(crew, request(%{install_hours: 16 * 367}), @today)
+    crew = [build(:crew_installer), build(:crew_installer)]
+    inside = Estimate.estimate(crew, build(:estimate_request, install_hours: 16 * 366), @today)
+    past = Estimate.estimate(crew, build(:estimate_request, install_hours: 16 * 367), @today)
 
     assert inside.qualified_installers == past.qualified_installers
   end
@@ -111,10 +127,13 @@ defmodule KestrowFieldService.Fulfilment.EstimateTest do
 
     crew =
       for _ <- 1..20 do
-        %{installer(:north, busy) | qualifications: %{fire_door_installer: ~D[2030-12-31]}}
+        build(:crew_installer,
+          unavailable: busy,
+          qualifications: %{fire_door_installer: ~D[2030-12-31]}
+        )
       end
 
-    assert Estimate.estimate(crew, request(%{install_hours: 16 * 366}), @today) ==
+    assert Estimate.estimate(crew, build(:estimate_request, install_hours: 16 * 366), @today) ==
              %{
                earliest_start: nil,
                estimated_end: nil,
@@ -125,9 +144,16 @@ defmodule KestrowFieldService.Fulfilment.EstimateTest do
   end
 
   test "an installer unavailable on the weekend inside a job is free for it" do
-    crew = [installer(:north), installer(:north, [{~D[2026-12-12], ~D[2026-12-13]}])]
+    crew = [
+      build(:crew_installer),
+      build(:crew_installer, unavailable: [{~D[2026-12-12], ~D[2026-12-13]}])
+    ]
 
-    assert Estimate.estimate(crew, request(%{install_hours: 32, parts_lead_days: 18}), @today) ==
+    assert Estimate.estimate(
+             crew,
+             build(:estimate_request, install_hours: 32, parts_lead_days: 18),
+             @today
+           ) ==
              %{
                earliest_start: ~D[2026-12-11],
                estimated_end: ~D[2026-12-14],
@@ -138,11 +164,11 @@ defmodule KestrowFieldService.Fulfilment.EstimateTest do
   end
 
   test "parts already in count from today" do
-    crew = [installer(:north), installer(:north)]
+    crew = [build(:crew_installer), build(:crew_installer)]
 
     assert Estimate.estimate(
              crew,
-             request(%{parts_lead_days: -30, requested_from: ~D[2026-11-02]}),
+             build(:estimate_request, parts_lead_days: -30, requested_from: ~D[2026-11-02]),
              @today
            ) ==
              %{
@@ -156,24 +182,24 @@ defmodule KestrowFieldService.Fulfilment.EstimateTest do
 
   describe "a job two installers would take more than two weeks over" do
     test "is planned for three when three fit it in a window" do
-      crew = for _ <- 1..3, do: installer(:north)
+      crew = for _ <- 1..3, do: build(:crew_installer)
 
       # 200 crew hours: two take 13 working days, three take 9, 8 to 18 December.
-      assert Estimate.estimate(crew, request(%{install_hours: 200}), @today) ==
+      assert Estimate.estimate(crew, build(:estimate_request, install_hours: 200), @today) ==
                answer(~D[2026-12-08], ~D[2026-12-18], :parts, 3, 3)
     end
 
     test "is limited by its size when even four would take longer" do
-      crew = for _ <- 1..4, do: installer(:north)
+      crew = for _ <- 1..4, do: build(:crew_installer)
 
-      assert Estimate.estimate(crew, request(%{install_hours: 400}), @today) ==
+      assert Estimate.estimate(crew, build(:estimate_request, install_hours: 400), @today) ==
                answer(nil, nil, :size, 4, nil)
     end
 
     test "is limited by its size when the region has too few for the larger crew" do
-      crew = for _ <- 1..2, do: installer(:north)
+      crew = for _ <- 1..2, do: build(:crew_installer)
 
-      assert Estimate.estimate(crew, request(%{install_hours: 200}), @today) ==
+      assert Estimate.estimate(crew, build(:estimate_request, install_hours: 200), @today) ==
                answer(nil, nil, :size, 2, nil)
     end
   end
@@ -186,30 +212,4 @@ defmodule KestrowFieldService.Fulfilment.EstimateTest do
       qualified_installers: qualified,
       crew_size: crew_size
     }
-
-  defp installer(region, unavailable \\ []),
-    do: %{region: region, qualifications: @valid, unavailable: unavailable, bookings: %{}}
-
-  # A window confirmed for 8–9 December, still needing `missing` installers.
-  defp hold(region, required, missing),
-    do: %{
-      region: region,
-      required: required,
-      from: ~D[2026-12-08],
-      to: ~D[2026-12-09],
-      missing: missing
-    }
-
-  defp request(overrides) do
-    Map.merge(
-      %{
-        required_qualifications: [:fire_door_installer],
-        install_hours: 40,
-        parts_lead_days: 15,
-        requested_from: ~D[2026-12-01],
-        postcode: "LS11 5QR"
-      },
-      overrides
-    )
-  end
 end

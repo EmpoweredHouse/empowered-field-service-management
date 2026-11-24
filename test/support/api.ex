@@ -31,46 +31,4 @@ defmodule KestrowFieldServiceWeb.Api do
   @doc "The capability of a command or a query of the domain."
   @spec capability(String.t()) :: String.t()
   def capability(name), do: "kestrow-field-service." <> name
-
-  @doc "An order as Sales hands it over, without its `order_id`: four FD60 doorsets for Leeds."
-  @spec sales_order() :: map()
-  def sales_order do
-    %{
-      quote_reference: "Q-2026-0412",
-      customer_name: "Harrow Build Ltd",
-      site_address: "Unit 4, Canal Wharf, Leeds",
-      postcode: "LS11 5QR",
-      requested_from: "2027-01-11",
-      requested_to: "2027-01-22",
-      lines: [
-        %{
-          line_id: "4d6c9b8a-1f2e-4a3b-8c7d-6e5f4a3b2c01",
-          product_label: "FD60 fire doorset, double leaf",
-          configuration: [
-            %{attribute: "fire_rating", value: "FD60"},
-            %{attribute: "leaf", value: "double"}
-          ],
-          quantity: 4,
-          components: [
-            %{sku: "KD-FD60-LEAF", label: "FD60 door leaf", quantity: 2, lead_days: 15},
-            %{sku: "KD-HINGE-SS", label: "Stainless hinge", quantity: 6, lead_days: 2}
-          ],
-          required_qualifications: ["fire_door_installer"],
-          install_minutes_per_unit: 240
-        }
-      ]
-    }
-  end
-
-  @doc "What Sales asks an estimate with, for that order."
-  @spec estimate_params() :: map()
-  def estimate_params do
-    %{
-      required_qualifications: "fire_door_installer",
-      install_hours: 16,
-      parts_lead_days: 15,
-      requested_from: "2027-01-11",
-      postcode: "LS11 5QR"
-    }
-  end
 end

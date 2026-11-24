@@ -40,11 +40,14 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     ok!(command(conn, t.warehouse, "record_stock", %{sku: "KD-HINGE-SS", on_hand: 200}))
 
     order_id = Ecto.UUID.generate()
-    ok!(command(conn, t.sales, "accept_order", Map.put(sales_order(), :order_id, order_id)))
+    ok!(command(conn, t.sales, "accept_order", build(:sales_order, order_id: order_id)))
     EhOsContract.Testing.drain()
 
     # The kit opened, one line per SKU: the hinges from stock, the leaves to order.
-    assert [
+    assert conn
+           |> query(t.warehouse, "kit_lines", %{order_id: order_id})
+           |> rows()
+           |> take(~w(sku quantity from_stock status)) == [
              %{
                "sku" => "KD-FD60-LEAF",
                "quantity" => 8,
@@ -52,7 +55,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
                "status" => "open"
              },
              %{"sku" => "KD-HINGE-SS", "quantity" => 24, "from_stock" => true, "status" => "open"}
-           ] = rows(query(conn, t.warehouse, "kit_lines", %{order_id: order_id}))
+           ]
 
     window = %{order_id: order_id, window_from: "2027-01-12", window_to: "2027-01-13"}
     ok!(command(conn, t.planner, "confirm_window", window))
@@ -70,36 +73,35 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
     ok!(command(conn, t.warehouse, "mark_in_stock", line.("KD-HINGE-SS")))
 
-    assert %{"stage" => "kitting", "kit_status" => "on_order", "kit_ready_by" => "2026-12-04"} =
-             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+    assert status(conn, t.planner, order_id, ~w(stage kit_status kit_ready_by)) ==
+             %{"stage" => "kitting", "kit_status" => "on_order", "kit_ready_by" => "2026-12-04"}
 
     ok!(command(conn, t.warehouse, "mark_received", line.("KD-FD60-LEAF")))
     EhOsContract.Testing.drain()
 
-    assert [
-             %{"installer_id" => ^ana, "fit" => "suitable"},
-             %{"installer_id" => ^dan, "fit" => "suitable"}
-           ] =
-             rows(query(conn, t.planner, "suggest_crew", %{order_id: order_id}))
+    assert conn
+           |> query(t.planner, "suggest_crew", %{order_id: order_id})
+           |> rows()
+           |> take(~w(installer_id fit)) == [
+             %{"installer_id" => ana, "fit" => "suitable"},
+             %{"installer_id" => dan, "fit" => "suitable"}
+           ]
 
     ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
     ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: ana}))
 
-    assert %{
+    assert status(conn, t.planner, order_id, ~w(stage kit_status crew_assigned crew)) == %{
              "stage" => "scheduled",
              "kit_status" => "ready",
              "crew_assigned" => true,
-             "crew" => [_, _]
-           } =
-             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+             "crew" => [member(dan, "Dan Okafor"), member(ana, "Ana Kowal")]
+           }
 
     ok!(report(conn, "u-dan", dan, order_id, %{report: "on_site"}))
     ok!(report(conn, "u-dan", dan, order_id, %{report: "installed"}))
 
-    assert %{"stage" => "installed", "installed_at" => installed_at} =
-             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
-
-    assert installed_at
+    assert status(conn, t.planner, order_id, ~w(stage installed_at)) ==
+             %{"stage" => "installed", "installed_at" => "2027-01-12T08:00:00.000000Z"}
 
     timeline = rows(query(conn, t.planner, "order_timeline", %{order_id: order_id}))
 
@@ -116,20 +118,26 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     [first, second] =
       for _ <- 1..2 do
         order_id = Ecto.UUID.generate()
-        ok!(command(conn, t.sales, "accept_order", Map.put(sales_order(), :order_id, order_id)))
+        ok!(command(conn, t.sales, "accept_order", build(:sales_order, order_id: order_id)))
         order_id
       end
 
     EhOsContract.Testing.drain()
 
-    assert %{"order_reference" => "KO-0084", "region" => "north"} =
-             row(query(conn, t.planner, "order_status", %{order_id: first}))
+    assert status(conn, t.planner, first, ~w(order_reference region)) ==
+             %{"order_reference" => "KO-0084", "region" => "north"}
 
-    assert %{"order_reference" => "KO-0085"} =
-             row(query(conn, t.planner, "order_status", %{order_id: second}))
+    assert status(conn, t.planner, second, ~w(order_reference)) == %{
+             "order_reference" => "KO-0085"
+           }
 
-    assert [%{"order_reference" => "KO-0085"}, %{"order_reference" => "KO-0085"}] =
-             rows(query(conn, t.warehouse, "kit_lines", %{order_id: second}))
+    assert conn
+           |> query(t.warehouse, "kit_lines", %{order_id: second})
+           |> rows()
+           |> take(~w(order_reference)) == [
+             %{"order_reference" => "KO-0085"},
+             %{"order_reference" => "KO-0085"}
+           ]
 
     assert Enum.all?(
              rows(query(conn, t.planner, "order_timeline", %{order_id: first})),
@@ -145,10 +153,9 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
              }
            ]
 
-    assert %{"rejected" => "numbers_start_once"} =
-             conn
-             |> command(t.planner, "start_order_numbers", %{series: "KO", first_number: 1})
-             |> json_response(422)
+    assert conn
+           |> command(t.planner, "start_order_numbers", %{series: "KO", first_number: 1})
+           |> json_response(422) == %{"rejected" => "numbers_start_once"}
   end
 
   test "an order's lines, and its history with who acted", %{conn: conn, tokens: t} do
@@ -158,8 +165,12 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
     ok!(report(conn, "u-dan", dan, order_id, %{report: "not_ready", problem: "no_power"}))
 
-    assert [%{"position" => 1, "quantity" => 4, "install_minutes" => 960}] =
-             rows(query(conn, t.warehouse, "order_lines", %{order_id: order_id}))
+    assert conn
+           |> query(t.warehouse, "order_lines", %{order_id: order_id})
+           |> rows()
+           |> take(~w(position quantity install_minutes)) == [
+             %{"position" => 1, "quantity" => 4, "install_minutes" => 960}
+           ]
 
     history = rows(query(conn, t.planner, "order_history", %{order_id: order_id}))
 
@@ -171,7 +182,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
              {"site_not_ready", "installer", "u-dan"}
            ]
 
-    assert %{"site_problem" => "no_power"} = List.last(history)
+    assert List.last(history)["site_problem"] == "no_power"
   end
 
   test "Sales reads who confirmed the window, by their id and by EHOS's name for them",
@@ -197,8 +208,12 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
              "window_confirmed_by_name" => "Rachel Hirst"
            }
 
-    assert [%{"window_confirmed_by_name" => "Rachel Hirst"}] =
-             rows(query(conn, t.planner, "schedule_board"))
+    assert conn
+           |> query(t.planner, "schedule_board")
+           |> rows()
+           |> take(~w(window_confirmed_by_name)) == [
+             %{"window_confirmed_by_name" => "Rachel Hirst"}
+           ]
   end
 
   test "a day off recorded after a booking flags it on the board, and is not refused",
@@ -218,14 +233,15 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
     EhOsContract.Testing.drain()
 
-    assert %{"crew" => [%{"installer_id" => ^dan, "flagged" => "unavailable"}]} =
-             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+    assert status(conn, t.planner, order_id, ~w(crew)) == %{
+             "crew" => [member(dan, "Dan Okafor", %{"flagged" => "unavailable"})]
+           }
   end
 
   test "a kit line still to order is ready its lead days from today, as days pass",
        %{conn: conn, tokens: t} do
     order_id = Ecto.UUID.generate()
-    ok!(command(conn, t.sales, "accept_order", Map.put(sales_order(), :order_id, order_id)))
+    ok!(command(conn, t.sales, "accept_order", build(:sales_order, order_id: order_id)))
     EhOsContract.Testing.drain()
 
     # A month on, nobody has ordered the leaves (15 days) nor picked the hinges (2).
@@ -239,8 +255,9 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
              {"KD-HINGE-SS", "open", "2027-01-06"}
            ]
 
-    assert %{"kit_ready_by" => "2027-01-19"} =
-             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+    assert status(conn, t.planner, order_id, ~w(kit_ready_by)) == %{
+             "kit_ready_by" => "2027-01-19"
+           }
   end
 
   test "a planner takes in a direct order, and its history names the planner",
@@ -248,21 +265,21 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     order_id = Ecto.UUID.generate()
 
     direct =
-      sales_order()
+      :sales_order
+      |> build(order_id: order_id)
       |> Map.delete(:quote_reference)
-      |> Map.put(:order_id, order_id)
 
     ok!(command(conn, t.planner, "accept_order", direct))
     EhOsContract.Testing.drain()
 
-    assert %{"quote_reference" => nil} =
-             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+    assert status(conn, t.planner, order_id, ~w(quote_reference)) == %{"quote_reference" => nil}
 
-    assert [
+    assert conn
+           |> query(t.planner, "order_history", %{order_id: order_id})
+           |> rows()
+           |> List.first()
+           |> Map.take(~w(fact actor_role actor_subject)) ==
              %{"fact" => "received", "actor_role" => "planner", "actor_subject" => "u-planner"}
-             | _
-           ] =
-             rows(query(conn, t.planner, "order_history", %{order_id: order_id}))
   end
 
   test "a booked installer is not booked onto another order in the same days",
@@ -272,10 +289,9 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
     ok!(command(conn, t.planner, "assign_installer", %{order_id: first, installer_id: dan}))
 
-    assert %{"rejected" => "free_in_the_window"} =
-             conn
-             |> command(t.planner, "assign_installer", %{order_id: second, installer_id: dan})
-             |> json_response(422)
+    assert conn
+           |> command(t.planner, "assign_installer", %{order_id: second, installer_id: dan})
+           |> json_response(422) == %{"rejected" => "free_in_the_window"}
   end
 
   test "a certificate that expires before the window keeps its holder off the crew",
@@ -283,13 +299,14 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     sam = register(conn, t.planner, "Sam Whitfield", "2026-12-04")
     order_id = confirmed_order(conn, t)
 
-    assert %{"rejected" => "holds_every_qualification"} =
-             conn
-             |> command(t.planner, "assign_installer", %{order_id: order_id, installer_id: sam})
-             |> json_response(422)
+    assert conn
+           |> command(t.planner, "assign_installer", %{order_id: order_id, installer_id: sam})
+           |> json_response(422) == %{"rejected" => "holds_every_qualification"}
 
-    assert [%{"installer_id" => ^sam}] =
-             rows(query(conn, t.planner, "expiring_qualifications", %{as_of: "2026-11-23"}))
+    assert conn
+           |> query(t.planner, "expiring_qualifications", %{as_of: "2026-11-23"})
+           |> rows()
+           |> take(~w(installer_id)) == [%{"installer_id" => sam}]
   end
 
   test "a rescheduled window keeps a crew member free for it, booked for the new days",
@@ -310,25 +327,24 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
     # Before installation_window keeps him, the board shows the booking with its old window, and
     # nobody booked for the new one.
-    assert %{
-             "crew" => [%{"installer_id" => ^dan, "window_from" => "2027-01-12"}],
+    assert status(conn, t.planner, order_id, ~w(crew crew_assigned stage)) == %{
+             "crew" => [member(dan, "Dan Okafor")],
              "crew_assigned" => false,
              "stage" => "window_confirmed"
-           } = row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+           }
 
     EhOsContract.Testing.drain()
 
-    assert %{
+    assert status(conn, t.planner, order_id, ~w(crew crew_assigned confirmed_from)) == %{
              "crew" => [
-               %{
-                 "installer_id" => ^dan,
+               member(dan, "Dan Okafor", %{
                  "window_from" => "2027-01-19",
                  "window_to" => "2027-01-20"
-               }
+               })
              ],
              "crew_assigned" => true,
              "confirmed_from" => "2027-01-19"
-           } = row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+           }
   end
 
   test "a rescheduled window releases a crew member who is booked elsewhere then",
@@ -360,8 +376,8 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
     EhOsContract.Testing.drain()
 
-    assert %{"crew" => [], "crew_assigned" => false} =
-             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+    assert status(conn, t.planner, order_id, ~w(crew crew_assigned)) ==
+             %{"crew" => [], "crew_assigned" => false}
   end
 
   test "a window rescheduled to the same days keeps its crew", %{conn: conn, tokens: t} do
@@ -383,17 +399,15 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
     EhOsContract.Testing.drain()
 
-    assert %{
-             "crew" => [%{"installer_id" => ^dan}],
+    assert status(conn, t.planner, order_id, ~w(crew crew_assigned stage)) == %{
+             "crew" => [member(dan, "Dan Okafor")],
              "crew_assigned" => true,
              "stage" => "scheduled"
-           } =
-             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+           }
 
-    assert %{"rejected" => "on_the_crew_once"} =
-             conn
-             |> command(t.planner, "assign_installer", %{order_id: order_id, installer_id: dan})
-             |> json_response(422)
+    assert conn
+           |> command(t.planner, "assign_installer", %{order_id: order_id, installer_id: dan})
+           |> json_response(422) == %{"rejected" => "on_the_crew_once"}
   end
 
   test "leave recorded in a window keeps the installer off its crew", %{conn: conn, tokens: t} do
@@ -410,28 +424,35 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
     EhOsContract.Testing.drain()
 
-    assert [%{"installer_id" => ^dan, "fit" => "unavailable"}] =
-             rows(query(conn, t.planner, "suggest_crew", %{order_id: order_id}))
+    assert conn
+           |> query(t.planner, "suggest_crew", %{order_id: order_id})
+           |> rows()
+           |> take(~w(installer_id fit)) == [%{"installer_id" => dan, "fit" => "unavailable"}]
   end
 
   test "another window is proposed, then confirmed as proposed", %{conn: conn, tokens: t} do
     order_id = Ecto.UUID.generate()
-    ok!(command(conn, t.sales, "accept_order", Map.put(sales_order(), :order_id, order_id)))
+    ok!(command(conn, t.sales, "accept_order", build(:sales_order, order_id: order_id)))
     proposed = %{order_id: order_id, window_from: "2027-02-01", window_to: "2027-02-02"}
     ok!(command(conn, t.planner, "propose_window", proposed))
 
-    assert %{
+    assert status(
+             conn,
+             t.planner,
+             order_id,
+             ~w(status stage proposed_from proposed_to confirmed_from)
+           ) == %{
              "status" => "window_proposed",
              "stage" => "received",
              "proposed_from" => "2027-02-01",
              "proposed_to" => "2027-02-02",
              "confirmed_from" => nil
-           } = row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+           }
 
     ok!(command(conn, t.planner, "confirm_window", proposed))
 
-    assert %{"status" => "window_confirmed", "confirmed_from" => "2027-02-01"} =
-             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+    assert status(conn, t.planner, order_id, ~w(status confirmed_from)) ==
+             %{"status" => "window_confirmed", "confirmed_from" => "2027-02-01"}
   end
 
   test "a site found not ready, and an installer released", %{conn: conn, tokens: t} do
@@ -443,8 +464,8 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       report(conn, "u-dan", dan, order_id, %{report: "not_ready", problem: "openings_not_ready"})
     )
 
-    assert %{"status" => "site_not_ready", "crew_assigned" => true} =
-             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+    assert status(conn, t.planner, order_id, ~w(status crew_assigned)) ==
+             %{"status" => "site_not_ready", "crew_assigned" => true}
 
     ok!(
       command(conn, t.planner, "release_installer", %{
@@ -454,8 +475,8 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       })
     )
 
-    assert %{"crew" => [], "crew_assigned" => false} =
-             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+    assert status(conn, t.planner, order_id, ~w(crew crew_assigned)) ==
+             %{"crew" => [], "crew_assigned" => false}
   end
 
   test "a report from site comes from the installer's person, booked on the order, on a day of it",
@@ -466,24 +487,24 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
     on_site = %{report: "on_site"}
 
-    assert %{"rejected" => "reported_by_the_installer"} =
-             conn |> report("u-ana", dan, order_id, on_site) |> json_response(422)
+    assert conn |> report("u-ana", dan, order_id, on_site) |> json_response(422) == %{
+             "rejected" => "reported_by_the_installer"
+           }
 
-    assert %{"rejected" => "reported_by_the_crew"} =
-             conn |> report("u-ana", ana, order_id, on_site) |> json_response(422)
+    assert conn |> report("u-ana", ana, order_id, on_site) |> json_response(422) == %{
+             "rejected" => "reported_by_the_crew"
+           }
 
-    assert %{"rejected" => "reported_on_a_day_of_the_booking"} =
-             conn
-             |> report("u-dan", dan, order_id, on_site, ~U[2027-01-14 08:00:00Z])
-             |> json_response(422)
+    assert conn
+           |> report("u-dan", dan, order_id, on_site, ~U[2027-01-14 08:00:00Z])
+           |> json_response(422) == %{"rejected" => "reported_on_a_day_of_the_booking"}
 
-    assert %{"rejected" => "reported_as_the_site_stands"} =
-             conn |> report("u-dan", dan, order_id, %{report: "installed"}) |> json_response(422)
+    assert conn |> report("u-dan", dan, order_id, %{report: "installed"}) |> json_response(422) ==
+             %{"rejected" => "reported_as_the_site_stands"}
 
     ok!(report(conn, "u-dan", dan, order_id, on_site))
 
-    assert %{"stage" => "on_site"} =
-             row(query(conn, t.planner, "order_status", %{order_id: order_id}))
+    assert status(conn, t.planner, order_id, ~w(stage)) == %{"stage" => "on_site"}
   end
 
   test "an order with no answer four working hours on is overdue, in its history",
@@ -496,8 +517,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       sales = credential("u-sales", [capability("accept_order")])
 
       for order_id <- [answered, unanswered],
-          do:
-            ok!(command(conn, sales, "accept_order", Map.put(sales_order(), :order_id, order_id)))
+          do: ok!(command(conn, sales, "accept_order", build(:sales_order, order_id: order_id)))
 
       EhOsContract.Testing.drain()
     end)
@@ -536,8 +556,11 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     order_id = Ecto.UUID.generate()
 
     order =
-      sales_order()
-      |> Map.merge(%{order_id: order_id, requested_from: today, requested_to: Date.add(today, 7)})
+      build(:sales_order,
+        order_id: order_id,
+        requested_from: today,
+        requested_to: Date.add(today, 7)
+      )
 
     ok!(command(conn, t.sales, "accept_order", order))
     window = %{order_id: order_id, window_from: today, window_to: Date.add(today, 1)}
@@ -592,7 +615,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
   defp confirmed_order(conn, t) do
     order_id = Ecto.UUID.generate()
-    ok!(command(conn, t.sales, "accept_order", Map.put(sales_order(), :order_id, order_id)))
+    ok!(command(conn, t.sales, "accept_order", build(:sales_order, order_id: order_id)))
 
     ok!(
       command(conn, t.planner, "confirm_window", %{
@@ -603,6 +626,27 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     )
 
     order_id
+  end
+
+  # The fields of an order's status that a step is about, compared whole.
+  defp status(conn, token, order_id, keys),
+    do: conn |> query(token, "order_status", %{order_id: order_id}) |> row() |> Map.take(keys)
+
+  # The fields of each row that a step is about, in the answer's order.
+  defp take(rows, keys), do: Enum.map(rows, &Map.take(&1, keys))
+
+  # A crew member as the board shows them, booked for 12–13 January 2027 unless said.
+  defp member(installer_id, name, overrides \\ %{}) do
+    Map.merge(
+      %{
+        "installer_id" => installer_id,
+        "name" => name,
+        "window_from" => "2027-01-12",
+        "window_to" => "2027-01-13",
+        "flagged" => nil
+      },
+      overrides
+    )
   end
 
   defp ok!(conn), do: json_response(conn, 200)

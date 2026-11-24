@@ -26,7 +26,7 @@ defmodule KestrowFieldServiceWeb.ApiTest do
         unavailable_from: "2026-12-21",
         unavailable_to: "2026-12-24"
       },
-      "accept_order" => Map.put(sales_order(), :order_id, @order),
+      "accept_order" => build(:sales_order, order_id: @order),
       "start_order_numbers" => %{series: "KO", first_number: 84},
       "propose_window" => window,
       "confirm_window" => window,
@@ -54,7 +54,7 @@ defmodule KestrowFieldServiceWeb.ApiTest do
       "order_history" => %{order_id: @order},
       "schedule_board" => %{},
       "order_timeline" => %{},
-      "estimate_installation_window" => estimate_params(),
+      "estimate_installation_window" => build(:estimate_params),
       "suggest_crew" => %{order_id: @order},
       "kit_lines" => %{},
       "stock_levels" => %{}
@@ -74,7 +74,6 @@ defmodule KestrowFieldServiceWeb.ApiTest do
   end
 
   test "a call without a credential is refused", %{conn: conn} do
-    assert %{status: 401} =
-             post(conn, "/api/commands/kestrow-field-service.accept_order", %{})
+    assert post(conn, "/api/commands/kestrow-field-service.accept_order", %{}).status == 401
   end
 end

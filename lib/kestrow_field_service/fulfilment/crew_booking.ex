@@ -16,14 +16,6 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
   alias KestrowFieldService.Domain.Values.{Booking, HeldQualification, UnavailableDays}
   alias KestrowFieldService.Fulfilment.{Crew, Requirements}
 
-  @refusals %{
-    on_the_crew: :on_the_crew_once,
-    missing_qualification: :holds_every_qualification,
-    qualification_expires: :holds_every_qualification,
-    unavailable: :available_in_the_window,
-    booked: :free_in_the_window
-  }
-
   @impl true
   def assign_installer(_command, %State{window_from: nil}),
     do: reject(:crew_for_a_confirmed_window)
@@ -46,12 +38,14 @@ defmodule KestrowFieldService.Fulfilment.CrewBooking do
         command.order_id
       )
 
-    case Map.fetch(@refusals, fit) do
-      {:ok, :on_the_crew_once} -> reject(:on_the_crew_once)
-      {:ok, :holds_every_qualification} -> reject(:holds_every_qualification)
-      {:ok, :available_in_the_window} -> reject(:available_in_the_window)
-      {:ok, :free_in_the_window} -> reject(:free_in_the_window)
-      :error -> assigned(command, state)
+    # How the installer fits (`Crew.fit/5`), as the rule it breaks.
+    case fit do
+      :on_the_crew -> reject(:on_the_crew_once)
+      :missing_qualification -> reject(:holds_every_qualification)
+      :qualification_expires -> reject(:holds_every_qualification)
+      :unavailable -> reject(:available_in_the_window)
+      :booked -> reject(:free_in_the_window)
+      :suitable -> assigned(command, state)
     end
   end
 

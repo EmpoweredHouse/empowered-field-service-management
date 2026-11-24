@@ -252,7 +252,7 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
 
   defp hand_over(conn) do
     token = credential("u-sales", ["kestrow-field-service.accept_order"])
-    order = Map.put(KestrowFieldServiceWeb.Api.sales_order(), :order_id, Ecto.UUID.generate())
+    order = build(:sales_order)
     accepted!(command(conn |> recycle(), token, "accept_order", order))
     EhOsContract.Testing.drain()
   end
