@@ -35,6 +35,36 @@ defmodule KestrowFieldServiceWeb.Axis do
     {left * width, (index(days, to) + 1 - left) * width - 2}
   end
 
+  @doc """
+  A bar from `from` to `to` cut at the axis's edges: `{left, width}` as `span/4` gives, or nil
+  when no day of it is on the axis.
+  """
+  @spec clip([Date.t()], Date.t(), Date.t(), number()) :: {number(), number()} | nil
+  def clip([first | _] = days, %Date{} = from, %Date{} = to, width) do
+    last = List.last(days)
+
+    if Date.compare(to, first) == :lt or Date.compare(from, last) == :gt or
+         Date.compare(from, to) == :gt,
+       do: nil,
+       else: span(days, Enum.max([from, first], Date), Enum.min([to, last], Date), width)
+  end
+
+  def clip(_days, _from, _to, _width), do: nil
+
+  @doc """
+  The Monday of the week a chart's `?from=` names, the first of its axis once moved off today,
+  or nil when it names no date.
+  """
+  @spec monday(String.t() | nil) :: Date.t() | nil
+  def monday(param) when is_binary(param) do
+    case Date.from_iso8601(param) do
+      {:ok, date} -> Date.add(date, 1 - Date.day_of_week(date))
+      {:error, _reason} -> nil
+    end
+  end
+
+  def monday(_param), do: nil
+
   @doc "Whether `date` falls on the axis."
   @spec on?([Date.t()], Date.t()) :: boolean()
   def on?([first | _] = days, date),
