@@ -1,10 +1,7 @@
 defmodule KestrowFieldServiceWeb.PageControllerTest do
   use KestrowFieldServiceWeb.ConnCase, async: true
 
-  test "the home page is the application's own, and leads to the access page", %{conn: conn} do
-    document = conn |> get(~p"/") |> html_response(200) |> LazyHTML.from_document()
-
-    assert document |> LazyHTML.query(~s|a#home-access[href="/access"]|) |> Enum.any?()
-    refute document |> LazyHTML.query("title") |> LazyHTML.text() =~ "Phoenix Framework"
+  test "the application's address leads to the inbox", %{conn: conn} do
+    assert conn |> get(~p"/") |> redirected_to(302) == ~p"/inbox"
   end
 end
