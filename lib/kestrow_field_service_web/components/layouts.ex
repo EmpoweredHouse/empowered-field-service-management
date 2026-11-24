@@ -26,6 +26,11 @@ defmodule KestrowFieldServiceWeb.Layouts do
   attr :person, :map, required: true, doc: "who is signed in: name, initials, role"
   attr :nav, :atom, default: nil, doc: "the sidebar item the page belongs to"
   attr :counts, :map, default: %{}, doc: "the sidebar's counts: inbox, attention"
+
+  attr :pulse, :atom,
+    default: nil,
+    doc: "the count that rose while this page was open, which glows once; the others are plain"
+
   attr :now, :any, default: nil, doc: "the time the top bar shows"
   attr :linked, :boolean, default: true, doc: "whether the top bar says it is linked to Sales"
 
@@ -45,7 +50,7 @@ defmodule KestrowFieldServiceWeb.Layouts do
               <div class="brand-sub">Field service</div>
             </div>
           </div>
-          <.nav person={@person} nav={@nav} counts={@counts} />
+          <.nav person={@person} nav={@nav} counts={@counts} pulse={@pulse} />
           <div :if={@person.role == :warehouse} class="cap" style="padding: 0 10px;">
             The warehouse sees kits and stock. Orders, crews and windows belong to the planner.
           </div>
@@ -126,12 +131,19 @@ defmodule KestrowFieldServiceWeb.Layouts do
   attr :person, :map, required: true
   attr :nav, :atom, default: nil
   attr :counts, :map, default: %{}
+  attr :pulse, :atom, default: nil
 
   defp nav(%{person: %{role: :warehouse}} = assigns) do
     ~H"""
     <nav class="nav" aria-label="Main">
       <div class="nav-label">Warehouse</div>
-      <.nav_item to={~p"/kitting"} icon={:kit} on={@nav == :kitting} count={@counts[:attention]}>
+      <.nav_item
+        to={~p"/kitting"}
+        icon={:kit}
+        on={@nav == :kitting}
+        count={@counts[:attention]}
+        pulse={@pulse == :attention}
+      >
         Kitting
       </.nav_item>
       <.nav_item to={~p"/stock"} icon={:stock} on={@nav == :stock}>Stock counts</.nav_item>
@@ -148,6 +160,7 @@ defmodule KestrowFieldServiceWeb.Layouts do
         icon={:inbox}
         on={@nav == :inbox}
         count={@counts[:inbox]}
+        pulse={@pulse == :inbox}
         id="nav-inbox"
       >
         Inbox
@@ -169,16 +182,18 @@ defmodule KestrowFieldServiceWeb.Layouts do
   attr :icon, :atom, required: true
   attr :on, :boolean, default: false
   attr :count, :integer, default: nil
+  attr :pulse, :boolean, default: false
   attr :id, :string, default: nil
   slot :inner_block, required: true
 
-  # The count's id carries the count, so a new count is a new element and glows once more.
+  # The count's id carries the count, so a count that rose is a new element and glows once; one
+  # that stays keeps its element, and its class, so a page drawn again does not glow it again.
   defp nav_item(assigns) do
     ~H"""
     <.link navigate={@to} class={@on && "on"} id={@id}>
       <Icons.icon name={@icon} />{render_slot(@inner_block)}<span
         :if={@count && @count > 0}
-        class="count pulse-once"
+        class={["count", @pulse && "pulse-once"]}
         id={@id && "#{@id}-count-#{@count}"}
       >{@count}</span>
     </.link>

@@ -106,6 +106,23 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
       assert has_element?(view, ".inbox-row.arrive", "Harrow Build Ltd")
     end
 
+    test "the sidebar's count glows once when an order arrives, and is plain before and after",
+         %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0095")
+      assert has_element?(view, "#nav-inbox-count-1")
+      refute has_element?(view, "#nav-inbox-count-1.pulse-once")
+
+      hand_over(conn)
+      assert has_element?(view, "#nav-inbox-count-2.pulse-once")
+
+      send(view.pid, :refresh)
+      assert has_element?(view, "#nav-inbox-count-2.pulse-once")
+
+      view |> element("#confirm") |> render_click()
+      assert has_element?(view, "#nav-inbox-count-1")
+      refute has_element?(view, "#nav-inbox-count-1.pulse-once")
+    end
+
     test "an order heard of that cannot be read yet leaves the inbox as it was", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/inbox")
 

@@ -36,6 +36,7 @@ defmodule KestrowFieldServiceWeb.InboxLive do
      |> assign(:refusal, nil)
      |> assign(:seen, nil)
      |> assign(:arrived, MapSet.new())
+     |> assign(:pulse, nil)
      |> assign(:key, Ecto.UUID.generate())}
   end
 
@@ -125,6 +126,21 @@ defmodule KestrowFieldServiceWeb.InboxLive do
     end
   end
 
+  # The sidebar's count glows once when it rose since this page last drew it, and keeps its glow
+  # while it stays, so drawing it again does not cut the glow short; it is plain on the first
+  # draw and once it falls.
+  defp pulse(_assigns, nil, _count), do: nil
+
+  defp pulse(%{counts: counts, pulse: pulse}, _seen, count) do
+    previous = Map.get(counts, :inbox, 0)
+
+    cond do
+      count > previous -> :inbox
+      count == previous -> pulse
+      true -> nil
+    end
+  end
+
   defp waiting?(nil, _order_id), do: false
   defp waiting?(view, order_id), do: Enum.any?(view.waiting, &(&1.order_id == order_id))
 
@@ -139,14 +155,17 @@ defmodule KestrowFieldServiceWeb.InboxLive do
           do: MapSet.union(socket.assigns.arrived, MapSet.difference(ids, seen)),
           else: socket.assigns.arrived
 
+      count = length(view.waiting)
+
       socket
       |> assign(
         view: view,
         error: nil,
         seen: MapSet.union(seen || MapSet.new(), ids),
-        arrived: arrived
+        arrived: arrived,
+        pulse: pulse(socket.assigns, seen, count)
       )
-      |> assign(:counts, Map.put(socket.assigns.counts, :inbox, length(view.waiting)))
+      |> assign(:counts, Map.put(socket.assigns.counts, :inbox, count))
     else
       {:error, reason} -> assign(socket, error: reason, view: Map.get(socket.assigns, :view))
     end
@@ -160,6 +179,7 @@ defmodule KestrowFieldServiceWeb.InboxLive do
       person={@person}
       nav={:inbox}
       counts={@counts}
+      pulse={@pulse}
       now={@view && @view.now}
     >
       <:crumbs>
