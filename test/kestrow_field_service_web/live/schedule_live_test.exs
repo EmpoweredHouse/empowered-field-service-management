@@ -94,6 +94,9 @@ defmodule KestrowFieldServiceWeb.ScheduleLiveTest do
       {:ok, view, _html} = live(conn, ~p"/schedule?from=2027-01-04")
       refute has_element?(view, "#firm-band")
       assert has_element?(view, "#forecast-label[style*='left: 6px;']")
+
+      {:ok, view, _html} = live(conn, ~p"/schedule?from=2026-09-28")
+      refute has_element?(view, "#forecast-label")
     end
 
     test "a window that runs off the axis is cut square at its edge, and one off it is not drawn",
@@ -104,7 +107,27 @@ defmodule KestrowFieldServiceWeb.ScheduleLiveTest do
       assert window(view, "KO-0093") =~ "left: 0px; width: 12px;"
       assert window(view, "KO-0093") =~ "border-radius: 0px 4px 4px 0px;"
       refute has_element?(view, ~s|#row-KO-0080 .sg-bar[title^="Window"]|)
-      refute has_element?(view, "#row-KO-0080 .sg-note")
+    end
+
+    test "a note keeps to its window: past the axis's end with it, gone with it", %{conn: conn} do
+      # KO-0090's window is Mon 7 – Fri 11 December, its kit a day late.
+      {:ok, view, _html} = live(conn, ~p"/schedule?from=2026-09-28")
+      assert has_element?(view, "#row-KO-0090 .sg-note[style*='left: 774px;']", "kit 1 day late")
+
+      {:ok, view, _html} = live(conn, ~p"/schedule?from=2026-12-14")
+      refute has_element?(view, "#row-KO-0090 .sg-note")
+    end
+
+    test "what happened before the axis is not pinned to its edge", %{conn: conn} do
+      # KO-0087's site was not ready on its first window, 16 November; KO-0089's crew reached
+      # site on 23 November.
+      {:ok, view, _html} = live(conn, ~p"/schedule")
+      assert has_element?(view, ~s|#row-KO-0087 .sg-bar[title^="Site not ready"]|)
+      assert has_element?(view, ~s|#row-KO-0089 .sg-bar[title^="Crew on site"]|)
+
+      {:ok, view, _html} = live(conn, ~p"/schedule?from=2026-11-30")
+      refute has_element?(view, ~s|#row-KO-0087 .sg-bar[title^="Site not ready"]|)
+      refute has_element?(view, ~s|#row-KO-0089 .sg-bar[title^="Crew on site"]|)
     end
 
     test "an unready kit's line starts at today, cut at the axis's edge when today is off it",

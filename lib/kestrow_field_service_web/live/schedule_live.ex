@@ -25,8 +25,12 @@ defmodule KestrowFieldServiceWeb.ScheduleLive do
         _all -> nil
       end
 
-    {:noreply, socket |> assign(region: region, from: Axis.monday(params["from"])) |> load()}
+    {:noreply, socket |> assign(:from, Axis.monday(params["from"])) |> region(region)}
   end
+
+  # The axis moves over what was read; another region, or the first visit, reads anew.
+  defp region(%{assigns: %{view: %{}, region: region}} = socket, region), do: socket
+  defp region(socket, region), do: socket |> assign(:region, region) |> load()
 
   @impl true
   def handle_event("retry", _params, socket), do: {:noreply, load(socket)}

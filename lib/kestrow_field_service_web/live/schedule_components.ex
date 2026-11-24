@@ -562,14 +562,15 @@ defmodule KestrowFieldServiceWeb.ScheduleComponents do
   end
 
   # One note, after the window, on a row with an exception: a late or tight kit, a site that was
-  # not ready, a certificate that ends with the window, days past eight hours. Only where the day
-  # after the window is on the axis.
+  # not ready, a certificate that ends with the window, days past eight hours. Only where some of
+  # the window is on the axis; one that runs to the axis's end has its note just past it.
   defp notes(%{order: %{confirmed_from: nil}}, _days, _view), do: []
 
   defp notes(%{order: order} = row, days, view) do
     at = KestrowFieldService.WorkingDays.next(Date.add(order.confirmed_to, 1))
+    shown? = Axis.clip(days, order.confirmed_from, order.confirmed_to, @dw) != nil
 
-    case Axis.on?(days, at) && note(row, view) do
+    case shown? and note(row, view) do
       {text, colour} ->
         [%{text: text, style: "left: #{Axis.x(days, at, @dw) + 4}px;#{colour} --i: 14;"}]
 
