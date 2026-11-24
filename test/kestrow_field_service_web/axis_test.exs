@@ -31,7 +31,10 @@ defmodule KestrowFieldServiceWeb.AxisTest do
     end
 
     test "a bar with a day missing is a mistake, not a bar off the axis" do
-      assert_raise FunctionClauseError, fn -> Axis.clip(@days, ~D[2027-01-05], nil, 14) end
+      # Read at run time, as a row's missing day is: the compiler refuses a literal nil here.
+      missing = Application.get_env(:kestrow_field_service, :no_such_day)
+
+      assert_raise FunctionClauseError, fn -> Axis.clip(@days, ~D[2027-01-05], missing, 14) end
     end
   end
 
