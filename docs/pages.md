@@ -1,0 +1,79 @@
+# The pages
+
+What the planner and the warehouse see, drawn one to one from the UI design (the Claude Design
+canvas "Kestrow Field Service — UI design", v14: its screens, `kfs.css` and the build notes). The
+canvas is the spec: where it and `ehos_design` differ, the canvas wins.
+
+## Who sees what
+
+A page names who may open it (`on_mount {KestrowFieldServiceWeb.SignedIn, :planner}`, or
+`:kitting` for the planner and the warehouse); anyone else goes to their own first page. The
+role is read from the person's capabilities (`KestrowFieldService.People.role/1`): a planner
+confirms windows, the warehouse marks kit lines. The contracts refuse the others all the same.
+
+| Route | Screen | Who |
+| --- | --- | --- |
+| `/inbox` | Orders to answer, with the live countdown to each answer's due time | planner |
+| `/orders/:reference` | One order: stages, window and crew, lines and kit, history | planner |
+| `/orders/:reference/timeline` | One order's stages, planned against reached | planner |
+| `/orders/:reference/crew`, `/crews` | Booking a crew | planner |
+| `/schedule` | Every open order on one time axis | planner |
+| `/load`, `/load/capacity`, `/load/region` | Crew load: by installer, capacity, region and risk | planner |
+| `/operations` | The operations dashboard | planner |
+| `/kitting` | Kits against their crews' first days, and the marks | warehouse; the planner reads it |
+| `/stock` | Stock counts | warehouse; the planner reads it |
+
+## How a page is built
+
+- **One context call per read**, as the person signed in: `Inbox`, `OrderView`, `Kits`, `Crews`,
+  `Schedule`, `Load`, `Operations`, which ask the contracts' queries and `Planning`'s views
+  through `KestrowFieldService.Ask`. The copy (sentences, dates, "1 day late") is the web
+  layer's, in each page's `*Components` module and `KestrowFieldServiceWeb.Format`.
+- **A command** goes through the context to `EhOsContract.call/3` with the actor
+  `EhOsContract.Auth.Session.actor/2` gives on that event, the form's params as sent and a fresh
+  idempotency key per form. A refusal is said in one sentence where the action was.
+  A window's first or last day on a weekend or one of England's bank holidays is refused in the
+  form as it is chosen (`KestrowFieldServiceWeb.Orders.off_day/1`), and never sent.
+- **The design's layer** is `assets/css/kfs.css`, the canvas's `kfs.css` ported under `.kfs`,
+  outside every layer so it wins over daisyUI's classes of the same names. The tokens the canvas
+  adds or changes are set at the end of `app.css` (docs/platform-issues.md).
+- **Motion** is the canvas's keyframes on the system's durations; all of it stops under
+  `prefers-reduced-motion`, and none of it carries information the page does not also show. A
+  moment plays once, where it happens: the sidebar's Inbox count glows only when it rose on the
+  open inbox, and the confirm's disc, check and sealed bar only for the answer given on that page;
+  chosen again, or opened later, they are drawn still.
+- **An order Sales hands over reaches the inbox at once**: `order_progress` announces each order
+  it takes (`KestrowFieldService.Arrivals`, on Phoenix.PubSub), from inside the transaction that
+  accepts it, so the inbox looks again every 100 ms until it can read it, and it drops in at the
+  top. Nothing else tells a page that something changed: the inbox also asks again every five
+  seconds, and the crew page a moment after a booking, when `crew_suggestions` has caught up.
+
+- **The answer's countdown runs in working hours** to the due time `Inbox` gives
+  (`WorkingDays.answer_due/1`): the ring, the clock, the rows' due time and the time to spare stand
+  still at night, over a weekend and on a bank holiday. The page ticks it from the working periods
+  it is given (`data-periods`); past the due time, it counts how late on the clock.
+
+## Data the contracts do not keep
+
+- **The twelve weeks before 23 November 2026** are `KestrowFieldService.DemoHistory`, a fixture,
+  wherever a page counts them (the inbox's 96 %, the dashboard's figures and chart), labelled
+  "Last 12 weeks · demo data" (docs/planning.md, "No imported history").
+- **Home towns and drive times** are `KestrowFieldServiceWeb.Geography`, a fixture of the region
+  view, until workforce keeps a base town.
+- **Site check-calls** tick in the page only: `record_site_check` is proposed, not a command.
+
+## Decisions
+
+- **The way out is in the shell's sidebar**, a menu on the person (their access, sign out),
+  since the design draws no bar above the pages; the root layout leaves its own out where the
+  page sets `shell`. Rejected: the root layout's bar above the shell, which the design has not.
+- **Copy is generated from the data**, never pinned to the demo's words, and names people by
+  name, never by a pronoun. Rejected: canned sentences per order.
+- **Every schedule row links to its order's timeline**, underlined on hover. Rejected: links on
+  the two rows the design draws, which would leave the others unreachable.
+- **A window proposed in the inbox is agreed at once, for now** (Michał, 24 Nov): the customer
+  side is not built, so `Inbox.propose` sends `propose_window` and then `confirm_window` for the
+  same dates as the same planner, under the proposal's key with `:agreed` after it, and Sales
+  sees the window confirmed by that planner. A proposal sent another way (`/api`) still waits;
+  the inbox lists it under "Waiting for the customer", and the planner confirms it there once
+  the customer agreed. Rejected: leaving it proposed, which Sales shows as no answer at all.

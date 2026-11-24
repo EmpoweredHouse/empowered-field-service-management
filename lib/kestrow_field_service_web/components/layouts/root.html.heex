@@ -45,6 +45,8 @@
         }
         window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue || "system"));
         window.addEventListener("phx:set-theme", (e) => setTheme(e.target.dataset.phxTheme));
+        window.addEventListener("phx:toggle-theme", () =>
+          setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"));
 
         matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
           if (document.documentElement.getAttribute("data-theme-source") === "system") {
@@ -55,7 +57,8 @@
     </script>
   </head>
   <body>
-    <KestrowFieldServiceWeb.SignInComponents.sign_in_or_out conn={@conn} />
+    <%!-- The pages drawn in the application's shell carry the way out in its sidebar. --%>
+    <KestrowFieldServiceWeb.SignInComponents.sign_in_or_out :if={!assigns[:shell]} conn={@conn} />
     {@inner_content}
   </body>
 </html>

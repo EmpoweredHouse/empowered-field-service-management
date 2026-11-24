@@ -60,7 +60,7 @@ defmodule KestrowFieldServiceWeb.DesignSystemLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.plain flash={@flash}>
       <section id="design-system-type" class="space-y-3">
         <p class="eh-eyebrow">Design system</p>
         <h1 class="eh-section-title">The EmpoweredHouse design system</h1>
@@ -128,7 +128,7 @@ defmodule KestrowFieldServiceWeb.DesignSystemLive do
           </:col>
         </.table>
       </section>
-    </Layouts.app>
+    </Layouts.plain>
     """
   end
 

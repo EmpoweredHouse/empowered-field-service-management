@@ -10,8 +10,9 @@ defmodule KestrowFieldService.Seed do
 
   - **A business fact**, an event a contract declares, is recorded through the contract's
     command: `add/2` issues each step of a profile as the system actor `:sample_data`, which the
-    command's `by:` names. `/ehos-app:sample-data` drafts the steps and keeps them in step with
-    every change to a contract.
+    command's `by:` names, stamped with the step's time in the story
+    (`KestrowFieldService.Seed.Step`). `/ehos-app:sample-data` drafts the steps and keeps them in
+    step with every change to a contract.
   - **A row the application owns itself** is written by the script, with an upsert or
     `on_conflict: :nothing`, never into the engine's tables.
   - **It runs at every start of the workload**, so each step is keyed `sample:<step>` and a
@@ -20,26 +21,30 @@ defmodule KestrowFieldService.Seed do
   - **It ships in every image**, production's included, so it holds no real data, credentials
     or secrets, and refuses the environments `:production_environments` names; `run/0` also
     refuses where `EHOS_ENVIRONMENT` names none, as EHOS always names one.
-  - **`EHOS_SEED_PROFILE` chooses what `add/2` adds**: `empty`, or `small`, the default.
+  - **`EHOS_SEED_PROFILE` chooses what `add/2` adds**: `empty`; `small`, the default, the UI
+    design's story to its present, 08:40 on 25 November 2026, which is Sales' own, so the next
+    order Sales hands over live becomes KO-0093; or `full`, the whole story to 15:30, for the
+    design's screens. Each step is stamped its time in the story moved so the present is now,
+    as Sales' seed moves its own (`KestrowFieldService.Seed.Story`).
   """
 
-  alias EhOsContract.{Actor, Receipt, Rejection}
-  alias KestrowFieldService.Contracts.Entries
-  alias KestrowFieldService.Contracts.Entries.Commands.{FlagEntry, RecordEntry}
+  alias EhOsContract.{Actor, Clock, Receipt, Rejection}
+  alias KestrowFieldService.Seed.{Step, Story}
 
   @app :kestrow_field_service
-  @profiles ["empty", "small"]
+  @profiles ["empty", "small", "full"]
 
   # The commands a person may issue that no profile issues, with why: for example
   # `AddCustomer => "its event holds a personal field, which the seed cannot seal yet"`
   # (ehos-tools#646).
-  @not_seeded %{}
+  @not_seeded %{
+    KestrowFieldService.Contracts.Orders.Commands.ReleaseInstaller =>
+      "the story's one rescheduled crew is free for its new window, so it is kept"
+  }
 
   # Refusals that mean a step's fact is already there, under a key of its own: the seed done.
-  @already []
-
-  @rent "6f1c2a52-5d1e-4c3b-9a7e-0e6b1f9c2d01"
-  @fuel "6f1c2a52-5d1e-4c3b-9a7e-0e6b1f9c2d02"
+  # The series' first number is set once, and stands from a run before.
+  @already [:line_opened_once, :numbers_start_once]
 
   @doc "Runs the seed as EHOS does, with the application's configuration (`run/1`)."
   @spec run() :: :ok
@@ -106,7 +111,8 @@ defmodule KestrowFieldService.Seed do
     refuse_production!(config)
     EhOsContract.Registry.load!()
 
-    {added, _receipts} = Enum.map_reduce(steps(known(profile)), %{}, &step/2)
+    {steps, shift} = steps(known(profile))
+    {added, _receipts} = Enum.map_reduce(steps, %{}, &step(&1, &2, shift))
     added
   end
 
@@ -114,31 +120,35 @@ defmodule KestrowFieldService.Seed do
   @spec not_seeded() :: [module()]
   def not_seeded, do: Map.keys(@not_seeded)
 
-  # A step is `{key, contract, command}`. Its command is a struct, or a function of the receipts
-  # of the steps before it, keyed by step, for an identity the engine generated:
-  # `fn %{"company" => r} -> ... end`.
-  defp steps("empty"), do: []
+  # A step's command is a struct, or a function of the receipts of the steps before it, keyed by
+  # step, for an identity the engine generated: `fn %{"company" => r} -> ... end`.
+  # Each telling's steps, with how far to move their times so its present is now.
+  defp steps("empty"), do: {[], 0}
 
-  defp steps("small") do
-    [
-      {"entry-rent", Entries, %RecordEntry{entry_id: @rent, amount: 1200}},
-      {"entry-fuel", Entries, %RecordEntry{entry_id: @fuel, amount: 340}},
-      {"flag-fuel", Entries, %FlagEntry{entry_id: @fuel}}
-    ]
+  defp steps(profile) do
+    telling = String.to_existing_atom(profile)
+    {Story.steps(telling), Story.shift(telling, KestrowFieldService.Clock.current().now())}
   end
 
-  defp step({key, contract, build}, receipts) do
+  defp step(%Step{key: key, contract: contract, command: build} = step, receipts, shift) do
     command = command(build, receipts)
 
     {outcome, receipt} =
-      contract
-      |> EhOsContract.dispatch(command,
-        actor: Actor.system(:sample_data),
-        idempotency_key: "sample:#{key}"
-      )
-      |> outcome(key)
+      Clock.at(stamp(step, shift), fn ->
+        contract
+        |> EhOsContract.dispatch(command,
+          actor: Actor.system(:sample_data),
+          idempotency_key: "sample:#{key}"
+        )
+        |> outcome(key)
+      end)
 
     {{key, command.__struct__, outcome}, Map.put(receipts, key, receipt)}
+  end
+
+  # A window opens at midnight of its first day, whenever the story is moved to.
+  defp stamp(step, shift) do
+    if Story.fixed?(step), do: step.at, else: DateTime.add(step.at, shift, :microsecond)
   end
 
   defp command(build, receipts) when is_function(build, 1), do: build.(receipts)
@@ -147,9 +157,8 @@ defmodule KestrowFieldService.Seed do
   defp outcome({:ok, %Receipt{duplicate: false} = receipt}, _key), do: {:added, receipt}
   defp outcome({:ok, %Receipt{duplicate: true} = receipt}, _key), do: {:already, receipt}
 
-  # Not `in`, which the compiler reads as always false while `@already` is empty.
   defp outcome({:error, %Rejection{invariant: invariant}}, key),
-    do: refused(Enum.member?(@already, invariant), invariant, key)
+    do: refused(invariant in @already, invariant, key)
 
   # An error by its kind alone: its detail can hold the command's values, which a log never does.
   defp outcome({:error, {kind, _detail}}, key) when is_atom(kind),

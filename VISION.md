@@ -1,8 +1,26 @@
 # KestrowFieldService
 
-<!-- After the name, the thesis in a few words, as "KestrowFieldService: <what it makes possible>". Then
-a scenario in a blockquote: one person, one day, what this application lets them do that they
-could not do before. Then two or three paragraphs: what it does, and why that matters. -->
+KestrowFieldService: every accepted order installed in the window Kestrow committed to, by a crew
+that is qualified for it.
+
+> On a Monday morning in January, the planner opens the board. Harrow Build's four fire doorsets
+> in Leeds are confirmed for Tuesday and Wednesday, the leaves arrived from the supplier on
+> Friday, and the kit is ready. She asks for a crew: Dan is booked in Manchester, and Sam's fire
+> door certificate ran out in December, so the application will not put him on the job and says
+> why. She books Ana, and Raj from the Midlands. Sales, quoting a hospital in the meantime, asked
+> for an estimate and got the end of the month, limited by the crew. Nobody phoned anybody.
+
+Kestrow & Sons makes fire and security doorsets and fits them. Sales configures and quotes; once a
+customer accepts, the order comes here. Field service answers it with a window (the only date it
+commits to), gathers the kit from stock or the supplier, books a crew whose qualifications are
+valid on every day of the window, and hears from site when the crew arrives, when a site is not
+ready, and when the order is installed.
+
+What it adds is that these rules hold by construction and are measured. A crew member without a
+valid certificate cannot be booked, nor one booked elsewhere or on leave. Every order is answered
+within four working hours, and its window, once open, ends installed or rescheduled; the conformance
+report says how often that held. Sales sees the same stages the planner does, with their timestamps,
+instead of asking.
 
 <!-- ehos_app:vision -->
 ## Where this application sits
@@ -45,23 +63,57 @@ which its own principles below may narrow and never contradict:
 
 ## The process it owns
 
-<!-- The business process this application owns, and who owns it: the person who approves its
-contracts. What starts a run of it, and what ends one. -->
+"Order to installation" (`lib/kestrow_field_service/processes/order_to_installation.ex`): from the
+moment Sales hands an order over to the moment the crew reports it installed, through received,
+window confirmed, kitting, kitted, scheduled, on site and installed. Kestrow's head of installation
+owns it and approves its contracts, `workforce`, `orders` and `kitting` in
+`lib/kestrow_field_service/contracts/`. A run starts with `order_accepted` and ends with
+`order_installed`.
 
 ## Who it is for
 
-<!-- The people who use it, each with the job they do through it and what tells them it worked. -->
+- **Planners** answer each order within four working hours, book a qualified crew for each confirmed
+  window, keep the roster, and reschedule when a site is not ready. The board, the timeline and
+  the crew suggestions tell them it worked: no order unanswered, no window without a crew.
+- **The warehouse** marks each kit line in stock, ordered or received. A kit shown ready before
+  the window opens tells it the work is done.
+- **Installers** report from site: on site, the site not ready (and why), installed.
+- **Sales** hands orders over and reads where they stand, as `sales_coordinator`
+  ([docs/integration.md](docs/integration.md)). An estimate before the quote, and a stage after,
+  without a phone call.
 
 ## Principles
 
-<!-- Numbered, each one sentence and then why. A principle settles a design question: when two
-choices are both correct, the principle says which one this application makes. They may narrow
-EHOS's principles above, never contradict them. -->
+1. **Only a planner commits to a date.** An estimate and a requested window are answers, never
+   promises; a confirmed window is the one date fulfilment owes the customer, so Sales is never
+   told a date nobody will keep.
+2. **A rule about who may go to site is a refusal, not a warning.** Qualifications, leave and
+   other bookings are checked where the crew is booked, in one consistency boundary, so the board
+   cannot show a crew the business would not send.
+3. **Field service learns the products from each order.** SKUs, quantities, lead times, required
+   qualifications and fitting time come with the order; there is no copy of Sales' catalogue to
+   fall out of step.
+4. **The stages are facts with timestamps.** Every stage an order reaches is an event, and the
+   timeline keeps when it was planned and when reached, so a Gantt view, a report and Sales all
+   read the same history.
+5. **Personal data is kept to a name.** An installer is a name, a region and certificates; no
+   contact details, and no reason for an unavailable day.
 
 ## What it will not do
 
-<!-- What it deliberately leaves out, including what belongs to another application. -->
+- Quote, configure or price: that is Sales', in `kestrow-sales`.
+- Plan routes, pay installers, or keep HR records: an installer's employment lives elsewhere.
+- Notify customers or crews: nothing here sends a message yet.
+- Reserve stock: a count tells the planner what is likely in stock, and the warehouse confirms it.
 
 ## Where it is heading
 
-<!-- What comes next, and what is still open. -->
+- **Pages** for the planner (board, timeline as a Gantt view, crew suggestions), the warehouse
+  and installers; the contracts already expose what they read.
+- **An installer reports only their own jobs**, once an installer is linked to the person signed
+  in, with the contract's `actor_is`.
+- **A warning before a certificate expires**, as an event, not only a query.
+- **The promise to install within the window** counts from its first day for at most 14 days,
+  since a promise cannot yet end at a time an event names ([docs/platform-issues.md](docs/platform-issues.md)).
+- **Events between the two applications**, once EHOS carries them: then Sales would publish an
+  accepted order instead of calling as a person.

@@ -56,5 +56,70 @@ The rules:
 
 ## This application's contracts
 
-<!-- What holds for this application's contracts beyond the rules above: its processes and who
-owns each, the names it publishes, and what another application consumes. -->
+One process, "Order to installation" (`lib/kestrow_field_service/processes/order_to_installation.ex`),
+across three contracts. Kestrow's head of installation owns it and approves them.
+
+| Contract | Context | What it decides |
+| --- | --- | --- |
+| `workforce.ex` | workforce | installers, the qualifications they hold, their unavailable days |
+| `orders.ex` | fulfilment | an order from Sales to installed: its window, its crew (`crew_booking`), reports from site; the estimate |
+| `kitting.ex` | fulfilment | stock counts, and a kit line per SKU of each order |
+
+- **Nothing is published.** Sales reaches this application through `sales_coordinator`'s three
+  capabilities ([docs/integration.md](../../../docs/integration.md)); a change to `accept_order`'s
+  fields, `estimate_installation_window`'s or `order_status`'s params or rows, or that role's
+  `by:` is a change to that interface, agreed with Sales first.
+- **Workforce is upstream of fulfilment** (`customer_supplier`): `orders` consumes its events and
+  reads them `:at_least_once`; nothing in workforce knows of orders.
+- **`orders` and `kitting` consume each other**, in the same context: kitting opens a kit from
+  `order_accepted`, and the order's read models take each kit line's event, which carries the
+  kit's status.
+- **A command only a reaction issues names `:sample_data` too** (`open_kit_line`, `open_window`),
+  so the seed can do what a new policy or process manager would not do for history
+  ([docs/platform-issues.md](../../../docs/platform-issues.md)).
+- **Personal data is a name.** No field is `personal:` yet, since the installation gives no
+  master key: an installer's name and a customer's company stay in the log as written.
+
+### Decisions
+
+- **The crew rule is a `dcb`, not an aggregate.** It reads the order and the installer, both of
+  which other commands change; an aggregate per installer would serialise every booking of theirs
+  and still not see the order's window. Rejected: checking a read model before booking, which two
+  planners could both pass.
+- **A booking keeps the window it was made for, and a rescheduled window keeps who still fits
+  it** (`installation_window` issues `rebook_installer` for each member; `crew_booking` books them
+  for the new days if they are free, available and qualified on every one, and releases them if
+  not). An installed order ends its crew's bookings that day (`end_booking`). Rejected:
+  releasing the whole crew on any reschedule, which freed a crew already on site for a window
+  extended by a day; and consulting every reschedule from the boundary, which
+  `consults-without-match` warns reads every order's.
+- **A report from site is the crew member's own, decided where the crew is known**
+  (`crew_booking`'s `report_from_site`): the credential's subject is the person linked to the
+  installer (`link_person`, checked by `actor_is`), who is booked on the order, on a day of the
+  booking in London, and the report is one the order's lifecycle takes next. `relay_site_reports`
+  records it on the order in the same transaction, so the three `report_*` commands are the
+  policy's. Rejected: the `installation` aggregate checking the crew, which it cannot consult; and
+  the installer's role alone, which let any installer report on any order on any day.
+- **The kit's status is decided with each line's event**, from every line of the order and the
+  latest count of its SKU, so no read model recomputes it. Rejected: a read model joining lines
+  with stock, which every consumer of the status would repeat.
+- **An order's reference comes from one aggregate per series** (`order_numbers`, "KO"), which
+  `number_each_order` asks in the transaction that accepts the order, so the numbers follow
+  acceptance with no gap and `order_status` has one as soon as `accept_order` answers. The first
+  number is a command in the log (`start_order_numbers`), which the demo's data issues with 80.
+  Rejected: a boundary consulting every `order_accepted` (`consults-without-match`), and a first
+  number from configuration, which the log would not show.
+- **A direct order is a planner's `accept_order` with no `quote_reference`**: the process owner
+  agreed on 23 November 2026 that a planner takes in the security orders. `order_history` names
+  the planner for an order with no quote and Sales for one with a quote, since the log keeps the
+  person's subject and not their role. Rejected: a command of its own, which would record the
+  same fact.
+- **The answer counts four working hours, beside the engine's promise** (`answer_clock`,
+  `Fulfilment.WorkingHours`): 09:00 to 17:00 in London on working days, from the next opening.
+  The timer records `answer_overdue` at the due time, `Planning` judges the promise by it, and the
+  engine's promise counts five days, the longest four working hours take (the Thursday evening
+  before Easter to 13:00 on the Tuesday), so it never breaks where the business does not.
+  Rejected: the engine's fixed four hours, which broke every answer given the next morning to an
+  order handed over after 13:00.
+- **The promise to install counts 14 days from the window's first day**, with windows capped at
+  14 days: a promise cannot end at a day an event names.

@@ -9,7 +9,7 @@ defmodule ConventionsTest do
   # Modules that own a table outside the engine's log, and so build queries of it. A read
   # model's projection and a contract's query read their table as their contract says, and are
   # found without being listed.
-  @own_tables []
+  @own_tables [KestrowFieldService.Fulfilment.CrewCalendar]
 
   # Modules written before the rule. Remove one once its queries are its table owner's functions;
   # the second test fails when one here no longer uses Ecto.Query, so the list only shrinks.

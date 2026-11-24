@@ -71,7 +71,7 @@ A contract is tested at three levels, cheapest first.
 3. **Its commands, as a caller reaches them**: through `/api`, with a credential.
    `EhOsContract.Auth.Testing` gives a test a key the application trusts (`pin_keys: true` in
    `config/test.exs`) and `credential/2`, which issues a credential with the capabilities named.
-   `test/kestrow_field_service_web/entries_api_test.exs` is the pattern:
+   `test/kestrow_field_service_web/api_test.exs` and `sales_api_test.exs` beside it are the pattern:
    - one test with a credential that holds the command's capability, which succeeds;
    - `assert_every_entry_refuses/2` over the contracts, which checks that every command refuses a
      credential without its capability;
@@ -136,6 +136,11 @@ replaces one. The `ehos-app:elixir` skill has the examples.
 
 ## This application's tests
 
-<!-- What holds for this application's tests beyond the above: the ways out it mocks and the
-defaults `setup_mocks/1` gives them, fixtures beyond the factories, tests that are slow or need
-setup. -->
+- **Scenarios** run from `test/kestrow_field_service/contracts/scenarios_test.exs`, one module per
+  contract, the process module and the domain. A query's scenario checks out a sandbox connection
+  of its own, so those modules `use ExUnit.Case`, never `DataCase`.
+- **What Sales calls** is held by `test/kestrow_field_service_web/sales_api_test.exs`, with a
+  credential of `sales_coordinator`'s three capabilities; docs/integration.md and it change together.
+- **A reaction after the commit** (`open_kit`, `installation_window`, the estimate's and the
+  suggestions' read models) runs in a test by `EhOsContract.Testing.drain/1`, once before the
+  test dispatches, as `fulfilment_api_test.exs` does.

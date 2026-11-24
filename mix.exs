@@ -100,6 +100,8 @@ defmodule KestrowFieldService.MixProject do
        depth: 1},
       {:swoosh, "~> 1.16"},
       {:req, "~> 0.5"},
+      # The business's time zone, Europe/London: every business date and "today" (docs/planning.md).
+      {:tz, "~> 0.28.4"},
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
       {:gettext, "~> 1.0"},
@@ -124,7 +126,13 @@ defmodule KestrowFieldService.MixProject do
         "assets.setup",
         "assets.build"
       ],
-      "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
+      # The seed runs as EHOS runs it, with nothing of the application running, so no reaction
+      # races its steps or stamps them with today (KestrowFieldService.Seed).
+      "ecto.setup": [
+        "ecto.create",
+        "ecto.migrate",
+        "run --no-start -e KestrowFieldService.Seed.run()"
+      ],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],

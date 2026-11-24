@@ -29,16 +29,35 @@ defmodule KestrowFieldServiceWeb.Router do
     get "/", AccessController, :show
   end
 
-  scope "/entries", KestrowFieldServiceWeb do
+  # The pages of the application's shell, each for the person signed in.
+  scope "/", KestrowFieldServiceWeb do
     pipe_through [:browser, :signed_in]
 
-    live "/new", EntryLive
+    live_session :signed_in, on_mount: [{KestrowFieldServiceWeb.SignedIn, :person}] do
+      live "/inbox", InboxLive
+      live "/kitting", KittingLive
+      live "/stock", StockLive
+      live "/schedule", ScheduleLive
+      live "/crews", CrewLive
+      live "/orders/:reference", OrderLive
+      live "/orders/:reference/crew", CrewLive
+      live "/orders/:reference/timeline", TimelineLive
+      live "/load", LoadLive, :by_installer
+      live "/load/capacity", LoadLive, :capacity
+      live "/load/region", LoadLive, :region
+      live "/operations", OperationsLive
+    end
   end
 
   scope "/api" do
     pipe_through :commands
 
-    forward "/", EhOsContract.Plug, contracts: [KestrowFieldService.Contracts.Entries]
+    forward "/", EhOsContract.Plug,
+      contracts: [
+        KestrowFieldService.Contracts.Workforce,
+        KestrowFieldService.Contracts.Orders,
+        KestrowFieldService.Contracts.Kitting
+      ]
   end
 
   scope "/auth" do

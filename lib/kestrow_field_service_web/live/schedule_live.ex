@@ -1,0 +1,59 @@
+defmodule KestrowFieldServiceWeb.ScheduleLive do
+  @moduledoc """
+  The schedule, `/schedule`: every open order on one time axis of working days, its kit drawn up
+  to the day it is ready, its window, what moved, and a note only where something is wrong.
+  `?region=north|midlands` keeps one region.
+  """
+  use KestrowFieldServiceWeb, :live_view
+
+  alias EhOsContract.Auth.Session
+  alias KestrowFieldService.Schedule
+  alias KestrowFieldServiceWeb.ScheduleComponents
+
+  on_mount {KestrowFieldServiceWeb.SignedIn, :planner}
+
+  @impl true
+  def mount(_params, _session, socket), do: {:ok, assign(socket, :page_title, "Schedule")}
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    region =
+      case params["region"] do
+        "north" -> :north
+        "midlands" -> :midlands
+        _all -> nil
+      end
+
+    {:noreply, socket |> assign(:region, region) |> load()}
+  end
+
+  @impl true
+  def handle_event("retry", _params, socket), do: {:noreply, load(socket)}
+
+  defp load(socket) do
+    with {:ok, actor} <- Session.actor(socket.assigns.session),
+         {:ok, view} <- Schedule.view(actor, socket.assigns.region) do
+      assign(socket, view: view, error: nil)
+    else
+      {:error, reason} -> assign(socket, error: reason, view: Map.get(socket.assigns, :view))
+    end
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app
+      flash={@flash}
+      person={@person}
+      nav={:schedule}
+      counts={@counts}
+      now={@view && @view.now}
+    >
+      <:crumbs>
+        <span>Plan</span><span aria-hidden="true">/</span><span class="here">Schedule</span>
+      </:crumbs>
+      <ScheduleComponents.page view={@view} error={@error} region={@region} />
+    </Layouts.app>
+    """
+  end
+end

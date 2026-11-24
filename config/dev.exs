@@ -8,12 +8,76 @@ config :eh_os_contract_auth,
   granter: EhOsContract.Auth.Grants.Local,
   mail_sender: EhOsContract.Auth.Mail.Local
 
+# The people of the demo's story under the ids `KestrowFieldService.Seed.Story.people/0` gives
+# them, so a page names whoever signs in at /dev/sign-in as one of them, and whoever the data
+# loaded through /api names (docs/demo-data.md). All made up.
+config :eh_os_contract_auth, EhOsContract.Auth.People.Directory.Static,
+  people: [
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000001",
+      email: "rachel.hirst@kestrow.example",
+      name: "Rachel Hirst"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000002",
+      email: "andy.kaye@kestrow.example",
+      name: "Andy Kaye"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000003",
+      email: "ruth.ellison@kestrow.example",
+      name: "Ruth Ellison"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000011",
+      email: "dan.whitfield@kestrow.example",
+      name: "Dan Whitfield"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000012",
+      email: "priya.nair@kestrow.example",
+      name: "Priya Nair"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000013",
+      email: "tom.ashworth@kestrow.example",
+      name: "Tom Ashworth"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000014",
+      email: "gareth.lloyd@kestrow.example",
+      name: "Gareth Lloyd"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000015",
+      email: "kasia.nowak@kestrow.example",
+      name: "Kasia Nowak"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000016",
+      email: "liam.oconnor@kestrow.example",
+      name: "Liam O'Connor"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000017",
+      email: "sam.okafor@kestrow.example",
+      name: "Sam Okafor"
+    },
+    %{
+      id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000018",
+      email: "joe.barraclough@kestrow.example",
+      name: "Joe Barraclough"
+    }
+  ]
+
 # Configure your database
 config :kestrow_field_service, KestrowFieldService.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
-  database: "kestrow_field_service_dev",
+  # A second checkout runs beside the first with its own database and ports:
+  # KFS_DEV_DATABASE, KFS_HTTP_PORT and KFS_HEALTH_PORT, today's values when unset.
+  database: System.get_env("KFS_DEV_DATABASE", "kestrow_field_service_dev"),
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
   pool_size: 10,
@@ -29,7 +93,7 @@ config :kestrow_field_service, KestrowFieldServiceWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
   # Port 4100, not 4000, so it runs beside kestrow_sales in development.
-  http: [ip: {127, 0, 0, 1}, port: 4100],
+  http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("KFS_HTTP_PORT", "4100"))],
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
@@ -41,7 +105,8 @@ config :kestrow_field_service, KestrowFieldServiceWeb.Endpoint,
   ]
 
 # Health on 4101, not 4001, for the same reason. EHOS runs it on the ports in ehos.yaml.
-config :kestrow_field_service, KestrowFieldServiceWeb.Health, port: 4101
+config :kestrow_field_service, KestrowFieldServiceWeb.Health,
+  port: String.to_integer(System.get_env("KFS_HEALTH_PORT", "4101"))
 
 # ## SSL Support
 #

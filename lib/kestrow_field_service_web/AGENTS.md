@@ -63,8 +63,7 @@ rewrites it. Write this application's own rules below it.
   actor again on each event that issues a command, since a credential lives ten minutes. A form's
   idempotency key is fresh for each form, and new again once a submit is accepted: the engine
   answers a second call with an accepted command's key as a duplicate of it, whatever its
-  params. `EntryLive`, at `/entries/new`, is such a page, with its context
-  `KestrowFieldService.Entries` and a test that signs in.
+  params.
 - **A page that needs a person** sits behind the `:signed_in` pipeline, and reads them with
   `EhOsContract.Auth.Session.actor/1`. People sign in through EHOS at `/auth/ehos`, never through
   a login of this application's own. Keep EHOS's tokens out of assigns and pages: a credential for
@@ -90,3 +89,12 @@ rewrites it. Write this application's own rules below it.
 ## This application's web layer
 
 <!-- What holds for this application's pages and API beyond the rules above. -->
+
+- **The pages follow the UI design one to one** ([docs/pages.md](../../docs/pages.md)): the
+  design's layer is `assets/css/kfs.css`, and a page is drawn in `Layouts.app`, the shell, from
+  its `*Components` module.
+- **A page of the shell names who may open it** with `on_mount {SignedIn, :planner}` (or
+  `:kitting`), inside the router's `:signed_in` live session, whose `on_mount(:person)` reads the
+  person and the session a page asks the actor of again on each command.
+- **The way out of a page of the shell is its sidebar's person menu**, not the root layout's bar,
+  which the root layout leaves out where `shell` is assigned (docs/pages.md, "Decisions").
