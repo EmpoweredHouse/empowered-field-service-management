@@ -22,7 +22,7 @@ defmodule KestrowFieldService.Schedule do
     with {:ok, board} <- Ask.board(actor),
          {:ok, stages} <- Ask.query(actor, "order_timeline"),
          {:ok, kit} <- Ask.query(actor, "kit_lines"),
-         {:ok, roster} <- Ask.query(actor, "installers"),
+         {:ok, roster} <- Ask.roster(actor),
          open =
            Enum.filter(
              board,

@@ -9,6 +9,7 @@ defmodule KestrowFieldService.Ask do
   alias EhOsContract.Actor
 
   @domain "kestrow-field-service."
+  @roster_page 200
 
   @doc "Asks query `name` with `params`: its rows, its one row, or why not."
   @spec query(Actor.t(), String.t(), map()) :: {:ok, term()} | {:error, term()}
@@ -29,6 +30,22 @@ defmodule KestrowFieldService.Ask do
       idempotency_key: key
     )
   end
+
+  @doc """
+  The whole roster, by name: `installers` answers it a page at a time, and each page after the
+  first starts after the installer the one before ended with.
+  """
+  @spec roster(Actor.t()) :: {:ok, [map()]} | {:error, term()}
+  def roster(%Actor{} = actor), do: roster(actor, %{}, [])
+
+  defp roster(actor, params, rows) do
+    with {:ok, page} <- query(actor, "installers", params), do: more(actor, page, rows ++ page)
+  end
+
+  defp more(_actor, page, rows) when length(page) < @roster_page, do: {:ok, rows}
+
+  defp more(actor, page, rows),
+    do: roster(actor, %{"after" => List.last(page).installer_id}, rows)
 
   @doc "The board, every order by its window, as `schedule_board` answers it."
   @spec board(Actor.t()) :: {:ok, [map()]} | {:error, term()}

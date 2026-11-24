@@ -39,7 +39,7 @@ defmodule KestrowFieldService.Load do
     to = Date.add(from, @weeks * 7 - 3)
 
     with {:ok, board} <- Ask.board(actor),
-         {:ok, roster} <- Ask.query(actor, "installers"),
+         {:ok, roster} <- Ask.roster(actor),
          {:ok, load} <- Planning.installer_load(actor, from, to),
          {:ok, pairs} <- Planning.crew_availability(actor, [:fire_door_installer], from, to, nil),
          {:ok, undated} <- undated(actor, board, today) do
@@ -72,7 +72,7 @@ defmodule KestrowFieldService.Load do
     codes = codes(set)
 
     with {:ok, board} <- Ask.board(actor),
-         {:ok, roster} <- Ask.query(actor, "installers"),
+         {:ok, roster} <- Ask.roster(actor),
          {:ok, weeks} <- Planning.crew_capacity(actor, from, @weeks),
          {:ok, expiring} <-
            Ask.query(actor, "expiring_qualifications", %{
@@ -112,7 +112,7 @@ defmodule KestrowFieldService.Load do
     today = Clock.date_of(now)
 
     with {:ok, board} <- Ask.board(actor),
-         {:ok, roster} <- Ask.query(actor, "installers"),
+         {:ok, roster} <- Ask.roster(actor),
          {:ok, kit} <- Ask.query(actor, "kit_lines"),
          {:ok, suggested} <- suggested(actor, board) do
       {:ok,

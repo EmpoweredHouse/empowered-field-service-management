@@ -175,7 +175,7 @@ defmodule KestrowFieldService.Inbox do
 
     with {:ok, lines} <- lines(actor, order),
          {:ok, kit} <- Ask.query(actor, "kit_lines", %{"order_id" => order.order_id}),
-         {:ok, roster} <- Ask.query(actor, "installers"),
+         {:ok, roster} <- Ask.roster(actor),
          {:ok, estimate} <- estimate(actor, order, today),
          {:ok, days} <-
            Planning.crew_availability(

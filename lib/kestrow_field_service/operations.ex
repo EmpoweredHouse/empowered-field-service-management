@@ -32,7 +32,7 @@ defmodule KestrowFieldService.Operations do
          {:ok, utilisation} <- Planning.utilisation_by_week(actor, first, last),
          {:ok, capacity} <- Planning.crew_capacity(actor, firm, ahead),
          {:ok, load} <- Planning.installer_load(actor, firm, Date.add(firm, 11)),
-         {:ok, roster} <- Ask.query(actor, "installers") do
+         {:ok, roster} <- Ask.roster(actor) do
       {:ok,
        %{
          now: now,

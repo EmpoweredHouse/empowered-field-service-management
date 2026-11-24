@@ -27,7 +27,7 @@ defmodule KestrowFieldService.OrderView do
          {:ok, lines} <- Ask.query(actor, "order_lines", params),
          {:ok, kit} <- Ask.query(actor, "kit_lines", params),
          {:ok, history} <- Ask.query(actor, "order_history", params),
-         {:ok, roster} <- Ask.query(actor, "installers") do
+         {:ok, roster} <- Ask.roster(actor) do
       subjects = for %{actor_subject: subject} when is_binary(subject) <- history, do: subject
 
       {:ok,

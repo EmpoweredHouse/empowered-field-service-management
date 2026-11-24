@@ -113,7 +113,7 @@ defmodule KestrowFieldService.Planning do
 
   # The board from the view's first day: an order installed before it books no day the view shows.
   defp crews(actor, from) do
-    with {:ok, roster} <- ask(actor, "installers", %{}),
+    with {:ok, roster} <- KestrowFieldService.Ask.roster(actor),
          {:ok, board} <- ask(actor, "schedule_board", %{"from" => Date.to_iso8601(from)}) do
       {:ok, Plan.installers(roster, board), board}
     end

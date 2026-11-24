@@ -95,7 +95,7 @@ defmodule KestrowFieldService.Crews do
 
   defp crew(actor, order, now) do
     with {:ok, suggestions} <- Ask.query(actor, "suggest_crew", %{"order_id" => order.order_id}),
-         {:ok, roster} <- Ask.query(actor, "installers") do
+         {:ok, roster} <- Ask.roster(actor) do
       {from, to} = window(order)
       roster = Map.new(roster, &{&1.installer_id, &1})
       days = WorkingDays.between(from, to)

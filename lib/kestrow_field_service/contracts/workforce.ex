@@ -102,7 +102,24 @@ defmodule KestrowFieldService.Contracts.Workforce do
     field(:unavailable, {:list, :unavailable_days})
   end
 
-  query(:installers, "Every installer on the roster", reads: :installer_roster, by: :planner)
+  query :installers, "The roster, a page at a time",
+    reads: :installer_roster,
+    by: :planner do
+    param(:after, :id,
+      optional: true,
+      label: "The installer the page starts after; the first page when left out"
+    )
+
+    param(:limit, :integer,
+      optional: true,
+      label: "How many installers at most; 200 when left out, and never more"
+    )
+
+    constraint(
+      :a_page_of_the_roster,
+      "The roster comes by name, at most 200 installers a page, after the installer `after` names"
+    )
+  end
 
   query :expiring_qualifications, "Installers whose qualifications expire soon",
     reads: :installer_roster,
@@ -191,6 +208,23 @@ defmodule KestrowFieldService.Contracts.Workforce do
         qualifications: [%{code: :fire_door_installer, valid_until: "2027-06-30"}]
       }
     ])
+  end
+
+  scenario "the roster comes a page at a time, by name", illustrates: :a_page_of_the_roster do
+    given(:registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :midlands})
+    given(:registered, %{installer_id: "inst-ana", name: "Ana Kowal", region: :north})
+    given(:registered, %{installer_id: "inst-sam", name: "Sam Whitfield", region: :north})
+    query(:installers, %{limit: 2})
+    answers([%{installer_id: "inst-ana"}, %{installer_id: "inst-dan"}])
+  end
+
+  scenario "the next page starts after the installer the last one ended with",
+    illustrates: :a_page_of_the_roster do
+    given(:registered, %{installer_id: "inst-dan", name: "Dan Okafor", region: :midlands})
+    given(:registered, %{installer_id: "inst-ana", name: "Ana Kowal", region: :north})
+    given(:registered, %{installer_id: "inst-sam", name: "Sam Whitfield", region: :north})
+    query(:installers, %{after: "inst-dan", limit: 2})
+    answers([%{installer_id: "inst-sam"}])
   end
 
   scenario "a renewed certificate replaces the one it renews" do

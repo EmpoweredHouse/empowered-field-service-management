@@ -26,7 +26,9 @@ Every figure is computed from the log as it stands, history included: there is n
 history. A view reads the board from its own first day (`schedule_board`'s `from`): the board
 answers every order not yet installed and those installed since then, so the views do not grow
 with the log. `order_timeline` and `kit_lines` without an order are bounded the same way, four
-weeks back by default. A week before the log began shows nothing booked.
+weeks back by default. The roster comes a page at a time (`installers`: by name, 200 a page at
+most, after the installer `after` names), and `Ask.roster/1` reads every page. A week before the
+log began shows nothing booked.
 
 ## The rules
 
