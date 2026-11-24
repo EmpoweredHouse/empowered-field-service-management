@@ -37,9 +37,11 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
   adds or changes are set at the end of `app.css` (docs/platform-issues.md).
 - **Motion** is the canvas's keyframes on the system's durations; all of it stops under
   `prefers-reduced-motion`, and none of it carries information the page does not also show.
-- **Nothing tells a page that something changed**, so the inbox asks again every five seconds
-  (a new order drops in at the top), and the crew page asks again a moment after a booking, when
-  `crew_suggestions` has caught up.
+- **An order Sales hands over reaches the inbox at once**: `order_progress` announces each order
+  it takes (`KestrowFieldService.Arrivals`, on Phoenix.PubSub), from inside the transaction that
+  accepts it, so the inbox looks again every 100 ms until it can read it, and it drops in at the
+  top. Nothing else tells a page that something changed: the inbox also asks again every five
+  seconds, and the crew page a moment after a booking, when `crew_suggestions` has caught up.
 
 ## Data the contracts do not keep
 

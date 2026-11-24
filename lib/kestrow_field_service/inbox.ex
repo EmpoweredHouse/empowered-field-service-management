@@ -41,6 +41,13 @@ defmodule KestrowFieldService.Inbox do
     end
   end
 
+  @doc """
+  Subscribes the calling page to the orders Sales hands over: it gets `{:order_accepted, order_id}`
+  as the order is accepted, a moment before it can be read (`KestrowFieldService.Arrivals`).
+  """
+  @spec subscribe() :: :ok | {:error, term()}
+  defdelegate subscribe, to: KestrowFieldService.Arrivals
+
   @doc "How many orders wait for an answer: the sidebar's count."
   @spec waiting_count(Actor.t()) :: non_neg_integer()
   def waiting_count(%Actor{} = actor) do

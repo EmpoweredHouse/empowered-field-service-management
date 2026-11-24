@@ -1,9 +1,12 @@
 defmodule KestrowFieldServiceWeb.InboxLive do
   @moduledoc """
   The planner's inbox, `/inbox`: each order Sales hands over, answered within four hours with a
-  confirmed window or another one proposed. `?order=KO-0093` chooses one. It asks again every few
-  seconds, since nothing tells a page that Sales handed an order over, and a new order drops in at
-  the top of the list.
+  confirmed window or another one proposed. `?order=KO-0093` chooses one.
+
+  An order Sales hands over drops in at the top at once: the page hears of it as it is accepted
+  (`Inbox.subscribe/0`), a moment before the order can be read, so it looks again until the order
+  is there. It also asks again every few seconds, which catches what it did not hear of: an answer
+  given elsewhere, a deadline passing, an order accepted on another node.
   """
   use KestrowFieldServiceWeb, :live_view
 
@@ -14,10 +17,16 @@ defmodule KestrowFieldServiceWeb.InboxLive do
   on_mount {KestrowFieldServiceWeb.SignedIn, :planner}
 
   @refresh_ms 5_000
+  # How often, and how many times, it looks for an order it heard of before the order can be read.
+  @look_ms 100
+  @looks 20
 
   @impl true
   def mount(_params, _session, socket) do
-    if connected?(socket), do: Process.send_after(self(), :refresh, @refresh_ms)
+    if connected?(socket) do
+      Inbox.subscribe()
+      Process.send_after(self(), :refresh, @refresh_ms)
+    end
 
     {:ok,
      socket
@@ -39,6 +48,18 @@ defmodule KestrowFieldServiceWeb.InboxLive do
   def handle_info(:refresh, socket) do
     Process.send_after(self(), :refresh, @refresh_ms)
     {:noreply, load(socket)}
+  end
+
+  def handle_info({:order_accepted, order_id}, socket),
+    do: handle_info({:look_for, order_id, @looks}, socket)
+
+  def handle_info({:look_for, order_id, left}, socket) do
+    socket = load(socket)
+
+    if left > 1 and not waiting?(socket.assigns.view, order_id),
+      do: Process.send_after(self(), {:look_for, order_id, left - 1}, @look_ms)
+
+    {:noreply, socket}
   end
 
   @impl true
@@ -103,6 +124,9 @@ defmodule KestrowFieldServiceWeb.InboxLive do
       {:error, reason} -> {:noreply, socket |> assign(:refusal, reason) |> load()}
     end
   end
+
+  defp waiting?(nil, _order_id), do: false
+  defp waiting?(view, order_id), do: Enum.any?(view.waiting, &(&1.order_id == order_id))
 
   defp load(socket) do
     with {:ok, actor} <- Session.actor(socket.assigns.session),

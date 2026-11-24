@@ -97,14 +97,22 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
       assert has_element?(view, "#outcome", "Window confirmed")
     end
 
-    test "a new order from Sales drops in at the top", %{conn: conn} do
+    test "a new order from Sales drops in at the top at once, without waiting for the next look",
+         %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/inbox")
       hand_over(conn)
 
-      send(view.pid, :refresh)
-
       assert view |> element("#waiting-count") |> render() =~ ~r/>\s*2\s*</
       assert has_element?(view, ".inbox-row.arrive", "Harrow Build Ltd")
+    end
+
+    test "an order heard of that cannot be read yet leaves the inbox as it was", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/inbox")
+
+      send(view.pid, {:order_accepted, Ecto.UUID.generate()})
+
+      assert view |> element("#waiting-count") |> render() =~ ~r/>\s*1\s*</
+      refute has_element?(view, ".inbox-row.arrive")
     end
   end
 

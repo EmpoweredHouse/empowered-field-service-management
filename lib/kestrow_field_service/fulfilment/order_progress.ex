@@ -6,13 +6,15 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
   bookings, each with the window it was made for, and `crew_assigned` says whether one of them
   is for the confirmed window. Who first confirmed the window is the person whose credential
   sent the confirmation, by their EHOS subject; their name is EHOS's, given when a row is read
-  (`with_names/1`), so none is kept here.
+  (`with_names/1`), so none is kept here. Each order it takes is announced to the pages open now
+  (`KestrowFieldService.Arrivals`), so the planner's inbox shows it at once.
   """
 
   use KestrowFieldService.Contracts.Orders, read_model: :order_progress
 
   import Ecto.Query
 
+  alias KestrowFieldService.Arrivals
   alias KestrowFieldService.Domain.Values.CrewMember
   alias KestrowFieldService.Fulfilment.{Progress, Regions}
 
@@ -39,7 +41,7 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
     }
 
     repo().insert_all(Row, [row], on_conflict: :nothing, conflict_target: [:order_id])
-    :ok
+    Arrivals.announce(event.order_id)
   end
 
   @impl true
