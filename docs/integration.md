@@ -101,8 +101,9 @@ quantity` of each SKU, summed over the order's lines.
   refused, `accepted_order_unchanged`: an order changes here, not by sending it again.
 - **Refused** `order_has_lines` with no line, `quantities_at_least_one` for a line or a component
   of quantity 0, `figures_within_reason` for more than 1,000 units of a line or a component, a
-  lead time outside 0 to 365 days or crew minutes a unit outside 0 to 2,400, and `window_in_order`
-  when `requested_to` is before `requested_from`.
+  lead time outside 0 to 365 days or crew minutes a unit outside 0 to 2,400, `order_within_size`
+  for more than 100 lines or more than 50 components on a line, `lines_name_their_components` for
+  a line with no component, and `window_in_order` when `requested_to` is before `requested_from`.
 - Within four hours a planner confirms a window or proposes another (the process's promise);
   `order_status` shows which.
 

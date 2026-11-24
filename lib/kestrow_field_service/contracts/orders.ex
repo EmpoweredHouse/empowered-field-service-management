@@ -120,7 +120,9 @@ defmodule KestrowFieldService.Contracts.Orders do
         :window_in_order,
         :order_has_lines,
         :quantities_at_least_one,
-        :figures_within_reason
+        :figures_within_reason,
+        :order_within_size,
+        :lines_name_their_components
       ] do
       # Absent for a direct order, which no Sales quote precedes.
       field(:quote_reference, :string, optional: true)
@@ -142,6 +144,16 @@ defmodule KestrowFieldService.Contracts.Orders do
         :figures_within_reason,
         "A line or a component counts at most 1,000 units, a component arrives within 365 " <>
           "days, and fitting one unit takes 0 to 2,400 crew minutes"
+      )
+
+      constraint(
+        :order_within_size,
+        "An order has at most 100 lines, and a line at most 50 components"
+      )
+
+      constraint(
+        :lines_name_their_components,
+        "Every line names at least one component, so every order has a kit to gather"
       )
     end
 
@@ -812,7 +824,9 @@ defmodule KestrowFieldService.Contracts.Orders do
           product_label: "FD60 fire doorset",
           configuration: [],
           quantity: 4,
-          components: [],
+          components: [
+            %{sku: "KD-FD60-LEAF", label: "FD60 door leaf", quantity: 2, lead_days: 15}
+          ],
           required_qualifications: [:fire_door_installer],
           install_minutes_per_unit: 240
         }
@@ -832,7 +846,9 @@ defmodule KestrowFieldService.Contracts.Orders do
           product_label: "FD60 fire doorset",
           configuration: [],
           quantity: 6,
-          components: [],
+          components: [
+            %{sku: "KD-FD60-LEAF", label: "FD60 door leaf", quantity: 2, lead_days: 15}
+          ],
           required_qualifications: [:fire_door_installer],
           install_minutes_per_unit: 240
         }
@@ -840,6 +856,33 @@ defmodule KestrowFieldService.Contracts.Orders do
     })
 
     rejected(:accepted_order_unchanged)
+  end
+
+  scenario "a line with no component is refused" do
+    line = hd(@accepted.lines)
+    command(:accept_order, %{@accepted | lines: [%{line | components: []}]})
+    rejected(:lines_name_their_components)
+  end
+
+  scenario "an order of more than 100 lines is refused" do
+    line = hd(@accepted.lines)
+
+    lines =
+      for n <- 1..101, do: %{line | line_id: "line-#{n}"}
+
+    command(:accept_order, %{@accepted | lines: lines})
+    rejected(:order_within_size)
+  end
+
+  scenario "a line of more than 50 components is refused" do
+    line = hd(@accepted.lines)
+
+    components =
+      for n <- 1..51,
+          do: %{sku: "KD-PART-#{n}", label: "Part #{n}", quantity: 1, lead_days: 5}
+
+    command(:accept_order, %{@accepted | lines: [%{line | components: components}]})
+    rejected(:order_within_size)
   end
 
   scenario "an order with no lines is refused" do
@@ -870,7 +913,9 @@ defmodule KestrowFieldService.Contracts.Orders do
           product_label: "FD60 fire doorset",
           configuration: [],
           quantity: 0,
-          components: [],
+          components: [
+            %{sku: "KD-FD60-LEAF", label: "FD60 door leaf", quantity: 2, lead_days: 15}
+          ],
           required_qualifications: [],
           install_minutes_per_unit: 240
         }
@@ -920,7 +965,9 @@ defmodule KestrowFieldService.Contracts.Orders do
           product_label: "FD60 fire doorset",
           configuration: [],
           quantity: 1,
-          components: [],
+          components: [
+            %{sku: "KD-FD60-LEAF", label: "FD60 door leaf", quantity: 2, lead_days: 15}
+          ],
           required_qualifications: [],
           install_minutes_per_unit: 240
         }

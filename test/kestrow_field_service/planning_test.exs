@@ -112,7 +112,14 @@ defmodule KestrowFieldService.PlanningTest do
       product_label: "FD30 fire doorset",
       configuration: [],
       quantity: 5,
-      components: [],
+      components: [
+        %KestrowFieldService.Domain.Values.Component{
+          sku: "KD-FD30-LEAF",
+          label: "FD30 door leaf",
+          quantity: 1,
+          lead_days: 10
+        }
+      ],
       required_qualifications: [:fire_door_installer],
       install_minutes_per_unit: 480
     }

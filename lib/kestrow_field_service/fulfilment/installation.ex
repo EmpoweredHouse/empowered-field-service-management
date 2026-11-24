@@ -14,6 +14,8 @@ defmodule KestrowFieldService.Fulfilment.Installation do
   @most_units 1_000
   @longest_lead_days 365
   @most_minutes_per_unit 2_400
+  @most_lines 100
+  @most_components 50
 
   @impl true
   def accept_order(%AcceptOrder{lines: []}, _state), do: reject(:order_has_lines)
@@ -22,6 +24,8 @@ defmodule KestrowFieldService.Fulfilment.Installation do
     cond do
       not quantities_at_least_one?(command.lines) -> reject(:quantities_at_least_one)
       not figures_within_reason?(command.lines) -> reject(:figures_within_reason)
+      not within_size?(command.lines) -> reject(:order_within_size)
+      Enum.any?(command.lines, &(&1.components == [])) -> reject(:lines_name_their_components)
       before?(command.requested_to, command.requested_from) -> reject(:window_in_order)
       state.accepted == nil -> accepted(command)
       state.accepted == digest(command) -> emit([])
@@ -156,4 +160,9 @@ defmodule KestrowFieldService.Fulfilment.Installation do
   end
 
   defp before?(a, b), do: Date.compare(a, b) == :lt
+
+  defp within_size?(lines),
+    do:
+      length(lines) <= @most_lines and
+        Enum.all?(lines, &(length(&1.components) <= @most_components))
 end
