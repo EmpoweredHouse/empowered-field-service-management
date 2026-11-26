@@ -150,8 +150,9 @@ replaces one. The `ehos-app:elixir` skill has the examples.
   timer job reads `EhOsContract.Clock.now/0`, the real time outside `EhOsContract.Clock.at/2`.
   `drain/1` runs at `at:`, or at the time `KestrowFieldService.Clock` gives: the one the test fixed
   with `ClockMock`, or the real one. A test that seeded the story (`Pages.seed!/0`) drains with
-  `Pages.drain_story/0`, at the story's present, so the windows it leaves waiting (the first on
-  30 November 2026) do not open as the real days pass. `ClockImpl` reads the real time, not the
+  `Pages.drain_story/0`, at the story's present, so the timers it leaves waiting (KO-0095's
+  answer due at 09:50 on 26 November 2026, the first windows on 30 November) do not fire as the
+  real days pass. `ClockImpl` reads the real time, not the
   engine's, so a drain inside an `EhOsContract.Clock.at/2` names its time,
   `drain(at: EhOsContract.Clock.now())`. `test/drain_test.exs` holds both rules where the drain
   is written inside the `EhOsContract.Clock.at/2` call; a helper that one calls is the author's to

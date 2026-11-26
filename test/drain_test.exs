@@ -5,8 +5,9 @@ defmodule DrainTest do
   pass. Inside an `EhOsContract.Clock.at/2`, a drain names its time with `at:`, since
   `drain/1` otherwise takes `KestrowFieldService.Clock`'s, which is not the engine's.
 
-  Both read the code as written: a drain in a helper that a `Clock.at` calls, a call through an
-  alias renamed with `as:` or an `import`, and `apply/3` get past them.
+  Both read the code as written: a drain in a helper that a `Clock.at` calls, an
+  `EhOsContract.Clock.at/2` written through any alias, a drain through an alias renamed with `as:`
+  or an `import`, and `apply/3` get past them.
   """
 
   use ExUnit.Case, async: true
