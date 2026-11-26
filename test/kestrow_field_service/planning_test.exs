@@ -22,7 +22,7 @@ defmodule KestrowFieldService.PlanningTest do
   @seed Actor.system(:sample_data)
 
   setup do
-    EhOsContract.Testing.drain()
+    drain()
     :ok
   end
 

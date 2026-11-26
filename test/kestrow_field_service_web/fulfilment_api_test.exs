@@ -23,7 +23,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
   setup %{conn: conn} do
     # The first drain is the deploy: what the log holds before it is history.
-    EhOsContract.Testing.drain()
+    drain()
 
     tokens = %{
       planner: credential("u-planner", Enum.map(@planner, &capability/1)),
@@ -41,7 +41,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
     order_id = Ecto.UUID.generate()
     ok!(command(conn, t.sales, "accept_order", build(:sales_order, order_id: order_id)))
-    EhOsContract.Testing.drain()
+    drain()
 
     # The kit opened, one line per SKU: the hinges from stock, the leaves to order.
     assert conn
@@ -77,7 +77,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
              %{"stage" => "kitting", "kit_status" => "on_order", "kit_ready_by" => "2026-12-04"}
 
     ok!(command(conn, t.warehouse, "mark_received", line.("KD-FD60-LEAF")))
-    EhOsContract.Testing.drain()
+    drain()
 
     assert conn
            |> query(t.planner, "suggest_crew", %{order_id: order_id})
@@ -122,7 +122,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
         order_id
       end
 
-    EhOsContract.Testing.drain()
+    drain()
 
     assert status(conn, t.planner, first, ~w(order_reference region)) ==
              %{"order_reference" => "KO-0084", "region" => "north"}
@@ -221,7 +221,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     dan = register(conn, t.planner, "Dan Okafor", "2027-06-30")
     order_id = confirmed_order(conn, t)
     ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
-    EhOsContract.Testing.drain()
+    drain()
 
     ok!(
       command(conn, t.planner, "record_unavailability", %{
@@ -231,7 +231,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       })
     )
 
-    EhOsContract.Testing.drain()
+    drain()
 
     assert status(conn, t.planner, order_id, ~w(crew)) == %{
              "crew" => [member(dan, "Dan Okafor", %{"flagged" => "unavailable"})]
@@ -242,7 +242,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
        %{conn: conn, tokens: t} do
     order_id = Ecto.UUID.generate()
     ok!(command(conn, t.sales, "accept_order", build(:sales_order, order_id: order_id)))
-    EhOsContract.Testing.drain()
+    drain()
 
     # A month on, nobody has ordered the leaves (15 days) nor picked the hinges (2).
     Hammox.stub(KestrowFieldService.ClockMock, :today, fn -> ~D[2027-01-04] end)
@@ -270,7 +270,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       |> Map.delete(:quote_reference)
 
     ok!(command(conn, t.planner, "accept_order", direct))
-    EhOsContract.Testing.drain()
+    drain()
 
     assert status(conn, t.planner, order_id, ~w(quote_reference)) == %{"quote_reference" => nil}
 
@@ -314,7 +314,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     dan = register(conn, t.planner, "Dan Okafor", "2027-06-30")
     order_id = confirmed_order(conn, t)
     ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
-    EhOsContract.Testing.drain()
+    drain()
 
     ok!(
       command(conn, t.planner, "reschedule_window", %{
@@ -333,7 +333,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
              "stage" => "window_confirmed"
            }
 
-    EhOsContract.Testing.drain()
+    drain()
 
     assert status(conn, t.planner, order_id, ~w(crew crew_assigned confirmed_from)) == %{
              "crew" => [
@@ -352,7 +352,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     dan = register(conn, t.planner, "Dan Okafor", "2027-06-30")
     [order_id, elsewhere] = for _ <- 1..2, do: confirmed_order(conn, t)
     ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
-    EhOsContract.Testing.drain()
+    drain()
 
     ok!(
       command(conn, t.planner, "reschedule_window", %{
@@ -374,7 +374,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       })
     )
 
-    EhOsContract.Testing.drain()
+    drain()
 
     assert status(conn, t.planner, order_id, ~w(crew crew_assigned)) ==
              %{"crew" => [], "crew_assigned" => false}
@@ -386,7 +386,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     ok!(command(conn, t.planner, "assign_installer", %{order_id: order_id, installer_id: dan}))
 
     ok!(report(conn, "u-dan", dan, order_id, %{report: "not_ready", problem: "no_power"}))
-    EhOsContract.Testing.drain()
+    drain()
 
     ok!(
       command(conn, t.planner, "reschedule_window", %{
@@ -397,7 +397,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       })
     )
 
-    EhOsContract.Testing.drain()
+    drain()
 
     assert status(conn, t.planner, order_id, ~w(crew crew_assigned stage)) == %{
              "crew" => [member(dan, "Dan Okafor")],
@@ -422,7 +422,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       })
     )
 
-    EhOsContract.Testing.drain()
+    drain()
 
     assert conn
            |> query(t.planner, "suggest_crew", %{order_id: order_id})
@@ -519,18 +519,18 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       for order_id <- [answered, unanswered],
           do: ok!(command(conn, sales, "accept_order", build(:sales_order, order_id: order_id)))
 
-      EhOsContract.Testing.drain()
+      drain(at: EhOsContract.Clock.now())
     end)
 
     EhOsContract.Clock.at(~U[2026-11-23 10:30:00Z], fn ->
       planner = credential("u-planner", [capability("propose_window")])
       window = %{order_id: answered, window_from: "2027-02-01", window_to: "2027-02-02"}
       ok!(command(conn, planner, "propose_window", window))
-      EhOsContract.Testing.drain()
+      drain(at: EhOsContract.Clock.now())
     end)
 
     # A timer fires once it is due by the engine's clock.
-    EhOsContract.Clock.at(~U[2026-11-23 11:01:00Z], fn -> EhOsContract.Testing.drain() end)
+    drain(at: ~U[2026-11-23 11:01:00Z])
 
     facts = fn order_id ->
       conn
@@ -569,8 +569,8 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       ok!(command(conn, sales, "accept_order", order))
       window = %{order_id: order_id, window_from: today, window_to: Date.add(today, 1)}
       ok!(command(conn, planner, "confirm_window", window))
-      EhOsContract.Testing.drain()
-      EhOsContract.Testing.drain()
+      drain(at: EhOsContract.Clock.now())
+      drain(at: EhOsContract.Clock.now())
     end)
 
     on_site =
@@ -604,7 +604,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
     person = "u-" <> (name |> String.split() |> hd() |> String.downcase())
     ok!(command(conn, planner, "link_person", %{installer_id: id, person_id: person}))
-    EhOsContract.Testing.drain()
+    drain()
     id
   end
 

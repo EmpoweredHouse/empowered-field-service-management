@@ -304,7 +304,7 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
     token = credential("u-sales", ["kestrow-field-service.accept_order"])
     order = build(:sales_order)
     accepted!(command(conn |> recycle(), token, "accept_order", order))
-    EhOsContract.Testing.drain()
+    drain_story()
   end
 
   defp hand_over_at(conn, at) do

@@ -51,14 +51,14 @@ defmodule KestrowFieldService.Seed.LoadTest do
 
   setup do
     # The first drain is the deploy: what the log holds before it is history.
-    EhOsContract.Testing.drain()
+    drain()
     :ok
   end
 
   test "the seed records the design's board", %{conn: conn} do
     Mox.stub(KestrowFieldService.ClockMock, :now, fn -> Story.present(:full) end)
     Seed.add("full")
-    EhOsContract.Testing.drain()
+    drain()
 
     assert board(conn, credential("u-planner", capabilities(:planner))) == @board
   end
@@ -82,7 +82,8 @@ defmodule KestrowFieldService.Seed.LoadTest do
     )
 
     req = Req.new(base_url: "http://localhost", plug: KestrowFieldServiceWeb.Endpoint)
-    settle = fn -> EhOsContract.Testing.drain() end
+    # `around` runs it inside the step's `EhOsContract.Clock.at/2`: it drains at the step's time.
+    settle = fn -> drain(at: EhOsContract.Clock.now()) end
 
     # The endpoint runs in this process, so each step is sent at its time in the story, as the
     # seed records it: a window in the past is refused, and a timer fires when it would have.
