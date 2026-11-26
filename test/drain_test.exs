@@ -4,6 +4,9 @@ defmodule DrainTest do
   chose: a drain on the real clock fires the timers of a story fixed in the past as the real days
   pass. Inside an `EhOsContract.Clock.at/2`, a drain names its time with `at:`, since
   `drain/1` otherwise takes `KestrowFieldService.Clock`'s, which is not the engine's.
+
+  Both read the code as written: a drain in a helper that a `Clock.at` calls, a call through an
+  alias renamed with `as:` or an `import`, and `apply/3` get past them.
   """
 
   use ExUnit.Case, async: true
@@ -59,10 +62,15 @@ defmodule DrainTest do
   defp untimed({{:., _, [{:__aliases__, _, [:EhOsContract, :Clock]}, :at]}, _, args}, _inside),
     do: untimed(args, true)
 
+  # `drain_story/0` names the story's present, which overrides the block's time.
+  defp untimed({:drain_story, meta, []}, true), do: [meta[:line]]
   defp untimed({:drain, meta, []}, true), do: [meta[:line]]
 
   defp untimed({:drain, meta, [opts]}, true) when is_list(opts),
     do: if(Keyword.has_key?(opts, :at), do: [], else: [meta[:line]])
+
+  # Options the code cannot read here may lack `at:`.
+  defp untimed({:drain, meta, [_opts]}, true), do: [meta[:line]]
 
   defp untimed({form, _meta, args}, inside) when is_list(args),
     do: untimed(form, inside) ++ untimed(args, inside)

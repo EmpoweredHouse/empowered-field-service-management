@@ -52,7 +52,8 @@ defmodule KestrowFieldService.DataCase do
   `EhOsContract.Clock.now/0`, the real time outside `EhOsContract.Clock.at/2`: drained there, a
   story fixed in the past would move on as the real days pass. `KestrowFieldService.ClockImpl`
   reads the real time, not the engine's, so a drain inside an `EhOsContract.Clock.at/2` names its
-  time with `at:`; `test/drain_test.exs` holds both rules.
+  time with `at:`; `test/drain_test.exs` holds both rules where the call is written. Every event
+  the drain appends is stamped `at`, so their times tie.
   """
   @spec drain(keyword()) :: EhOsContract.Testing.drained()
   def drain(opts \\ []) do
