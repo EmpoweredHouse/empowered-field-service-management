@@ -5,8 +5,6 @@ defmodule KestrowFieldServiceWeb.LoadLiveTest do
   import Phoenix.LiveViewTest
   import KestrowFieldServiceWeb.Pages
 
-  alias KestrowFieldService.Seed.Story
-
   setup %{conn: conn} do
     seed!()
     {:ok, conn: sign_in_as(conn, :planner, "rachel")}
@@ -42,11 +40,8 @@ defmodule KestrowFieldServiceWeb.LoadLiveTest do
   end
 
   describe "by installer, the weeks moved" do
-    # Wednesday 25 November: the weeks start on Monday 30 November, the first two of them firm.
-    setup do
-      Mox.stub(KestrowFieldService.ClockMock, :now, fn -> Story.present(:full) end)
-      :ok
-    end
+    # At the story's present, Wednesday 25 November, the weeks start on Monday 30 November, the
+    # first two of them firm.
 
     test "move on two weeks and back to today, the firm share staying today's", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/load")

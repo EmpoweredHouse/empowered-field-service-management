@@ -146,14 +146,28 @@ replaces one. The `ehos-app:elixir` skill has the examples.
   by both cases), once before the test dispatches, as `fulfilment_api_test.exs` does; never by
   `EhOsContract.Testing.drain/1` itself, which the template's section above names
   (EmpoweredHouse/ehos-tools#1166).
-- **A drain runs at a time the test chose**, since it runs the timers that are due too, and a
-  timer job reads `EhOsContract.Clock.now/0`, the real time outside `EhOsContract.Clock.at/2`.
-  `drain/1` runs at `at:`, or at the time `KestrowFieldService.Clock` gives: the one the test fixed
-  with `ClockMock`, or the real one. A test that seeded the story (`Pages.seed!/0`) drains with
-  `Pages.drain_story/0`, at the story's present, so the timers it leaves waiting (KO-0095's
-  answer due at 09:50 on 26 November 2026, the first windows on 30 November) do not fire as the
-  real days pass. `ClockImpl` reads the real time, not the
-  engine's, so a drain inside an `EhOsContract.Clock.at/2` names its time,
-  `drain(at: EhOsContract.Clock.now())`. `test/drain_test.exs` holds both rules where the drain
-  is written inside the `EhOsContract.Clock.at/2` call; a helper that one calls is the author's to
-  check.
+- **A test that sends a date runs at a time it fixed**, since the contracts judge the dates a
+  command sends by the time it is stamped (a window in the past is refused), and a date sent at
+  the real time fails once the real days pass it. `now/1` (`KestrowFieldService.DataCase`, imported by
+  both cases) fixes `KestrowFieldService.Clock`, its now and its today, and what the test does
+  runs at that time: `at_now/1`, `drain/1`, a call of `/api` through `KestrowFieldServiceWeb.Api`,
+  and a page's command, which `KestrowFieldService.Ask.command/5` stamps at the application's
+  clock (docs/pages.md). A test moves its time by calling `now/1` again; an `/api` call is made as
+  a person, `{subject, capabilities}`, signed for at the call's time, since a credential signed
+  earlier lives ten minutes of the test's time. `Pages.seed!/0` leaves the time at the story's
+  present, 15:30 on 25 November 2026, so a page shows the design's story on any day. A test that
+  fixes no time runs at the real one, and sends no fixed date the contracts judge.
+  `test/drain_test.exs` holds that a test fixes its time through `now/1`, never by stubbing the
+  clock mock's `now` alone, which would leave today at the real day, and that no `/api` call is
+  written inside an `EhOsContract.Clock.at/2`, whose time the call would not take.
+- **A drain runs at the test's time**, since it runs the timers that are due too, and a timer job
+  reads `EhOsContract.Clock.now/0`, the real time outside `EhOsContract.Clock.at/2`. `drain/1`
+  runs at `at:`, or at the time `KestrowFieldService.Clock` gives. After the seed that is the
+  story's present (`Pages.drain_story/0` names it), so the timers the story leaves waiting
+  (KO-0095's answer due at 09:50 on 26 November 2026, the first windows on 30 November) do not
+  fire as the real days pass. `ClockImpl` reads the real time, not the engine's, so inside an
+  `EhOsContract.Clock.at/2` these helpers still run at the test's time: a drain there names its
+  time, `drain(at: EhOsContract.Clock.now())`, and a test moves its time with `now/1`, never with
+  an `EhOsContract.Clock.at/2` around an `/api` call. `test/drain_test.exs` holds the drain's two
+  rules where the drain is written inside the `EhOsContract.Clock.at/2` call; a helper that one
+  calls is the author's to check.

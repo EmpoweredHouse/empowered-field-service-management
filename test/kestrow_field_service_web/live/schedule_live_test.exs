@@ -5,8 +5,6 @@ defmodule KestrowFieldServiceWeb.ScheduleLiveTest do
   import Phoenix.LiveViewTest
   import KestrowFieldServiceWeb.Pages
 
-  alias KestrowFieldService.Seed.Story
-
   setup %{conn: conn} do
     seed!()
     {:ok, conn: sign_in_as(conn, :planner, "rachel")}
@@ -45,11 +43,8 @@ defmodule KestrowFieldServiceWeb.ScheduleLiveTest do
   end
 
   describe "the axis, moved" do
-    # Wednesday 25 November: the axis starts on Monday 16 November, the firm two weeks from 30.
-    setup do
-      Mox.stub(KestrowFieldService.ClockMock, :now, fn -> Story.present(:full) end)
-      :ok
-    end
+    # At the story's present, Wednesday 25 November, the axis starts on Monday 16 November, the
+    # firm two weeks from 30.
 
     test "moves on two weeks, keeps the region, and goes back to today", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/schedule?region=north")

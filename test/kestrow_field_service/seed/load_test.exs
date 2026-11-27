@@ -56,11 +56,11 @@ defmodule KestrowFieldService.Seed.LoadTest do
   end
 
   test "the seed records the design's board", %{conn: conn} do
-    Mox.stub(KestrowFieldService.ClockMock, :now, fn -> Story.present(:full) end)
+    now(Story.present(:full))
     Seed.add("full")
     drain()
 
-    assert board(conn, credential("u-planner", capabilities(:planner))) == @board
+    assert board(conn, {"u-planner", capabilities(:planner)}) == @board
   end
 
   test "the load sends the same story through /api, each step as its person", %{conn: conn} do

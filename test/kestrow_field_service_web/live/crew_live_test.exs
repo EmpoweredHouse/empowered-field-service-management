@@ -1,7 +1,6 @@
 defmodule KestrowFieldServiceWeb.CrewLiveTest do
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowFieldServiceWeb.ConnCase, async: false
-  use EhOsContract.Auth.Testing
 
   import Phoenix.LiveViewTest
   import KestrowFieldServiceWeb.Api, only: [command: 4]
@@ -137,10 +136,10 @@ defmodule KestrowFieldServiceWeb.CrewLiveTest do
 
   defp book_elsewhere(reference, name) do
     order = Enum.find(query("schedule_board"), &(&1.order_reference == reference))
-    token = credential("u-other-planner", capabilities(:planner))
+    other_planner = {"u-other-planner", capabilities(:planner)}
 
     accepted!(
-      command(build_conn(), token, "assign_installer", %{
+      command(build_conn(), other_planner, "assign_installer", %{
         order_id: order.order_id,
         installer_id: installer_id(name)
       })

@@ -32,7 +32,7 @@ defmodule KestrowFieldServiceWeb.ConnCase do
       import Plug.Conn
       import Phoenix.ConnTest
       import KestrowFieldServiceWeb.ConnCase
-      import KestrowFieldService.DataCase, only: [drain: 0, drain: 1]
+      import KestrowFieldService.DataCase, only: [at_now: 1, drain: 0, drain: 1, now: 1]
       import KestrowFieldService.Factories
     end
   end
