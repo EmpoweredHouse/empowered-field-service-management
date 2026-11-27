@@ -5,15 +5,12 @@ defmodule KestrowFieldServiceWeb.OperationsLiveTest do
   import Phoenix.LiveViewTest
   import KestrowFieldServiceWeb.Pages
 
-  alias KestrowFieldService.Seed.Story
-
   setup %{conn: conn} = tags do
     if !tags[:empty_log], do: seed!()
     {:ok, conn: sign_in_as(conn, :planner, "rachel")}
   end
 
   test "the twelve weeks' figures are the log's: the story's", %{conn: conn} do
-    Mox.stub(KestrowFieldService.ClockMock, :now, fn -> Story.present(:full) end)
     {:ok, view, _html} = live(conn, ~p"/operations")
 
     assert tiles(view) == [
@@ -31,7 +28,7 @@ defmodule KestrowFieldServiceWeb.OperationsLiveTest do
 
   @tag :empty_log
   test "on an empty log the twelve weeks' figures count nothing", %{conn: conn} do
-    Mox.stub(KestrowFieldService.ClockMock, :now, fn -> ~U[2026-11-24 10:00:00Z] end)
+    now(~U[2026-11-24 10:00:00Z])
     {:ok, view, _html} = live(conn, ~p"/operations")
 
     assert tiles(view) == [

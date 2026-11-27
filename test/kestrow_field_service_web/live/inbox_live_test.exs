@@ -1,7 +1,6 @@
 defmodule KestrowFieldServiceWeb.InboxLiveTest do
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowFieldServiceWeb.ConnCase, async: false
-  use EhOsContract.Auth.Testing
 
   import Phoenix.LiveViewTest
   import KestrowFieldServiceWeb.Api, only: [command: 4]
@@ -37,7 +36,6 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
 
     test "the twelve weeks' record is the log's: the story's answers, every one in time",
          %{conn: conn} do
-      Mox.stub(KestrowFieldService.ClockMock, :now, fn -> Story.present(:full) end)
       {:ok, view, _html} = live(conn, ~p"/inbox")
 
       assert record(view) == {"100%", "13 of 13"}
@@ -45,7 +43,7 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
 
     @tag :empty_log
     test "on an empty log the twelve weeks' record counts nothing", %{conn: conn} do
-      Mox.stub(KestrowFieldService.ClockMock, :now, fn -> ~U[2026-11-24 10:00:00Z] end)
+      now(~U[2026-11-24 10:00:00Z])
       {:ok, view, _html} = live(conn, ~p"/inbox")
 
       assert record(view) == {"–", "0 of 0"}
@@ -262,10 +260,10 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
 
   defp propose_elsewhere(reference, from, to) do
     order = Enum.find(board(), &(&1.order_reference == reference))
-    token = credential("u-other-planner", capabilities(:planner))
+    other_planner = {"u-other-planner", capabilities(:planner)}
 
     accepted!(
-      command(build_conn(), token, "propose_window", %{
+      command(build_conn(), other_planner, "propose_window", %{
         order_id: order.order_id,
         window_from: from,
         window_to: to
@@ -275,10 +273,10 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
 
   defp answer_elsewhere(reference) do
     order = Enum.find(board(), &(&1.order_reference == reference))
-    token = credential("u-other-planner", capabilities(:planner))
+    other_planner = {"u-other-planner", capabilities(:planner)}
 
     accepted!(
-      command(build_conn(), token, "confirm_window", %{
+      command(build_conn(), other_planner, "confirm_window", %{
         order_id: order.order_id,
         window_from: Date.to_iso8601(order.requested_from),
         window_to: Date.to_iso8601(order.requested_from)
@@ -300,24 +298,19 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
       not (view |> element("#outcome-seal") |> render() =~ "kfs-seal")
   end
 
-  # Sales hands an order over at `at`, the story's present unless a test names another, and its
-  # reactions run then too.
+  # Sales hands an order over at `at`, the story's present unless a test names another: the
+  # test's time moves there, and the order's reactions run then too.
   defp hand_over(conn, at \\ Story.present(:full)) do
-    order = build(:sales_order)
-
-    # The credential is issued inside, so it is valid at `at`.
-    EhOsContract.Clock.at(at, fn ->
-      token = credential("u-sales", ["kestrow-field-service.accept_order"])
-      accepted!(command(conn |> recycle(), token, "accept_order", order))
-    end)
-
-    drain(at: at)
+    now(at)
+    sales = {"u-sales", ["kestrow-field-service.accept_order"]}
+    accepted!(command(conn |> recycle(), sales, "accept_order", build(:sales_order)))
+    drain()
   end
 
   # KO-0096's countdown with the page opened at `now`: its clock, the line under it, the share of
   # the bar left, the row's due time, and the working periods the page ticks through.
   defp countdown(conn, now) do
-    Mox.stub(KestrowFieldService.ClockMock, :now, fn -> now end)
+    now(now)
     {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0096")
     decision = view |> element("#countdown") |> render() |> LazyHTML.from_fragment()
     row = view |> element("#waiting-KO-0096") |> render() |> LazyHTML.from_fragment()

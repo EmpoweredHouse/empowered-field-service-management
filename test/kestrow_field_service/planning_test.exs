@@ -21,7 +21,9 @@ defmodule KestrowFieldService.PlanningTest do
   @warehouse Actor.credential("u-warehouse", ["kestrow-field-service.schedule_board"])
   @seed Actor.system(:sample_data)
 
+  # Monday 23 November 2026, 09:00, unless a test moves on: the dates sent are ahead of it.
   setup do
+    now(~U[2026-11-23 09:00:00Z])
     drain()
     :ok
   end
@@ -73,7 +75,7 @@ defmodule KestrowFieldService.PlanningTest do
     assert {:ok, [%{verdict: :satisfied, via: :eventually}]} =
              Planning.promise_status(@planner, order_id)
 
-    today = Date.utc_today()
+    today = ~D[2026-11-23]
 
     assert {:ok,
             [
@@ -92,9 +94,8 @@ defmodule KestrowFieldService.PlanningTest do
     late = Ecto.UUID.generate()
     unanswered = Ecto.UUID.generate()
 
-    EhOsContract.Clock.at(~U[2026-11-27 16:00:00Z], fn ->
-      for order_id <- [on_time, late, unanswered], do: dispatch!(Orders, accept(order_id))
-    end)
+    now(~U[2026-11-27 16:00:00Z])
+    for order_id <- [on_time, late, unanswered], do: dispatch!(Orders, accept(order_id))
 
     confirm = fn order_id ->
       dispatch!(Orders, %ConfirmWindow{
@@ -104,11 +105,13 @@ defmodule KestrowFieldService.PlanningTest do
       })
     end
 
-    EhOsContract.Clock.at(~U[2026-11-30 11:00:00Z], fn -> confirm.(on_time) end)
-    EhOsContract.Clock.at(~U[2026-11-30 13:00:00Z], fn -> confirm.(late) end)
+    now(~U[2026-11-30 11:00:00Z])
+    confirm.(on_time)
+    now(~U[2026-11-30 13:00:00Z])
+    confirm.(late)
 
-    answer = fn order_id, now ->
-      Hammox.stub(KestrowFieldService.ClockMock, :now, fn -> now end)
+    answer = fn order_id, at ->
+      now(at)
       {:ok, [run | _installed]} = Planning.promise_status(@planner, order_id)
       Map.take(run, [:verdict, :via, :deadline_at])
     end
@@ -146,17 +149,18 @@ defmodule KestrowFieldService.PlanningTest do
   test "the record counts an answer given this week to an order of a counted week" do
     # Handed over at 16:00 on Friday 27 November, due at 12:00 on Monday, answered at 11:00.
     order_id = Ecto.UUID.generate()
-    EhOsContract.Clock.at(~U[2026-11-27 16:00:00Z], fn -> dispatch!(Orders, accept(order_id)) end)
+    now(~U[2026-11-27 16:00:00Z])
+    dispatch!(Orders, accept(order_id))
 
-    EhOsContract.Clock.at(~U[2026-11-30 11:00:00Z], fn ->
-      dispatch!(Orders, %ConfirmWindow{
-        order_id: order_id,
-        window_from: ~D[2026-12-07],
-        window_to: ~D[2026-12-08]
-      })
-    end)
+    now(~U[2026-11-30 11:00:00Z])
 
-    Hammox.stub(KestrowFieldService.ClockMock, :now, fn -> ~U[2026-12-02 10:00:00Z] end)
+    dispatch!(Orders, %ConfirmWindow{
+      order_id: order_id,
+      window_from: ~D[2026-12-07],
+      window_to: ~D[2026-12-08]
+    })
+
+    now(~U[2026-12-02 10:00:00Z])
     {:ok, [week]} = KestrowFieldService.Record.weeks(@planner, [], ~D[2026-12-02], 1)
 
     assert Map.take(week, [:week_of, :answered, :answered_within]) ==
@@ -201,7 +205,7 @@ defmodule KestrowFieldService.PlanningTest do
   end
 
   defp dispatch!(contract, command) do
-    {:ok, receipt} = EhOsContract.dispatch(contract, command, actor: @seed)
+    {:ok, receipt} = at_now(fn -> EhOsContract.dispatch(contract, command, actor: @seed) end)
     receipt
   end
 end

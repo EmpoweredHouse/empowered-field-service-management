@@ -7,6 +7,7 @@ defmodule KestrowFieldService.Ask do
   """
 
   alias EhOsContract.Actor
+  alias KestrowFieldService.Clock
 
   @domain "kestrow-field-service."
   @roster_page 200
@@ -18,17 +19,21 @@ defmodule KestrowFieldService.Ask do
 
   @doc """
   Issues command `name` with a form's `params` and the page's `data`, under `key`, the form's
-  idempotency key: the receipt, or the refusal.
+  idempotency key: the receipt, or the refusal. The command is stamped at the time
+  `KestrowFieldService.Clock` gives, the one the page decided by, so the contract judges a date the
+  page offered against the same today.
   """
   @spec command(Actor.t(), String.t(), map(), map(), String.t()) ::
           {:ok, EhOsContract.Receipt.t()} | {:error, term()}
   def command(%Actor{} = actor, name, params, data, key) do
-    EhOsContract.call({:command, @domain <> name}, params,
-      actor: actor,
-      form: true,
-      data: data,
-      idempotency_key: key
-    )
+    EhOsContract.Clock.at(Clock.current().now(), fn ->
+      EhOsContract.call({:command, @domain <> name}, params,
+        actor: actor,
+        form: true,
+        data: data,
+        idempotency_key: key
+      )
+    end)
   end
 
   @doc """

@@ -16,17 +16,18 @@ defmodule KestrowFieldServiceWeb.Pages do
   alias KestrowFieldService.Seed.Story
 
   @doc """
-  Records the `full` profile's story, the design's demo data, at the story's own times (the seed
-  runs as if now were the story's present, so a page's times are the design's whatever day the
-  tests run), and runs the reactions after it, as a deploy and a seed would, at the story's present
-  too (`drain_story/0`). The first drain is the deploy: what the log held before it is history.
+  Records the `full` profile's story, the design's demo data, at the story's own times, and runs
+  the reactions after it, as a deploy and a seed would. The test's time is the story's present
+  from then on (`KestrowFieldService.DataCase.now/1`): the seed runs as if now were that present,
+  and so do the pages, their commands and the drains after it, so a page shows the design's story
+  whatever day the tests run. The first drain is the deploy: what the log held before it is
+  history.
   """
   @spec seed!() :: :ok
   def seed! do
     KestrowFieldService.DataCase.drain()
-    Mox.stub(KestrowFieldService.ClockMock, :now, fn -> Story.present(:full) end)
+    KestrowFieldService.DataCase.now(Story.present(:full))
     KestrowFieldService.Seed.add("full")
-    Mox.stub_with(KestrowFieldService.ClockMock, KestrowFieldService.ClockImpl)
     drain_story()
     :ok
   end

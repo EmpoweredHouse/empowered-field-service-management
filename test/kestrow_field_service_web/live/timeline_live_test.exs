@@ -1,7 +1,6 @@
 defmodule KestrowFieldServiceWeb.TimelineLiveTest do
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowFieldServiceWeb.ConnCase, async: false
-  use EhOsContract.Auth.Testing
 
   import Phoenix.LiveViewTest
   import KestrowFieldServiceWeb.Api, only: [command: 4]
@@ -49,10 +48,10 @@ defmodule KestrowFieldServiceWeb.TimelineLiveTest do
 
     test "a window only proposed is called so, and a long axis labels only the weeks that fit",
          %{conn: conn} do
-      token = credential("u-other-planner", capabilities(:planner))
+      other_planner = {"u-other-planner", capabilities(:planner)}
 
       accepted!(
-        command(build_conn(), token, "propose_window", %{
+        command(build_conn(), other_planner, "propose_window", %{
           order_id: Story.order_id(95),
           window_from: "2027-02-15",
           window_to: "2027-02-25"

@@ -62,6 +62,31 @@ defmodule KestrowFieldService.DataCase do
   end
 
   @doc """
+  Fixes the test's time at `at`: `KestrowFieldService.Clock` answers it, and today is its day in
+  London. What the test does runs at it: `at_now/1`, `drain/1`, a call of `/api`
+  (`KestrowFieldServiceWeb.Api`), and a command a page sends (`KestrowFieldService.Ask`). A test
+  that sends a fixed date fixes its time before the date, so the date stays ahead of it whatever
+  the real day; a test moves its time by calling this again.
+  """
+  @spec now(DateTime.t()) :: :ok
+  def now(%DateTime{} = at) do
+    Hammox.stub(KestrowFieldService.ClockMock, :now, fn -> at end)
+
+    Hammox.stub(KestrowFieldService.ClockMock, :today, fn ->
+      KestrowFieldService.Clock.date_of(at)
+    end)
+
+    :ok
+  end
+
+  @doc """
+  Runs `fun` at the time `KestrowFieldService.Clock` gives, the test's (`now/1`) or the real one:
+  every event it appends is stamped then, and a credential signed in it is valid then.
+  """
+  @spec at_now((-> result)) :: result when result: term()
+  def at_now(fun), do: EhOsContract.Clock.at(KestrowFieldService.Clock.current().now(), fun)
+
+  @doc """
   A helper that transforms changeset errors into a map of messages.
 
       assert {:error, changeset} = Accounts.create_user(%{password: "short"})

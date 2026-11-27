@@ -1,12 +1,12 @@
 defmodule KestrowFieldServiceWeb.SalesApiTest do
   @moduledoc """
   What Sales calls, as docs/integration.md states it: the calls a `sales_coordinator`
-  credential makes, with the shapes Sales sends and reads.
+  credential makes, with the shapes Sales sends and reads. The tests run at 09:00 on Monday 23
+  November 2026, so the dates they send are ahead whatever the real day.
   """
 
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowFieldServiceWeb.ConnCase, async: false
-  use EhOsContract.Auth.Testing
 
   import KestrowFieldServiceWeb.Api
 
@@ -17,22 +17,18 @@ defmodule KestrowFieldServiceWeb.SalesApiTest do
   @sales ~w(accept_order estimate_installation_window order_status)
 
   setup do
+    now(~U[2026-11-23 09:00:00Z])
     drain()
-    %{sales: credential("u-sales", Enum.map(@sales, &capability/1))}
+    %{sales: {"u-sales", Enum.map(@sales, &capability/1)}}
   end
 
-  test "Sales hands over an order, and reads where it stands", %{conn: conn} do
+  test "Sales hands over an order, and reads where it stands", %{conn: conn, sales: sales} do
     order_id = Ecto.UUID.generate()
     order = build(:sales_order, order_id: order_id)
 
-    # Handed over at 09:00 on Monday 23 November 2026.
-    status =
-      EhOsContract.Clock.at(~U[2026-11-23 09:00:00Z], fn ->
-        sales = credential("u-sales", Enum.map(@sales, &capability/1))
-        receipt = conn |> command(sales, "accept_order", order) |> json_response(200)
-        assert types(receipt) == ["kestrow-field-service.orders.order_accepted"]
-        conn |> query(sales, "order_status", %{order_id: order_id}) |> json_response(200)
-      end)
+    receipt = conn |> command(sales, "accept_order", order) |> json_response(200)
+    assert types(receipt) == ["kestrow-field-service.orders.order_accepted"]
+    status = conn |> query(sales, "order_status", %{order_id: order_id}) |> json_response(200)
 
     assert status == %{
              "row" => %{
@@ -157,24 +153,18 @@ defmodule KestrowFieldServiceWeb.SalesApiTest do
 
   defp register(installer_id, name) do
     sample = Actor.system(:sample_data)
+    register = %RegisterInstaller{installer_id: installer_id, name: name, region: :north}
 
-    {:ok, _} =
-      EhOsContract.dispatch(
-        Workforce,
-        %RegisterInstaller{installer_id: installer_id, name: name, region: :north},
-        actor: sample
-      )
+    qualify = %RecordQualification{
+      installer_id: installer_id,
+      code: :fire_door_installer,
+      valid_until: ~D[2027-06-30]
+    }
 
-    {:ok, _} =
-      EhOsContract.dispatch(
-        Workforce,
-        %RecordQualification{
-          installer_id: installer_id,
-          code: :fire_door_installer,
-          valid_until: ~D[2027-06-30]
-        },
-        actor: sample
-      )
+    at_now(fn ->
+      {:ok, _} = EhOsContract.dispatch(Workforce, register, actor: sample)
+      {:ok, _} = EhOsContract.dispatch(Workforce, qualify, actor: sample)
+    end)
   end
 
   defp accepted_events(order_id) do

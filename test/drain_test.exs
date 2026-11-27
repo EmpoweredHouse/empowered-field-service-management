@@ -3,7 +3,9 @@ defmodule DrainTest do
   The tests drain through `KestrowFieldService.DataCase.drain/1` (TESTING.md), at a time the test
   chose: a drain on the real clock fires the timers of a story fixed in the past as the real days
   pass. Inside an `EhOsContract.Clock.at/2`, a drain names its time with `at:`, since
-  `drain/1` otherwise takes `KestrowFieldService.Clock`'s, which is not the engine's.
+  `drain/1` otherwise takes `KestrowFieldService.Clock`'s, which is not the engine's. A test fixes
+  that time with `KestrowFieldService.DataCase.now/1`, which sets today with it, never by stubbing
+  the clock mock's `now` alone.
 
   Both read the code as written: a drain in a helper that a `Clock.at` calls, an
   `EhOsContract.Clock.at/2` written through any alias, a drain through an alias renamed with `as:`
@@ -38,6 +40,21 @@ defmodule DrainTest do
              inspect(strays)
   end
 
+  test "a test fixes its time through now/1" do
+    files = test_files()
+    assert @helper in files
+
+    strays =
+      for path <- files,
+          path != @helper,
+          line <- now_stubs(code(path)),
+          do: "#{path}:#{line}"
+
+    assert strays == [],
+           "Fix the test's time with now/1 (KestrowFieldService.DataCase), which sets today too: " <>
+             inspect(strays)
+  end
+
   defp test_files, do: Path.wildcard("test/**/*.{ex,exs}")
 
   # Read as code, so a comment or a doc that names the call does not count.
@@ -49,6 +66,23 @@ defmodule DrainTest do
       Macro.prewalk(ast, [], fn
         {{:., meta, [{:__aliases__, _, parts}, :drain]}, _, _} = node, lines ->
           {node, testing(List.last(parts), meta, lines)}
+
+        node, lines ->
+          {node, lines}
+      end)
+
+    lines
+  end
+
+  # A stub or an expectation of `KestrowFieldService.ClockMock`'s `now`, through Mox or Hammox.
+  defp now_stubs(ast) do
+    {_ast, lines} =
+      Macro.prewalk(ast, [], fn
+        {{:., meta, [{:__aliases__, _, [mox]}, fun]}, _,
+         [{:__aliases__, _, [:KestrowFieldService, :ClockMock]}, :now | _]} = node,
+        lines
+        when mox in [:Mox, :Hammox] and fun in [:stub, :expect] ->
+          {node, [meta[:line] | lines]}
 
         node, lines ->
           {node, lines}

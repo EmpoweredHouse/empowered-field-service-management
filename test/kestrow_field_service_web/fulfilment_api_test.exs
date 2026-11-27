@@ -3,7 +3,8 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
   An order through fulfilment as the people who work it call `/api`: the planner, the warehouse
   and the installer, each with their role's capabilities, and the reactions that run after the
   commit drained as they would run. An installer is registered as the person `u-<first name>`,
-  who reports from site on the window's first day (`report/5`).
+  who reports from site on the window's first day (`report/5`). The tests run at 09:00 on Monday
+  23 November 2026 unless they move on, so the windows they send are ahead whatever the real day.
   """
 
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
@@ -22,13 +23,14 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
                 order_lines)
 
   setup %{conn: conn} do
+    now(~U[2026-11-23 09:00:00Z])
     # The first drain is the deploy: what the log holds before it is history.
     drain()
 
     tokens = %{
-      planner: credential("u-planner", Enum.map(@planner, &capability/1)),
-      warehouse: credential("u-warehouse", Enum.map(@warehouse, &capability/1)),
-      sales: credential("u-sales", [capability("accept_order")])
+      planner: {"u-planner", Enum.map(@planner, &capability/1)},
+      warehouse: {"u-warehouse", Enum.map(@warehouse, &capability/1)},
+      sales: {"u-sales", [capability("accept_order")]}
     }
 
     {:ok, conn: conn, tokens: tokens}
@@ -199,7 +201,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
       })
     )
 
-    sales = credential("u-sales", [capability("order_status")])
+    sales = {"u-sales", [capability("order_status")]}
     status = row(query(conn, sales, "order_status", %{order_id: order_id}))
 
     assert Map.take(status, ~w(confirmed_from window_confirmed_by window_confirmed_by_name)) == %{
@@ -245,7 +247,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     drain()
 
     # A month on, nobody has ordered the leaves (15 days) nor picked the hinges (2).
-    Hammox.stub(KestrowFieldService.ClockMock, :today, fn -> ~D[2027-01-04] end)
+    now(~U[2027-01-04 09:00:00Z])
 
     assert conn
            |> query(t.warehouse, "kit_lines", %{order_id: order_id})
@@ -513,24 +515,21 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
     unanswered = Ecto.UUID.generate()
 
     # Handed over at 15:00 on Friday 20 November: due at 11:00 on Monday 23.
-    EhOsContract.Clock.at(~U[2026-11-20 15:00:00Z], fn ->
-      sales = credential("u-sales", [capability("accept_order")])
+    now(~U[2026-11-20 15:00:00Z])
 
-      for order_id <- [answered, unanswered],
-          do: ok!(command(conn, sales, "accept_order", build(:sales_order, order_id: order_id)))
+    for order_id <- [answered, unanswered],
+        do: ok!(command(conn, t.sales, "accept_order", build(:sales_order, order_id: order_id)))
 
-      drain(at: EhOsContract.Clock.now())
-    end)
+    drain()
 
-    EhOsContract.Clock.at(~U[2026-11-23 10:30:00Z], fn ->
-      planner = credential("u-planner", [capability("propose_window")])
-      window = %{order_id: answered, window_from: "2027-02-01", window_to: "2027-02-02"}
-      ok!(command(conn, planner, "propose_window", window))
-      drain(at: EhOsContract.Clock.now())
-    end)
+    now(~U[2026-11-23 10:30:00Z])
+    window = %{order_id: answered, window_from: "2027-02-01", window_to: "2027-02-02"}
+    ok!(command(conn, t.planner, "propose_window", window))
+    drain()
 
     # A timer fires once it is due by the engine's clock.
-    drain(at: ~U[2026-11-23 11:01:00Z])
+    now(~U[2026-11-23 11:01:00Z])
+    drain()
 
     facts = fn order_id ->
       conn
@@ -563,15 +562,12 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
         requested_to: Date.add(today, 7)
       )
 
-    EhOsContract.Clock.at(~U[2026-11-24 09:00:00Z], fn ->
-      sales = credential("u-sales", [capability("accept_order")])
-      planner = credential("u-planner", [capability("confirm_window")])
-      ok!(command(conn, sales, "accept_order", order))
-      window = %{order_id: order_id, window_from: today, window_to: Date.add(today, 1)}
-      ok!(command(conn, planner, "confirm_window", window))
-      drain(at: EhOsContract.Clock.now())
-      drain(at: EhOsContract.Clock.now())
-    end)
+    now(~U[2026-11-24 09:00:00Z])
+    ok!(command(conn, t.sales, "accept_order", order))
+    window = %{order_id: order_id, window_from: today, window_to: Date.add(today, 1)}
+    ok!(command(conn, t.planner, "confirm_window", window))
+    drain()
+    drain()
 
     on_site =
       Enum.find(
@@ -609,13 +605,11 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
   end
 
   # A crew member's report from site, sent as `person` at `at`, 08:00 on the window's first day
-  # unless said, with a credential of that moment.
+  # unless said: the test's time moves there.
   defp report(conn, person, installer_id, order_id, report, at \\ ~U[2027-01-12 08:00:00Z]) do
-    EhOsContract.Clock.at(at, fn ->
-      installer = credential(person, [capability("report_from_site")])
-      params = Map.merge(%{order_id: order_id, installer_id: installer_id}, report)
-      command(conn, installer, "report_from_site", params)
-    end)
+    now(at)
+    params = Map.merge(%{order_id: order_id, installer_id: installer_id}, report)
+    command(conn, {person, [capability("report_from_site")]}, "report_from_site", params)
   end
 
   defp confirmed_order(conn, t) do
