@@ -10,9 +10,9 @@ defmodule DrainTest do
 
   Each reads the code as written: a drain or a call in a helper that a `Clock.at` calls, an
   `EhOsContract.Clock.at/2` written through any alias, a drain through an alias renamed with `as:`
-  or an `import`, and `apply/3` get past the drain's and the call's checks; a `stub` or `expect`
-  imported from Mox or Hammox, `stub_with/2`, and the clock mock through an alias get past the
-  check of the clock.
+  or an `import`, a call written `KestrowFieldServiceWeb.Api.command/5` in full, and `apply/3`
+  get past the drain's and the call's checks; a `stub` or `expect` imported from Mox or Hammox,
+  `stub_with/2`, and the clock mock through an alias get past the check of the clock.
   """
 
   use ExUnit.Case, async: true

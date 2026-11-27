@@ -156,10 +156,10 @@ replaces one. The `ehos-app:elixir` skill has the examples.
   a person, `{subject, capabilities}`, signed for at the call's time, since a credential signed
   earlier lives ten minutes of the test's time. `Pages.seed!/0` leaves the time at the story's
   present, 15:30 on 25 November 2026, so a page shows the design's story on any day. A test that
-  fixes no time runs at the real one, and sends no fixed date the contracts judge. `test/drain_test.exs` holds that a
-  test fixes its time through `now/1`, never by stubbing the clock mock's `now` alone, which
-  would leave today at the real day, and that no `/api` call is written inside an
-  `EhOsContract.Clock.at/2`, whose time the call would not take.
+  fixes no time runs at the real one, and sends no fixed date the contracts judge.
+  `test/drain_test.exs` holds that a test fixes its time through `now/1`, never by stubbing the
+  clock mock's `now` alone, which would leave today at the real day, and that no `/api` call is
+  written inside an `EhOsContract.Clock.at/2`, whose time the call would not take.
 - **A drain runs at the test's time**, since it runs the timers that are due too, and a timer job
   reads `EhOsContract.Clock.now/0`, the real time outside `EhOsContract.Clock.at/2`. `drain/1`
   runs at `at:`, or at the time `KestrowFieldService.Clock` gives. After the seed that is the

@@ -81,6 +81,8 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
                  ["kestrow-field-service.orders.window_confirmed", Story.order_id(95)]
                )
 
+      # The log keeps a UTC time without its zone, to the microsecond.
+      confirmed_at = DateTime.from_naive!(confirmed_at, "Etc/UTC")
       assert DateTime.compare(confirmed_at, Story.present(:full)) == :eq
     end
 
