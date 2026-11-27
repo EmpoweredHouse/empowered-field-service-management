@@ -605,11 +605,14 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
   end
 
   # A crew member's report from site, sent as `person` at `at`, 08:00 on the window's first day
-  # unless said: the test's time moves there.
+  # unless said; the test's time goes back to where it was after it.
   defp report(conn, person, installer_id, order_id, report, at \\ ~U[2027-01-12 08:00:00Z]) do
+    before = KestrowFieldService.Clock.current().now()
     now(at)
     params = Map.merge(%{order_id: order_id, installer_id: installer_id}, report)
-    command(conn, {person, [capability("report_from_site")]}, "report_from_site", params)
+    sent = command(conn, {person, [capability("report_from_site")]}, "report_from_site", params)
+    now(before)
+    sent
   end
 
   defp confirmed_order(conn, t) do
