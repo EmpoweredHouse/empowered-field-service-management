@@ -211,7 +211,7 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
     # KO-0096 is the next order handed over; the page is opened at `now`.
     test "the countdown stands still after 17:00, and runs again at 09:00", %{conn: conn} do
       # Tuesday 1 December at 15:00: two working hours that day, two the next morning.
-      hand_over_at(conn, ~U[2026-12-01 15:00:00Z])
+      hand_over(conn, ~U[2026-12-01 15:00:00Z])
 
       assert countdown(conn, ~U[2026-12-01 20:00:00Z]) ==
                {"2:00:00", "left · due 11:00 Wed 2 Dec", "50.00", "due 11:00 Wed 2 Dec",
@@ -223,7 +223,7 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
 
     test "the countdown stands still over a weekend", %{conn: conn} do
       # Friday 4 December at 16:00: one working hour that day, three on Monday.
-      hand_over_at(conn, ~U[2026-12-04 16:00:00Z])
+      hand_over(conn, ~U[2026-12-04 16:00:00Z])
 
       assert countdown(conn, ~U[2026-12-05 12:00:00Z]) ==
                {"3:00:00", "left · due 12:00 Mon 7 Dec", "75.00", "due 12:00 Mon 7 Dec",
@@ -235,7 +235,7 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
 
     test "the countdown stands still on a bank holiday", %{conn: conn} do
       # Thursday 24 December at 16:00; Christmas, the weekend and Boxing Day's Monday off.
-      hand_over_at(conn, ~U[2026-12-24 16:00:00Z])
+      hand_over(conn, ~U[2026-12-24 16:00:00Z])
 
       assert countdown(conn, ~U[2026-12-28 10:00:00Z]) ==
                {"3:00:00", "left · due 12:00 Tue 29 Dec", "75.00", "due 12:00 Tue 29 Dec",
@@ -300,15 +300,18 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
       not (view |> element("#outcome-seal") |> render() =~ "kfs-seal")
   end
 
-  defp hand_over(conn) do
-    token = credential("u-sales", ["kestrow-field-service.accept_order"])
+  # Sales hands an order over at `at`, the story's present unless a test names another, and its
+  # reactions run then too.
+  defp hand_over(conn, at \\ Story.present(:full)) do
     order = build(:sales_order)
-    accepted!(command(conn |> recycle(), token, "accept_order", order))
-    EhOsContract.Testing.drain()
-  end
 
-  defp hand_over_at(conn, at) do
-    EhOsContract.Clock.at(at, fn -> hand_over(conn) end)
+    # The credential is issued inside, so it is valid at `at`.
+    EhOsContract.Clock.at(at, fn ->
+      token = credential("u-sales", ["kestrow-field-service.accept_order"])
+      accepted!(command(conn |> recycle(), token, "accept_order", order))
+    end)
+
+    drain(at: at)
   end
 
   # KO-0096's countdown with the page opened at `now`: its clock, the line under it, the share of

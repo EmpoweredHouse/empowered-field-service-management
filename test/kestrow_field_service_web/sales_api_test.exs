@@ -17,7 +17,7 @@ defmodule KestrowFieldServiceWeb.SalesApiTest do
   @sales ~w(accept_order estimate_installation_window order_status)
 
   setup do
-    EhOsContract.Testing.drain()
+    drain()
     %{sales: credential("u-sales", Enum.map(@sales, &capability/1))}
   end
 
@@ -90,7 +90,7 @@ defmodule KestrowFieldServiceWeb.SalesApiTest do
       register(id, name)
     end
 
-    EhOsContract.Testing.drain()
+    drain()
 
     params = build(:estimate_params, requested_from: "2027-01-11", as_of: "2026-11-23")
 

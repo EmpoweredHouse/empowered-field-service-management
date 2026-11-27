@@ -10,7 +10,7 @@ defmodule KestrowFieldService.AskTest do
   @planner Actor.credential("u-planner", ["kestrow-field-service.installers"])
 
   setup do
-    EhOsContract.Testing.drain()
+    drain()
     :ok
   end
 

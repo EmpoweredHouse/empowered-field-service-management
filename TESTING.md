@@ -142,5 +142,18 @@ replaces one. The `ehos-app:elixir` skill has the examples.
 - **What Sales calls** is held by `test/kestrow_field_service_web/sales_api_test.exs`, with a
   credential of `sales_coordinator`'s three capabilities; docs/integration.md and it change together.
 - **A reaction after the commit** (`open_kit`, `installation_window`, the estimate's and the
-  suggestions' read models) runs in a test by `EhOsContract.Testing.drain/1`, once before the
-  test dispatches, as `fulfilment_api_test.exs` does.
+  suggestions' read models) runs in a test by `drain/1` (`KestrowFieldService.DataCase`, imported
+  by both cases), once before the test dispatches, as `fulfilment_api_test.exs` does; never by
+  `EhOsContract.Testing.drain/1` itself, which the template's section above names
+  (EmpoweredHouse/ehos-tools#1166).
+- **A drain runs at a time the test chose**, since it runs the timers that are due too, and a
+  timer job reads `EhOsContract.Clock.now/0`, the real time outside `EhOsContract.Clock.at/2`.
+  `drain/1` runs at `at:`, or at the time `KestrowFieldService.Clock` gives: the one the test fixed
+  with `ClockMock`, or the real one. A test that seeded the story (`Pages.seed!/0`) drains with
+  `Pages.drain_story/0`, at the story's present, so the timers it leaves waiting (KO-0095's
+  answer due at 09:50 on 26 November 2026, the first windows on 30 November) do not fire as the
+  real days pass. `ClockImpl` reads the real time, not the
+  engine's, so a drain inside an `EhOsContract.Clock.at/2` names its time,
+  `drain(at: EhOsContract.Clock.now())`. `test/drain_test.exs` holds both rules where the drain
+  is written inside the `EhOsContract.Clock.at/2` call; a helper that one calls is the author's to
+  check.

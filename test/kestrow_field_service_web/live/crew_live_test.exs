@@ -130,7 +130,7 @@ defmodule KestrowFieldServiceWeb.CrewLiveTest do
 
   # The ranking follows a command after the commit: the reactions run, then the page asks again.
   defp settle(view) do
-    EhOsContract.Testing.drain()
+    drain_story()
     send(view.pid, :refresh)
     render(view)
   end
@@ -146,7 +146,7 @@ defmodule KestrowFieldServiceWeb.CrewLiveTest do
       })
     )
 
-    EhOsContract.Testing.drain()
+    drain_story()
   end
 
   defp installer_id(name), do: Enum.find(query("installers"), &(&1.name == name)).installer_id
