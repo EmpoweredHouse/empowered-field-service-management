@@ -70,6 +70,20 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
              )
     end
 
+    test "a window confirmed here is the page's answer at the time the page shows", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0095")
+
+      view |> element("#confirm") |> render_click()
+
+      assert %{rows: [[confirmed_at]]} =
+               KestrowFieldService.Repo.query!(
+                 "SELECT occurred_at FROM eh_os_contract_events WHERE type = $1 AND payload->>'order_id' = $2",
+                 ["kestrow-field-service.orders.window_confirmed", Story.order_id(95)]
+               )
+
+      assert DateTime.compare(confirmed_at, Story.present(:full)) == :eq
+    end
+
     test "the answer given here celebrates once; chosen again, or opened later, it is drawn still",
          %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/inbox?order=KO-0095")
