@@ -5,11 +5,14 @@ defmodule DrainTest do
   pass. Inside an `EhOsContract.Clock.at/2`, a drain names its time with `at:`, since
   `drain/1` otherwise takes `KestrowFieldService.Clock`'s, which is not the engine's. A test fixes
   that time with `KestrowFieldService.DataCase.now/1`, which sets today with it, never by stubbing
-  the clock mock's `now` alone.
+  the clock mock's `now` alone; a call of `/api` runs at that time, so none is written inside an
+  `EhOsContract.Clock.at/2`, whose time it would not take.
 
-  Both read the code as written: a drain in a helper that a `Clock.at` calls, an
+  Each reads the code as written: a drain or a call in a helper that a `Clock.at` calls, an
   `EhOsContract.Clock.at/2` written through any alias, a drain through an alias renamed with `as:`
-  or an `import`, and `apply/3` get past them.
+  or an `import`, and `apply/3` get past the drain's and the call's checks; a `stub` or `expect`
+  imported from Mox or Hammox, `stub_with/2`, and the clock mock through an alias get past the
+  check of the clock.
   """
 
   use ExUnit.Case, async: true
@@ -37,6 +40,15 @@ defmodule DrainTest do
 
     assert strays == [],
            "Inside EhOsContract.Clock.at/2, drain(at: EhOsContract.Clock.now()) or another time: " <>
+             inspect(strays)
+  end
+
+  test "no call of /api is written inside EhOsContract.Clock.at/2" do
+    strays =
+      for path <- test_files(), line <- calls_inside(code(path), false), do: "#{path}:#{line}"
+
+    assert strays == [],
+           "A call of /api runs at the test's time: move it there with now/1, not Clock.at: " <>
              inspect(strays)
   end
 
@@ -93,6 +105,26 @@ defmodule DrainTest do
 
   defp testing(:Testing, meta, lines), do: [meta[:line] | lines]
   defp testing(_module, _meta, lines), do: lines
+
+  defp calls_inside({{:., _, [{:__aliases__, _, [:EhOsContract, :Clock]}, :at]}, _, args}, _),
+    do: calls_inside(args, true)
+
+  # `KestrowFieldServiceWeb.Api`'s `command` and `query`, imported as the tests use them.
+  defp calls_inside({call, meta, args}, true) when call in [:command, :query] and is_list(args),
+    do: [meta[:line] | calls_inside(args, true)]
+
+  defp calls_inside({form, _meta, args}, inside) when is_list(args),
+    do: calls_inside(form, inside) ++ calls_inside(args, inside)
+
+  defp calls_inside({form, _meta, _context}, inside), do: calls_inside(form, inside)
+
+  defp calls_inside({left, right}, inside),
+    do: calls_inside(left, inside) ++ calls_inside(right, inside)
+
+  defp calls_inside(nodes, inside) when is_list(nodes),
+    do: Enum.flat_map(nodes, &calls_inside(&1, inside))
+
+  defp calls_inside(_leaf, _inside), do: []
 
   defp untimed({{:., _, [{:__aliases__, _, [:EhOsContract, :Clock]}, :at]}, _, args}, _inside),
     do: untimed(args, true)
