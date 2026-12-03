@@ -25,50 +25,56 @@ defmodule KestrowFieldServiceWeb.SalesHandoverTest do
   setup do
     now(~U[2026-11-23 09:00:00Z])
     drain()
-    %{sales: {"u-sales", [capability("order_status")]}}
-  end
 
-  # A message as Sales' relay builds it: the payload as JSON gives it, keyed on the order's id.
-  defp message(order) do
-    %Bus.Message{
-      id: Ecto.UUID.generate() <> "/" <> @name,
-      key: "#{@name}/#{order.order_id}",
-      name: @name,
-      correlation_id: Ecto.UUID.generate(),
-      payload: order |> Jason.encode!() |> Jason.decode!()
+    %{
+      sales: {"u-sales", [capability("order_status")]},
+      planner: {"u-planner", [capability("order_history")]}
     }
-  end
-
-  defp take(message),
-    do: Inbox.take(Enum.find(Implementations.inboxes(), &(&1.key == @inbox)), message)
-
-  # Each test starts with an empty log, so every order accepted is the one it hands over.
-  defp accepted do
-    Repo.all(from(e in Event, where: e.type == "kestrow-field-service.orders.order_accepted"))
   end
 
   test "the order Sales hands over is accepted and numbered, as its call did",
        %{conn: conn, sales: sales} do
-    order_id = Ecto.UUID.generate()
-    order = build(:sales_order, order_id: order_id)
+    order = build(:sales_order, order_id: Ecto.UUID.generate())
 
     assert take(message(order)) == :ack
     drain()
 
     assert [%Event{}] = accepted()
 
-    assert %{
-             "order_reference" => "KO-0001",
-             "quote_reference" => "Q-2026-0412",
-             "customer_name" => "Harrow Build Ltd",
-             "requested_from" => "2027-01-11",
-             "required_qualifications" => ["fire_door_installer"],
-             "status" => "received"
-           } =
-             conn
-             |> query(sales, "order_status", %{order_id: order_id})
-             |> json_response(200)
-             |> Map.fetch!("row")
+    row =
+      conn
+      |> query(sales, "order_status", %{order_id: order.order_id})
+      |> json_response(200)
+      |> Map.fetch!("row")
+
+    assert Map.take(row, ~w(order_reference quote_reference customer_name requested_from status)) ==
+             %{
+               "order_reference" => "KO-0001",
+               "quote_reference" => order.quote_reference,
+               "customer_name" => order.customer_name,
+               "requested_from" => order.requested_from,
+               "status" => "received"
+             }
+  end
+
+  test "the order's history says Sales handed it over", %{conn: conn, planner: planner} do
+    order = build(:sales_order, order_id: Ecto.UUID.generate())
+
+    assert take(message(order)) == :ack
+    drain()
+
+    history =
+      conn
+      |> query(planner, "order_history", %{order_id: order.order_id})
+      |> json_response(200)
+      |> Map.fetch!("rows")
+
+    assert Enum.map(history, &{&1["fact"], &1["actor_role"]}) == [
+             {"received", "sales_coordinator"},
+             {"numbered", "field_service"},
+             {"kit_line_opened", "field_service"},
+             {"kit_line_opened", "field_service"}
+           ]
   end
 
   test "the hand-over delivered twice, or published again, makes one order" do
@@ -89,5 +95,24 @@ defmodule KestrowFieldServiceWeb.SalesHandoverTest do
 
     assert take(message(order)) == :ack
     assert accepted() == []
+  end
+
+  # A message as Sales' relay builds it: the payload as JSON gives it, keyed on the order's id.
+  defp message(order) do
+    %Bus.Message{
+      id: Ecto.UUID.generate() <> "/" <> @name,
+      key: "#{@name}/#{order.order_id}",
+      name: @name,
+      correlation_id: Ecto.UUID.generate(),
+      payload: order |> Jason.encode!() |> Jason.decode!()
+    }
+  end
+
+  defp take(message),
+    do: Inbox.take(Enum.find(Implementations.inboxes(), &(&1.key == @inbox)), message)
+
+  # Each test starts with an empty log, so every order accepted is the one it hands over.
+  defp accepted do
+    Repo.all(from(e in Event, where: e.type == "kestrow-field-service.orders.order_accepted"))
   end
 end

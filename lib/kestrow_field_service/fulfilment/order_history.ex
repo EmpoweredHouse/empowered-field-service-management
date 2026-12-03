@@ -9,7 +9,8 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
   `field_service`. A person's role is the one human actor the command's `by:` names,
   so it follows from the fact (`role/2`). `accept_order` names two, and the log keeps no role: an
   order with no quote is a planner's direct order, and one with a quote is Sales', which always
-  sends one.
+  sends one. An order Sales hands over as its event is accepted by `accept_handed_over_orders`,
+  and is Sales' too.
 
   **A report from site** is told from the crew member's `site_reported`, as them, as the fact it
   records on the order; that fact, which `relay_site_reports` records, is not told twice.
@@ -137,6 +138,7 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
   @spec role(String.t() | nil, atom()) :: {atom() | nil, String.t() | nil}
   def role("actor:" <> subject, fact), do: {human_role(fact), subject}
   def role("system:sample_data", _fact), do: {:sample_data, nil}
+  def role("policy:accept_handed_over_orders", _fact), do: {:sales_coordinator, nil}
   def role("policy:" <> _name, _fact), do: {:field_service, nil}
   def role("pm:" <> _name, _fact), do: {:field_service, nil}
   def role(_unknown, _fact), do: {nil, nil}
