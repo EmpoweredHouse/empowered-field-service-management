@@ -34,6 +34,22 @@ defmodule KestrowFieldService.Contracts.Orders do
     :kitting_completed
   ])
 
+  # An order Sales hands over once the customer accepted the quote (docs/integration.md): Sales'
+  # publication `kestrow-sales.order_handed_over.v1`, keyed on its `order_id`. Its fields are
+  # `accept_order`'s, by the same names and the same values, so the order taken from it is the
+  # order Sales would have sent. Keep `as:` once the inbox has run: it names the inbox's durable
+  # consumer.
+  subscribe {:"kestrow-sales", :order_handed_over, 1}, as: :order_handed_over do
+    field(:order_id, :id)
+    field(:quote_reference, :string, optional: true)
+    field(:customer_name, :string)
+    field(:site_address, :string)
+    field(:postcode, :string)
+    field(:requested_from, :date)
+    field(:requested_to, :date)
+    field(:lines, {:list, :order_line})
+  end
+
   # The order most scenarios start from: four FD60 fire doorsets for a site in Leeds, which the
   # customer would like fitted in the second half of January.
   @accepted %{
@@ -361,6 +377,14 @@ defmodule KestrowFieldService.Contracts.Orders do
   policy(:number_each_order, "Each accepted order takes the next reference of the series",
     handles: :order_accepted,
     issues: :number_order
+  )
+
+  # Sales' hand-over issues the same `accept_order` a call from Sales did, so an order delivered
+  # twice, or sent both ways, is one order: the inbox drops a message it took, and the
+  # installation accepts the same order again with no event.
+  policy(:accept_handed_over_orders, "An order Sales hands over is accepted as Sales sent it",
+    handles: :order_handed_over,
+    issues: :accept_order
   )
 
   dcb :crew_booking, "An installer booked on an order's crew" do
@@ -1390,6 +1414,12 @@ defmodule KestrowFieldService.Contracts.Orders do
     answers([
       %{series: "KO", first_number: 84, last_reference: "KO-0084", next_reference: "KO-0085"}
     ])
+  end
+
+  scenario "an order Sales hands over is accepted as Sales sent it" do
+    target(:accept_handed_over_orders)
+    on(:order_handed_over, Map.put(@accepted, :order_id, "order-1"))
+    issues(:accept_order, Map.put(@accepted, :order_id, "order-1"))
   end
 
   scenario "an accepted order is numbered" do
