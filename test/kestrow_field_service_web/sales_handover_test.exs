@@ -97,7 +97,17 @@ defmodule KestrowFieldServiceWeb.SalesHandoverTest do
     assert accepted() == []
   end
 
-  # A message as Sales' relay builds it: the payload as JSON gives it, keyed on the order's id.
+  test "a hand-over whose fields do not fit is not taken, so the bus delivers it again" do
+    order = build(:sales_order, order_id: Ecto.UUID.generate())
+    [line] = order.lines
+    unknown = %{order | lines: [%{line | required_qualifications: ["glazier"]}]}
+
+    assert take(message(unknown)) == :nack
+    assert accepted() == []
+  end
+
+  # A message as Sales' relay builds it, with the payload as JSON gives it. The relay's key is a
+  # digest of the order's id; the inbox reads it as an opaque string, so one per order does.
   defp message(order) do
     %Bus.Message{
       id: Ecto.UUID.generate() <> "/" <> @name,

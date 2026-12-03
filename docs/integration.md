@@ -25,7 +25,7 @@ back: `order_status`, by its own `order_id`, says when field service has taken t
   recorded nowhere; `order_status` keeps answering `{"row": null}`, which Sales shows as not yet
   taken.
 - **A message whose fields do not fit**, a qualification code field service does not know say,
-  is not taken, and the bus delivers it again until its limit. So a new code is agreed here
+  or a component's `sku` empty or longer than 255 bytes (an id here), is not taken, and the bus delivers it again until its limit. So a new code is agreed here
   first, as a change to this interface.
 - **Only what Sales publishes after the subscription is in force arrives**: an order Sales
   handed over before it was deployed is not sent again.
@@ -223,6 +223,8 @@ back, and its timestamp stays.
   December 2026, eh-os#2072). Sales publishes the order it hands over and needs nothing back:
   `order_status` gives the number and where the order stands. The subscription's policy issues
   the same `accept_order`, so the event and a call make one order and the order has one decision.
+  Keeping `order_status` a query departs from VISION.md's rule that a fact another application
+  needs leaves as an event, until Sales asks for the stages as events.
   Rejected: an event of its own on the order (`order_handed_over` in field service's log), which
   would record the same fact twice; and publishing the order's stages back to Sales, which waits
   for Sales to want it.
