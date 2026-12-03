@@ -8,8 +8,7 @@ of the template rewrites it. Write this application's own notes below it.
 
 ## The cycle: contract first
 
-The contracts in `lib/kestrow_field_service/contracts/` are the agreement between the business and this
-application: what may be done, by whom, what is recorded, and what must always hold. Pages, APIs
+The contracts in `lib/kestrow_field_service/contracts/` state what may be done, by whom, what is recorded, and what must always hold. Pages, APIs
 and jobs serve them. So a change starts in the contract, is checked there, and only then reaches
 the code that implements it.
 
@@ -17,21 +16,22 @@ the code that implements it.
 1 understand  →  2 change the contract  →  3 check it  →  4 implement  →  5 gate and PR  →  6 deploy
 ```
 
-A step with a skill below is done with it: invoke it through the Skill tool, never from what you
-remember of it. A model invokes these, `/ehos-app:plan` beyond a small fix, and
-`/ehos-app:elixir-anti-patterns-review` when a review asks for it; `/ehos-app:ship` and
-`/ehos-app:review` are the user's to start. One of these your harness does not know means its
-plugin did not load: tell the user, and in a run with no user, stop and report it.
+Use the native loader, or read the exact `SKILL.md` and references with a filesystem tool; never recall them. Give reviewers those absolute paths.
+The original `ehos-app:` and `ehos-contract:` names apply to both plugins and nested instructions. Codex uses `.codex/config.toml`; Claude uses `.claude/settings.json`. Trust this project in Codex, run `mix ehos_app.codex.setup`, then restart the session.
+Setup needs Codex CLI 0.169.0 or later. It installs the pinned plugins in Codex's cache, not this project.
+Use the skill paths reported by Codex; resolve references relative to each skill. Never hard-code a developer's cache path or stop solely because Claude's Skill tool is absent.
+`ehos-app:ship` and `ehos-app:review` remain user-invoked only. Plugin metadata enforces this in Codex as well as Claude.
+The installer preserves an existing Codex config and prints the current settings to merge. Keep your other settings when updating pins, then rerun setup.
 
 | Step | When | Skill |
 | --- | --- | --- |
-| 1 | a new process, from its workshop's material | `/eh-os-contract:contract-distillation` |
-| 1 | a new entity or action | `/eh-os-contract:module-boundary-check` |
-| 2 | a new event | `/eh-os-contract:add-event` |
-| 2 | any change to a deployed contract | `/eh-os-contract:change-contract` |
+| 1 | a new process, from its workshop's material | `/ehos-contract:contract-distillation` |
+| 1 | a new entity or action | `/ehos-contract:module-boundary-check` |
+| 2 | a new event | `/ehos-contract:add-event` |
+| 2 | any change to a deployed contract | `/ehos-contract:change-contract` |
 | 2 | a command, event or field added or changed | `/ehos-app:sample-data` |
-| 4 | a unit's decider | `/eh-os-contract:write-decider` |
-| 4 | a policy, a process manager, an effect or a read model | `/eh-os-contract:write-reaction` |
+| 4 | a unit's decider | `/ehos-contract:write-decider` |
+| 4 | a policy, a process manager, an effect or a read model | `/ehos-contract:write-reaction` |
 | 4 | any other Elixir, and every test | `/ehos-app:elixir` |
 | 5 | before the pull request | `/ehos-app:pre-pr-review` |
 | 5 | to write or rewrite a pull request's description alone | `/ehos-app:pull-request` |
@@ -40,12 +40,12 @@ plugin did not load: tell the user, and in a run with no user, stop and report i
 ### 1. Find what the change does to the contract
 
 - Read [VISION.md](VISION.md), then the contract the change touches.
-  `mix eh_os_contract.view --details` prints the domain and every contract as a tree, and
-  `mix eh_os_contract.glossary` the words they use.
+  `mix ehos_contract.view --details` prints the domain and every contract as a tree, and
+  `mix ehos_contract.glossary` the words they use.
 - Decide whether the change belongs in a contract at all. A new business fact, rule, actor, command,
   query, publication or promise does. Distil a process that is new from its workshop's material
-  first (`/eh-os-contract:contract-distillation`); for a new entity or action, decide where it lives
-  and as which declaration with `/eh-os-contract:module-boundary-check`. A page's layout, a refactor
+  first (`/ehos-contract:contract-distillation`); for a new entity or action, decide where it lives
+  and as which declaration with `/ehos-contract:module-boundary-check`. A page's layout, a refactor
   that keeps every command's behaviour, or a performance fix does not: go to step 4.
 - Name what changes: the commands and who may issue them, the events, the invariants, the read
   models and queries, what other applications read, the promises and their deadlines.
@@ -55,11 +55,11 @@ plugin did not load: tell the user, and in a run with no user, stop and report i
 - Edit the domain (`lib/kestrow_field_service/domain.ex`) and the contract, by the rules in
   [lib/kestrow_field_service/contracts/AGENTS.md](lib/kestrow_field_service/contracts/AGENTS.md).
 - Give every new command a scenario that succeeds, and every new invariant a `rejected` scenario.
-  A new event: `/eh-os-contract:add-event`.
+  A new event: `/ehos-contract:add-event`.
 - **A deployed contract has history.** Every stored event is read again with today's
   declaration. Renaming or removing an event or a field, changing a type, a unit's identity or
   the contract's `id:` breaks what is stored; adding an optional field does not. Decide this
-  before editing, with `/eh-os-contract:change-contract`, and say in the pull request what the
+  before editing, with `/ehos-contract:change-contract`, and say in the pull request what the
   change does to stored events.
 - **Some changes are visible outside the application**, and the person who owns the process
   agrees to them first: a command's name, fields or `by:` (it is a capability EHOS grants), a
@@ -69,21 +69,21 @@ plugin did not load: tell the user, and in a run with no user, stop and report i
 
 ```sh
 mix compile --warnings-as-errors   # the contract compiles, and the rules between modules hold
-mix eh_os_contract.check           # the whole-program rules, each finding named in rules.md
-mix eh_os_contract.schema --check  # every event still reads the rows eh_os_contract.lock records
+mix ehos_contract.check           # the whole-program rules, each finding named in rules.md
+mix ehos_contract.schema --check  # every event still reads the rows ehos_contract.lock records
 mix test                           # the scenarios run against the implementation
 ```
 
-A test file with `use EhOsContract.ScenarioCase, contract: <Contract>` turns every scenario into a
-test. `mix eh_os_contract.check` names what the contract declares and nothing implements yet: that
+A test file with `use EhosContract.ScenarioCase, contract: <Contract>` turns every scenario into a
+test. `mix ehos_contract.check` names what the contract declares and nothing implements yet: that
 is the next step's list.
 
 ### 4. Implement
 
 - A command is decided by a module that uses the contract (`use <Contract>, aggregate: <unit>`)
   and answers with `emit/1` or `reject/1`; the engine refuses an event the command does not
-  declare (`/eh-os-contract:write-decider`; for a policy, an effect or a read model,
-  `/eh-os-contract:write-reaction`). `deps/eh_os_contract/packages/eh_os_contract/docs/getting-started.md` shows the whole
+  declare (`/ehos-contract:write-decider`; for a policy, an effect or a read model,
+  `/ehos-contract:write-reaction`). `deps/ehos_contract/packages/ehos_contract/docs/getting-started.md` shows the whole
   loop.
 - Test each command the way a caller reaches it, through `/api` with a credential
   ([TESTING.md](TESTING.md)).
@@ -98,7 +98,7 @@ ehosctl verify    # what CI runs; signed in to EHOS, it also has EHOS check ehos
 
 Review the change with `/ehos-app:pre-pr-review`, which records the reviewed commit
 (`MIX_ENV=dev mix ehos_app.review record`, since `ehos_app` is a dependency in `:dev`): the hook in
-`.claude/settings.json` refuses to open a pull request from any other. Its last step,
+`.claude/settings.json` refuses to open a pull request from any other. In Codex, add `--harness codex` to `record`, then run `MIX_ENV=dev mix ehos_app.review check --harness codex` first. Its last step,
 `/ehos-app:pull-request`, opens it with what the change does to the contract (commands, events,
 capabilities, publications, stored events) and what the review found under `## Review`. CI runs
 `ehosctl verify` on every pull request, and the `review` workflow checks that section. After the
@@ -115,17 +115,16 @@ on port 4000 and its health checks on 4001.
   own PostgreSQL, export its `PGPORT`, and run the steps of `setup` in `mix.exs` after Docker's.
 - **The ports are the ones `ehos.yaml` declares**, which EHOS runs the application on. To run two
   applications side by side, give the second other ports in `config/dev.exs` (`http: [port: …]` on the endpoint,
-  `port:` on `KestrowFieldServiceWeb.Health`), its own in the `url:` of `EhOsContract.Auth.Development` in `application.ex`, and `--url` to `mix eh_os_contract.dev.credential`. eh-os's own `mix phx.server` uses 4000 too.
+  `port:` on `KestrowFieldServiceWeb.Health`), its own in the `url:` of `EhosContract.Auth.Development` in `application.ex`, and `--url` to `mix ehos_contract.dev.credential`. eh-os's own `mix phx.server` uses 4000 too.
 - **Signing in without EHOS.** `mix phx.server` prints `http://localhost:4000/dev/sign-in?token=…`, where
   you sign in as a person with actors you choose, by a key made at start; a restart signs you out, and `development: false` in `config/dev.exs` turns it off.
-  For `curl`, export the printed `EH_OS_CONTRACT_DEV_TOKEN` and run `mix eh_os_contract.dev.credential --actor <role>`.
+  For `curl`, export the printed `EHOS_CONTRACT_DEV_TOKEN` and run `mix ehos_contract.dev.credential --actor <role>`.
   People, grants and mail are stand-ins; OpenID Connect, sign-out at EHOS, real grants and mail need
   a local EHOS in k3d ([how](https://github.com/EmpoweredHouse/ehos-tools/blob/main/docs/local-ehos.md)) or a preview (below). `/` is the application's home page, which
   the template wrote in place of Phoenix's, linking to `/access`, the page behind `:signed_in` that shows a signed-in
   person who they are here and which of the application's capabilities their roles grant. Both are the application's to change.
-- **Claude Code's plugins** come from ehos-tools and eh-os-contract. While those repositories are
-  private, Claude Code fetches them with your git credentials once the folder is trusted. Without a GitHub SSH
-  key, set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` and run `gh auth setup-git`.
+- **Claude Code's plugins** come from ehos-tools and ehos_contract, two public repositories. Claude Code
+  fetches them once the folder is trusted. Without a GitHub SSH key, set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1`.
 - **Assets** are Phoenix's: `assets/` holds the application's stylesheet and script, which
   esbuild and Tailwind build from Mix. The design system comes from the `ehos_design` dependency,
   and `assets/css/app.css` only imports it ([ARCHITECTURE.md](ARCHITECTURE.md)).
@@ -145,19 +144,12 @@ it (eh-os D-146). A pull request of this repository is registered once the insta
 a fork's builds the image and publishes nothing. CI deploys no build: a person deploys the one they
 want to try ("Deploying", below), unless the repository turns on previews of pull requests (below).
 
-CI reads the private `eh_os_contract` and `ehos_design`, and installs `ehosctl` from ehos-tools,
-with tokens of the GitHub App *ehos-tools CI*, installed on eh-os-contract and ehos-tools: the
-repository needs the secrets `EHOS_CI_APP_ID` and `EHOS_CI_APP_PRIVATE_KEY`, and its first run says
-so when they are missing. To build the image yourself, give Docker a
-GitHub token as a build secret, which reaches no layer of the image:
+CI reads `ehos_contract` and `ehos_design` from public repositories, and installs `ehosctl` from
+the public releases of ehos-tools, with no secret. The Dockerfile needs no secret either:
 
 ```sh
-docker build --secret id=github_token,env=GITHUB_TOKEN .
+docker build .
 ```
-
-`GITHUB_TOKEN` is best a fine-grained token that reads eh-os-contract and ehos-tools alone, since
-every dependency's `mix.exs` runs where it is. Set it from where you keep it, a password manager's
-command line for one, rather than typing it, which leaves it in the shell's history.
 
 ## Registering builds with EHOS
 
@@ -222,10 +214,9 @@ towards the 51 EHOS allows an application's and an environment's names together 
 EHOS runs the seed `ehos.yaml` names in an ephemeral environment only, never in production: after
 the migration, at every start, as the schema's owner. Here it is `KestrowFieldService.Seed.run/0`, which,
 as the template writes it, runs `priv/repo/seeds.exs` with the repo and an Oban that runs no queue;
-`mix ecto.setup` runs it the same way. Its `add/2` records the sample facts `EHOS_SEED_PROFILE`
-chooses through the contracts' commands, as `:sample_data`, each once at its time in the story
-(`KestrowFieldService.Seed.Story`), never in a production environment: `/ehos-app:sample-data`
-writes its steps, and moves a seed an earlier version wrote.
+`mix ecto.setup` runs the script too. Its `add/2` records the sample facts `EHOS_SEED_PROFILE`
+chooses through the contracts' commands, as `:sample_data`, each once, never in a production
+environment: `/ehos-app:sample-data` writes its steps, and moves a seed an earlier version wrote.
 A row the application owns the script adds once (an upsert), never into the engine's tables. The
 seed ships in every image, so it holds no real data, credentials or secrets.
 
@@ -331,8 +322,7 @@ records it, and deploys through its own operator. The operator's keys stay with 
 **To let a developer in, the operator**, once `kestrow-field-service` has been promoted to
 `production`:
 
-1. gives them write access to this repository, and read access to the private repositories its
-   dependencies come from;
+1. gives them write access to this repository;
 2. invites them to the installation, `ehosctl server invite <email> --installation <installation>`,
    which prints a one-time sign-in link, valid for 15 minutes: it is a password, sent to them
    alone, in a direct message to an account the operator knows is theirs. If anyone else may have
@@ -367,8 +357,7 @@ records it, and deploys through its own operator. The operator's keys stay with 
 
 **The developer** then follows the
 [golden path](https://github.com/EmpoweredHouse/ehos-tools/blob/main/docs/golden-path.md) from
-installing `ehosctl`: lets git read the private dependencies (`gh auth setup-git`), runs
-`mix setup` and `mix precommit`, opens the link and sets a password, checks the CA's fingerprint,
+installing `ehosctl`: runs `mix setup` and `mix precommit`, opens the link and sets a password, checks the CA's fingerprint,
 signs in with `EHOSCTL_CA_FILE=<ca.crt> ehosctl login https://<the console>`, and deploys as above.
 
 **When someone leaves**, the operator runs `ehosctl people disable <email> --installation
@@ -378,14 +367,14 @@ GitHub access is removed there.
 
 ## Keeping it current
 
-`ehosctl versions` shows, for `ehosctl`, EHOS, `ehos_app`, `eh_os_contract` and `ehos_design`, the
+`ehosctl versions` shows, for `ehosctl`, EHOS, `ehos_app`, `ehos_contract` and `ehos_design`, the
 version in use, the newest release, whether the installation accepts it, and the command that
 moves to it. `ehosctl changelog <component>` prints what changed since the version in use.
 
 A later `ehos_app` is taken by pointing its dependency in `mix.exs` at the release: its `ref:` at
 the commit the release's tag names, and its requirement at the version (`"== X.Y.Z"`), as
 `ehosctl versions` prints them; then `mix deps.get` and `mix ehos_app.install`. The installer rewrites the sections
-it owns, like this one, moves `eh_os_contract` and both plugins with it, and leaves
+it owns, like this one, moves `ehos_contract` and both plugins with it, and leaves
 everything else in the project as it is. `mix precommit` then shows what a newer engine asks of the
 contracts.
 

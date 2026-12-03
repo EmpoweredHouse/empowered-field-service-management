@@ -11,7 +11,7 @@ defmodule KestrowFieldService.Kits do
   `mark_in_stock/4`, `mark_ordered/5` and `mark_received/4`.
   """
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
   alias KestrowFieldService.{Ask, Clock}
   alias KestrowFieldService.Fulfilment.InstallationCalendar
 

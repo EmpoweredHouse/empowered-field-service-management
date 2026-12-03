@@ -7,7 +7,7 @@ defmodule KestrowFieldServiceWeb.ScheduleLive do
   """
   use KestrowFieldServiceWeb, :live_view
 
-  alias EhOsContract.Auth.Session
+  alias EhosContract.Auth.Session
   alias KestrowFieldService.Schedule
   alias KestrowFieldServiceWeb.{Axis, ScheduleComponents}
 

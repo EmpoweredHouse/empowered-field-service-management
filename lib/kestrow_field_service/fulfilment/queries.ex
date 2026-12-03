@@ -10,7 +10,7 @@ defmodule KestrowFieldService.Fulfilment.OrderStatusQuery do
 
   @impl true
   def order_status(%OrderStatus{order_id: order_id}, _ctx) do
-    case EhOsContract.Config.fetch!(:repo).get(Row, order_id) do
+    case EhosContract.Config.fetch!(:repo).get(Row, order_id) do
       nil -> nil
       row -> row |> List.wrap() |> OrderProgress.with_names() |> hd()
     end
@@ -39,7 +39,7 @@ defmodule KestrowFieldService.Fulfilment.ScheduleBoardQuery do
         asc: r.order_id
       ]
     )
-    |> EhOsContract.Config.fetch!(:repo).all()
+    |> EhosContract.Config.fetch!(:repo).all()
     |> OrderProgress.with_names()
   end
 
@@ -65,7 +65,7 @@ defmodule KestrowFieldService.Fulfilment.OrderTimelineQuery do
       Row
       |> for_order(order_id, from)
       |> order_by([r], [r.order_id, r.position])
-      |> EhOsContract.Config.fetch!(:repo).all()
+      |> EhosContract.Config.fetch!(:repo).all()
 
     ready = ReadyBy.orders(Enum.map(rows, & &1.order_id), Clock.current().today())
     Enum.map(rows, &kitted(&1, ready))
@@ -208,7 +208,7 @@ defmodule KestrowFieldService.Fulfilment.OrderNumberingQuery do
 
   @impl true
   def order_numbering(%OrderNumbering{}, _ctx),
-    do: EhOsContract.Config.fetch!(:repo).all(from(r in Row, order_by: r.series))
+    do: EhosContract.Config.fetch!(:repo).all(from(r in Row, order_by: r.series))
 end
 
 defmodule KestrowFieldService.Fulfilment.OrderLinesQuery do
@@ -221,7 +221,7 @@ defmodule KestrowFieldService.Fulfilment.OrderLinesQuery do
   @impl true
   def order_lines(%OrderLines{order_id: order_id}, _ctx) do
     from(r in Row, where: r.order_id == ^order_id, order_by: r.position)
-    |> EhOsContract.Config.fetch!(:repo).all()
+    |> EhosContract.Config.fetch!(:repo).all()
   end
 end
 
@@ -241,7 +241,7 @@ defmodule KestrowFieldService.Fulfilment.OrderHistoryQuery do
   def order_history(%OrderHistory{order_id: order_id}, _ctx) do
     rows =
       from(r in Row, where: r.order_id == ^order_id, order_by: r.position)
-      |> EhOsContract.Config.fetch!(:repo).all()
+      |> EhosContract.Config.fetch!(:repo).all()
 
     names = People.names(Enum.map(rows, & &1.actor_subject))
     for row <- rows, do: %{row | actor_name: names[row.actor_subject]}

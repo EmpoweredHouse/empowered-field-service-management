@@ -150,5 +150,5 @@ defmodule KestrowFieldService.Fulfilment.OrderTimeline do
   end
 
   defp at(event), do: event.__meta__.occurred_at
-  defp repo, do: EhOsContract.Config.fetch!(:repo)
+  defp repo, do: EhosContract.Config.fetch!(:repo)
 end

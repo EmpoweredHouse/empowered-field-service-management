@@ -2,7 +2,7 @@ defmodule KestrowFieldService.SeedTest do
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowFieldService.DataCase, async: false
 
-  alias EhOsContract.{Actor, Model, Registry}
+  alias EhosContract.{Actor, Model, Registry}
   alias KestrowFieldService.Seed
   alias KestrowFieldService.Contracts.Orders.Commands.{AcceptOrder, ConfirmWindow, ProposeWindow}
   alias KestrowFieldService.Fulfilment.WorkingHours
@@ -50,7 +50,7 @@ defmodule KestrowFieldService.SeedTest do
       planner = Actor.credential("u-planner", ["kestrow-field-service.order_numbering"])
 
       assert {:ok, [%{last_reference: "KO-0092", next_reference: "KO-0093"}]} =
-               EhOsContract.call({:query, "kestrow-field-service.order_numbering"}, %{},
+               EhosContract.call({:query, "kestrow-field-service.order_numbering"}, %{},
                  actor: planner
                )
     end

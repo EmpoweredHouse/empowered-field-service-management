@@ -7,11 +7,11 @@ defmodule KestrowFieldService.Seed.LoadTest do
 
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowFieldServiceWeb.ConnCase, async: false
-  use EhOsContract.Auth.Testing
+  use EhosContract.Auth.Testing
 
   import KestrowFieldServiceWeb.Api
 
-  alias EhOsContract.{Model, Registry}
+  alias EhosContract.{Model, Registry}
   alias KestrowFieldService.Seed
   alias KestrowFieldService.Seed.{Load, Story}
 
@@ -82,12 +82,12 @@ defmodule KestrowFieldService.Seed.LoadTest do
     )
 
     req = Req.new(base_url: "http://localhost", plug: KestrowFieldServiceWeb.Endpoint)
-    # `around` runs it inside the step's `EhOsContract.Clock.at/2`: it drains at the step's time.
-    settle = fn -> drain(at: EhOsContract.Clock.now()) end
+    # `around` runs it inside the step's `EhosContract.Clock.at/2`: it drains at the step's time.
+    settle = fn -> drain(at: EhosContract.Clock.now()) end
 
     # The endpoint runs in this process, so each step is sent at its time in the story, as the
     # seed records it: a window in the past is refused, and a timer fires when it would have.
-    at_story_time = fn step, send -> EhOsContract.Clock.at(step.at, send) end
+    at_story_time = fn step, send -> EhosContract.Clock.at(step.at, send) end
 
     outcomes =
       Load.run(

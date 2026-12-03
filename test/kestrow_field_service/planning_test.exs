@@ -2,7 +2,7 @@ defmodule KestrowFieldService.PlanningTest do
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowFieldService.DataCase, async: false
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
   alias KestrowFieldService.Contracts.{Orders, Workforce}
 
   alias KestrowFieldService.Contracts.Orders.Commands.{
@@ -205,7 +205,7 @@ defmodule KestrowFieldService.PlanningTest do
   end
 
   defp dispatch!(contract, command) do
-    {:ok, receipt} = at_now(fn -> EhOsContract.dispatch(contract, command, actor: @seed) end)
+    {:ok, receipt} = at_now(fn -> EhosContract.dispatch(contract, command, actor: @seed) end)
     receipt
   end
 end

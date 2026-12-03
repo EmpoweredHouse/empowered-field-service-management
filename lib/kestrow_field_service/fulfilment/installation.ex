@@ -181,7 +181,7 @@ defmodule KestrowFieldService.Fulfilment.Installation do
   end
 
   # The business's day the command was sent on: London's. The seed sends its steps at the story's
-  # times (`EhOsContract.Clock.at/2`), so its today is the story's.
+  # times (`EhosContract.Clock.at/2`), so its today is the story's.
   defp today(command), do: KestrowFieldService.Clock.date_of(command.__meta__.occurred_at)
 
   defp agreed(from, to, state) do

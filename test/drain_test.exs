@@ -2,14 +2,14 @@ defmodule DrainTest do
   @moduledoc """
   The tests drain through `KestrowFieldService.DataCase.drain/1` (TESTING.md), at a time the test
   chose: a drain on the real clock fires the timers of a story fixed in the past as the real days
-  pass. Inside an `EhOsContract.Clock.at/2`, a drain names its time with `at:`, since
+  pass. Inside an `EhosContract.Clock.at/2`, a drain names its time with `at:`, since
   `drain/1` otherwise takes `KestrowFieldService.Clock`'s, which is not the engine's. A test fixes
   that time with `KestrowFieldService.DataCase.now/1`, which sets today with it, never by stubbing
   the clock mock's `now` alone; a call of `/api` runs at that time, so none is written inside an
-  `EhOsContract.Clock.at/2`, whose time it would not take.
+  `EhosContract.Clock.at/2`, whose time it would not take.
 
   Each reads the code as written: a drain or a call in a helper that a `Clock.at` calls, an
-  `EhOsContract.Clock.at/2` written through any alias, a drain through an alias renamed with `as:`
+  `EhosContract.Clock.at/2` written through any alias, a drain through an alias renamed with `as:`
   or an `import`, a call written `KestrowFieldServiceWeb.Api.command/5` in full, and `apply/3`
   get past the drain's and the call's checks; a `stub` or `expect` imported from Mox or Hammox,
   `stub_with/2`, and the clock mock through an alias get past the check of the clock.
@@ -31,19 +31,19 @@ defmodule DrainTest do
           do: "#{path}:#{line}"
 
     assert strays == [],
-           "Drain with drain/1 (KestrowFieldService.DataCase), not EhOsContract.Testing.drain: " <>
+           "Drain with drain/1 (KestrowFieldService.DataCase), not EhosContract.Testing.drain: " <>
              inspect(strays)
   end
 
-  test "a drain inside EhOsContract.Clock.at/2 names its time" do
+  test "a drain inside EhosContract.Clock.at/2 names its time" do
     strays = for path <- test_files(), line <- untimed(code(path), false), do: "#{path}:#{line}"
 
     assert strays == [],
-           "Inside EhOsContract.Clock.at/2, drain(at: EhOsContract.Clock.now()) or another time: " <>
+           "Inside EhosContract.Clock.at/2, drain(at: EhosContract.Clock.now()) or another time: " <>
              inspect(strays)
   end
 
-  test "no call of /api is written inside EhOsContract.Clock.at/2" do
+  test "no call of /api is written inside EhosContract.Clock.at/2" do
     strays =
       for path <- test_files(), line <- calls_inside(code(path), false), do: "#{path}:#{line}"
 
@@ -72,7 +72,7 @@ defmodule DrainTest do
   # Read as code, so a comment or a doc that names the call does not count.
   defp code(path), do: path |> File.read!() |> Code.string_to_quoted!()
 
-  # `EhOsContract.Testing.drain`, or the same through an alias, called or captured.
+  # `EhosContract.Testing.drain`, or the same through an alias, called or captured.
   defp engine_drains(ast) do
     {_ast, lines} =
       Macro.prewalk(ast, [], fn
@@ -106,7 +106,7 @@ defmodule DrainTest do
   defp testing(:Testing, meta, lines), do: [meta[:line] | lines]
   defp testing(_module, _meta, lines), do: lines
 
-  defp calls_inside({{:., _, [{:__aliases__, _, [:EhOsContract, :Clock]}, :at]}, _, args}, _),
+  defp calls_inside({{:., _, [{:__aliases__, _, [:EhosContract, :Clock]}, :at]}, _, args}, _),
     do: calls_inside(args, true)
 
   # `KestrowFieldServiceWeb.Api`'s `command` and `query`, imported as the tests use them.
@@ -126,7 +126,7 @@ defmodule DrainTest do
 
   defp calls_inside(_leaf, _inside), do: []
 
-  defp untimed({{:., _, [{:__aliases__, _, [:EhOsContract, :Clock]}, :at]}, _, args}, _inside),
+  defp untimed({{:., _, [{:__aliases__, _, [:EhosContract, :Clock]}, :at]}, _, args}, _inside),
     do: untimed(args, true)
 
   # `drain_story/0` names the story's present, which overrides the block's time.

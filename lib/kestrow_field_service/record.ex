@@ -6,7 +6,7 @@ defmodule KestrowFieldService.Record do
   "No imported history").
   """
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
   alias KestrowFieldService.{Clock, Planning}
 
   @typedoc "A week's record of the four-hour answer and of the windows that ended."

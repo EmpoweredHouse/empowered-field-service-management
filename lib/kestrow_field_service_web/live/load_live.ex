@@ -8,7 +8,7 @@ defmodule KestrowFieldServiceWeb.LoadLive do
   """
   use KestrowFieldServiceWeb, :live_view
 
-  alias EhOsContract.Auth.Session
+  alias EhosContract.Auth.Session
   alias KestrowFieldService.Load
   alias KestrowFieldServiceWeb.{Axis, LoadComponents, LoadViews}
 

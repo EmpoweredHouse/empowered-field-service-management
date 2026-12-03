@@ -5,7 +5,7 @@ defmodule KestrowFieldService.Shell do
   late or tight against their crew's first day.
   """
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
   alias KestrowFieldService.{Ask, Crews, Inbox, Kits, People}
 
   @doc """

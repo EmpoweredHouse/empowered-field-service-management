@@ -1,8 +1,8 @@
 defmodule KestrowFieldService.Repo.Migrations.CreateOrderHistory do
   @moduledoc """
   The table of read model `:order_history` of `KestrowFieldService.Contracts.Orders`,
-  generated from its declaration by `mix eh_os_contract.gen.migration`. Edit it as any
-  migration; `EhOsContract.Testing.assert_read_model_tables/1` holds the table to the
+  generated from its declaration by `mix ehos_contract.gen.migration`. Edit it as any
+  migration; `EhosContract.Testing.assert_read_model_tables/1` holds the table to the
   contract from here on.
   """
 

@@ -1,7 +1,7 @@
 defmodule KestrowFieldService.People do
   @moduledoc """
   The names of the people a credential names by an id only, as EHOS's people directory gives them
-  (`EhOsContract.Auth.People`, `needs.people` in `ehos.yaml`): in a release, EHOS, once someone
+  (`EhosContract.Auth.People`, `needs.people` in `ehos.yaml`): in a release, EHOS, once someone
   who manages people has agreed for the environment; in development, the people `config/dev.exs`
   lists; in tests, the people a test stubs. No name is kept here.
 
@@ -14,8 +14,8 @@ defmodule KestrowFieldService.People do
   Sales hands orders over.
   """
 
-  alias EhOsContract.Actor
-  alias EhOsContract.Auth.People.Person
+  alias EhosContract.Actor
+  alias EhosContract.Auth.People.Person
 
   @type role :: :planner | :warehouse | :installer | :sales_coordinator | nil
   @type person :: %{subject: String.t(), name: String.t(), initials: String.t(), role: role()}
@@ -61,7 +61,7 @@ defmodule KestrowFieldService.People do
     do: MapSet.member?(held, "kestrow-field-service." <> capability)
 
   defp name(id) do
-    case EhOsContract.Auth.People.directory().get(id) do
+    case EhosContract.Auth.People.directory().get(id) do
       {:ok, %Person{name: name}} -> name
       {:error, _reason} -> nil
     end

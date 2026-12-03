@@ -3,11 +3,11 @@ defmodule KestrowFieldServiceWeb.Router do
 
   pipeline :commands do
     plug :accepts, ["json"]
-    plug EhOsContract.Auth.Plug
+    plug EhosContract.Auth.Plug
   end
 
   pipeline :signed_in do
-    plug EhOsContract.Auth.Session
+    plug EhosContract.Auth.Session
   end
 
   pipeline :browser do
@@ -52,7 +52,7 @@ defmodule KestrowFieldServiceWeb.Router do
   scope "/api" do
     pipe_through :commands
 
-    forward "/", EhOsContract.Plug,
+    forward "/", EhosContract.Plug,
       contracts: [
         KestrowFieldService.Contracts.Workforce,
         KestrowFieldService.Contracts.Orders,
@@ -63,7 +63,7 @@ defmodule KestrowFieldServiceWeb.Router do
   scope "/auth" do
     pipe_through :browser
 
-    forward "/ehos", EhOsContract.Auth.SignIn.Router
+    forward "/ehos", EhosContract.Auth.SignIn.Router
   end
 
   scope "/", KestrowFieldServiceWeb do
@@ -94,6 +94,6 @@ defmodule KestrowFieldServiceWeb.Router do
       forward "/mailbox", Plug.Swoosh.MailboxPreview
     end
 
-    forward "/dev", EhOsContract.Auth.Development.Router
+    forward "/dev", EhosContract.Auth.Development.Router
   end
 end

@@ -6,7 +6,7 @@ defmodule KestrowFieldServiceWeb.StockLive do
   """
   use KestrowFieldServiceWeb, :live_view
 
-  alias EhOsContract.Auth.Session
+  alias EhosContract.Auth.Session
   alias KestrowFieldService.{Kits, People}
   alias KestrowFieldServiceWeb.{Format, Kfs}
 
@@ -35,7 +35,7 @@ defmodule KestrowFieldServiceWeb.StockLive do
        |> assign(counting: nil, counted: sku, refusal: nil, key: Ecto.UUID.generate())
        |> load()}
     else
-      {:error, %EhOsContract.Rejection{invariant: :count_not_negative}} ->
+      {:error, %EhosContract.Rejection{invariant: :count_not_negative}} ->
         {:noreply, assign(socket, :refusal, "A count is never below zero.")}
 
       {:error, _reason} ->

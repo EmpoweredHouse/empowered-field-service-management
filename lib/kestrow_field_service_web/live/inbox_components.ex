@@ -880,19 +880,19 @@ defmodule KestrowFieldServiceWeb.InboxComponents do
 
   defp proposal_days(_proposal), do: "at most 14 days"
 
-  defp refusal(%EhOsContract.Rejection{invariant: :window_agreed_with_customer}),
+  defp refusal(%EhosContract.Rejection{invariant: :window_agreed_with_customer}),
     do: "Those dates are outside what they asked for: propose them instead."
 
-  defp refusal(%EhOsContract.Rejection{invariant: :window_at_most_two_weeks}),
+  defp refusal(%EhosContract.Rejection{invariant: :window_at_most_two_weeks}),
     do: "A window is at most two weeks: choose fewer days."
 
-  defp refusal(%EhOsContract.Rejection{invariant: :window_in_order}),
+  defp refusal(%EhosContract.Rejection{invariant: :window_in_order}),
     do: "The window ends before it starts: choose the days again."
 
-  defp refusal(%EhOsContract.Rejection{invariant: :window_settled_once}),
+  defp refusal(%EhosContract.Rejection{invariant: :window_settled_once}),
     do: "Someone answered this order a moment ago."
 
-  defp refusal(%EhOsContract.Rejection{invariant: invariant}),
+  defp refusal(%EhosContract.Rejection{invariant: invariant}),
     do: "That answer was refused: #{Phoenix.Naming.humanize(invariant) |> String.downcase()}."
 
   defp refusal(:missing_capability), do: "Your sign-in does not let you answer orders."

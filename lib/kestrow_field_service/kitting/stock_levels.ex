@@ -24,5 +24,5 @@ defmodule KestrowFieldService.Kitting.StockLevels do
     :ok
   end
 
-  defp repo, do: EhOsContract.Config.fetch!(:repo)
+  defp repo, do: EhosContract.Config.fetch!(:repo)
 end

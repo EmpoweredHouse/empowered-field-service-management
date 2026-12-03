@@ -9,7 +9,7 @@ defmodule KestrowFieldService.OrderView do
   The planner reschedules its window with `reschedule/4` (`reschedule_window`).
   """
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
   alias KestrowFieldService.{Ask, Clock, People, Planning}
 
   @doc """

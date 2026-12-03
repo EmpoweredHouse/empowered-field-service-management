@@ -93,7 +93,7 @@ if config_env() == :prod do
 
   # Who issues the credentials this application accepts, and for which audience,
   # `<application>/<environment>`.
-  config :eh_os_contract_auth,
+  config :ehos_contract_auth,
     issuer: System.fetch_env!("EHOS_ISSUER"),
     audience: System.fetch_env!("EHOS_AUDIENCE")
 
@@ -101,7 +101,7 @@ if config_env() == :prod do
   # (`needs.people` in `ehos.yaml`): EHOS gives the client and its key to a workload that reads
   # them, whether or not it signs people in.
   if ehos_client_id = System.get_env("EHOS_CLIENT_ID") do
-    config :eh_os_contract_auth,
+    config :ehos_contract_auth,
       workload: [
         client_id: ehos_client_id,
         client_key_file: System.fetch_env!("EHOS_CLIENT_KEY_FILE")
@@ -110,7 +110,7 @@ if config_env() == :prod do
 
   # Set when EHOS's address is certified by the installation's own authority.
   if ehos_ca_file = System.get_env("EHOS_CA_FILE") do
-    config :kestrow_field_service, EhOsContract.Auth, cacertfile: ehos_ca_file
+    config :kestrow_field_service, EhosContract.Auth, cacertfile: ehos_ca_file
   end
 
   # A schema of the application's own, reached by a role that may read and write in it but not
@@ -137,7 +137,7 @@ if config_env() == :prod do
   # (eh-os D-140). `EHOS_SIGN_IN_APPLICATIONS` it gives only with `sign_in`, so without it the
   # application starts signing nobody in.
   if ehos_sign_in_applications = System.get_env("EHOS_SIGN_IN_APPLICATIONS") do
-    config :eh_os_contract_auth,
+    config :ehos_contract_auth,
       sign_in: [
         client_id: System.fetch_env!("EHOS_CLIENT_ID"),
         client_key_file: System.fetch_env!("EHOS_CLIENT_KEY_FILE"),
@@ -148,7 +148,7 @@ if config_env() == :prod do
       ]
 
     if ehos_ca_file = System.get_env("EHOS_CA_FILE") do
-      config :kestrow_field_service, EhOsContract.Auth.SignIn, cacertfile: ehos_ca_file
+      config :kestrow_field_service, EhosContract.Auth.SignIn, cacertfile: ehos_ca_file
     end
   end
 
@@ -157,6 +157,13 @@ if config_env() == :prod do
   # `OTEL_TRACES_EXPORTER=none`, for an installation that keeps no traces, wins over this.
   if System.get_env("OTEL_EXPORTER_OTLP_ENDPOINT") do
     config :opentelemetry, traces_exporter: :otlp
+  end
+
+  # Where the application publishes and takes integration events: its bus proxy, which EHOS gives
+  # when the application publishes or subscribes (eh-os D-206). Without it there is no bus, and a
+  # relay waits at its position.
+  if bus_url = System.get_env("EHOS_BUS_URL") do
+    config :ehos_contract, bus: {EhosBus, url: bus_url}
   end
 
   # ## SSL Support

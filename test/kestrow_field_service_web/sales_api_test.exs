@@ -10,7 +10,7 @@ defmodule KestrowFieldServiceWeb.SalesApiTest do
 
   import KestrowFieldServiceWeb.Api
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
   alias KestrowFieldService.Contracts.Workforce
   alias KestrowFieldService.Contracts.Workforce.Commands.{RecordQualification, RegisterInstaller}
 
@@ -162,14 +162,14 @@ defmodule KestrowFieldServiceWeb.SalesApiTest do
     }
 
     at_now(fn ->
-      {:ok, _} = EhOsContract.dispatch(Workforce, register, actor: sample)
-      {:ok, _} = EhOsContract.dispatch(Workforce, qualify, actor: sample)
+      {:ok, _} = EhosContract.dispatch(Workforce, register, actor: sample)
+      {:ok, _} = EhosContract.dispatch(Workforce, qualify, actor: sample)
     end)
   end
 
   defp accepted_events(order_id) do
     KestrowFieldService.Repo.query!(
-      "SELECT 1 FROM eh_os_contract_events WHERE type = $1 AND payload->>'order_id' = $2",
+      "SELECT 1 FROM ehos_contract_events WHERE type = $1 AND payload->>'order_id' = $2",
       ["kestrow-field-service.orders.order_accepted", order_id]
     ).rows
   end

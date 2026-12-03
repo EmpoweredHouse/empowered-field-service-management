@@ -12,17 +12,17 @@ rewrites it. Write this application's own rules below it.
 A change starts here, before the code that implements it: find what it does to the contract,
 change the contract and its scenarios, check it, then implement
 ([DEVELOPMENT.md](../../../DEVELOPMENT.md), "The cycle: contract first"). Each of those steps
-that has an `eh-os-contract` skill is done with it, as the table there says.
+that has an `ehos_contract` skill is done with it, as the table there says.
 
 Before writing or changing one, read, at the version this application pins:
 
-- `deps/eh_os_contract/packages/eh_os_contract/docs/getting-started.md`: the whole loop, from a contract to a command
+- `deps/ehos_contract/packages/ehos_contract/docs/getting-started.md`: the whole loop, from a contract to a command
   dispatched through it;
-- `deps/eh_os_contract/packages/eh_os_contract/docs/contract.md`: how to write a domain and a contract;
-- `deps/eh_os_contract/packages/eh_os_contract/docs/refusals.md`: what will not compile, each refusal by its code;
-- `deps/eh_os_contract/packages/eh_os_contract/docs/rules.md`: what `mix eh_os_contract.check` reports, each finding by name;
-- `deps/eh_os_contract/packages/eh_os_contract/docs/authorization.md`: how `by:` becomes the capabilities EHOS grants;
-- `deps/eh_os_contract/packages/eh_os_contract/docs/dsl/contract-dsl.md` and `dsl/domain-dsl.md` beside it: every key of both
+- `deps/ehos_contract/packages/ehos_contract/docs/contract.md`: how to write a domain and a contract;
+- `deps/ehos_contract/packages/ehos_contract/docs/refusals.md`: what will not compile, each refusal by its code;
+- `deps/ehos_contract/packages/ehos_contract/docs/rules.md`: what `mix ehos_contract.check` reports, each finding by name;
+- `deps/ehos_contract/packages/ehos_contract/docs/authorization.md`: how `by:` becomes the capabilities EHOS grants;
+- `deps/ehos_contract/packages/ehos_contract/docs/dsl/contract-dsl.md` and `dsl/domain-dsl.md` beside it: every key of both
   DSLs.
 
 The rules:
@@ -36,22 +36,32 @@ The rules:
 - **A command is a capability.** Its `by:` names the actors the process allows, and no wider: the
   command becomes the capability `<domain>.<command>` that EHOS grants, and a `:human` actor the
   role `<domain>.<actor>`.
-- **What leaves the application is a publication**, named under the domain's name and versioned
-  (`<domain>.entry.recorded.v1`). Whoever consumes it depends on it, so a new shape is a new
-  version, never a change in place.
-- **Every command has a test** that dispatches it with a credential (`EhOsContract.Auth.Testing`),
+- **What leaves the application is a publication.** The library names it from the domain's name,
+  the publication and its `version:` (`<domain>.entry_recorded.v1`). Whoever consumes it depends
+  on it, so a field removed or changed raises `version:`, never a change in place.
+- **What an AI assistant sees is the domain's default** (`EhosContract.Assistant`), unless a
+  contract answers for itself in its own module, to open, hide, feature or give guidance; only a
+  contract features a capability. A domain that does not implement it keeps every capability
+  hidden, and opening them is the team's decision. The domain `ehos_app` writes with `--example`
+  lists each command, query and recorded event, and the person confirms each command and
+  recording. A query is never confirmed: hide, in its contract, a query whose answer the person
+  should not give to an assistant. `mix ehos_contract.assistant` writes what is open. Opening a
+  capability does not authorize it: the credential still decides each call.
+- **Every command has a test** that dispatches it with a credential (`EhosContract.Auth.Testing`),
   and every invariant a `rejected` scenario.
 - **A deployed contract has history**: every stored event is read again with today's
   declaration. Renaming or removing an event or one of its fields, changing a field's type, a
   unit's `identity` or the contract's `id:` leaves stored events unreadable; adding an optional
   field does not. A change that does the first says so in its pull request, and what becomes of
   the stored events.
-- **`eh_os_contract.lock` records every event's fields**, and `mix eh_os_contract.schema --check`
-  fails on a change old rows would not read. Such a change raises the event's `schema_version`
-  and adds its `upcast` step; then `mix eh_os_contract.schema` records it, and the lock is
-  committed with the change.
-- **`mix eh_os_contract.check` passes with no finding.** It runs in `mix precommit`, beside the
-  schema check.
+- **`ehos_contract.lock` records the fields of every event and publication**, and
+  `mix ehos_contract.schema --check` fails on a change old rows would not read, and on a field a
+  publication removes or changes at the same `version:`. A change to an event raises its
+  `schema_version` and adds its `upcast` step; a change to a publication raises its `version:`.
+  Then `mix ehos_contract.schema` records it, and the lock is committed with the change.
+- **`mix ehos_contract.check` passes with no finding**, except the notice
+  `capabilities-without-assistant` while the team keeps its capabilities hidden. It runs in
+  `mix precommit`, beside the schema check.
 <!-- /ehos_app:contracts -->
 
 ## This application's contracts

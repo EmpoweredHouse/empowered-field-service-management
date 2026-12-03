@@ -18,7 +18,7 @@ defmodule KestrowFieldService.Processes.OrderToInstallation do
   (`KestrowFieldService.Fulfilment.WorkingHours`).
   """
 
-  use EhOsContract.Process,
+  use EhosContract.Process,
     id: "kestrow-field-service.order_to_installation",
     domain: KestrowFieldService.Domain,
     label: "An order, from its handover by Sales to installed on site",

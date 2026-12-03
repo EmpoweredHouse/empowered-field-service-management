@@ -2,7 +2,7 @@ defmodule KestrowFieldServiceWeb.Pages do
   @moduledoc """
   What the pages' tests share: the design's demo data recorded as the seed records it, and a
   browser signed in as a person of a role, with every capability the domain grants that role,
-  through `EhOsContract.Auth.Testing.sign_in/3`, so the page reads the person as the
+  through `EhosContract.Auth.Testing.sign_in/3`, so the page reads the person as the
   `:signed_in` pipeline does.
   """
 
@@ -11,8 +11,8 @@ defmodule KestrowFieldServiceWeb.Pages do
 
   import Phoenix.ConnTest, only: [init_test_session: 2]
 
-  alias EhOsContract.{Model, Registry}
-  alias EhOsContract.Auth.{Session, Testing}
+  alias EhosContract.{Model, Registry}
+  alias EhosContract.Auth.{Session, Testing}
   alias KestrowFieldService.Seed.Story
 
   @doc """
@@ -37,7 +37,7 @@ defmodule KestrowFieldServiceWeb.Pages do
   a timer the story leaves waiting, such as a window still ahead of its present, stays waiting.
   A test that seeded the story drains with it.
   """
-  @spec drain_story() :: EhOsContract.Testing.drained()
+  @spec drain_story() :: EhosContract.Testing.drained()
   def drain_story, do: KestrowFieldService.DataCase.drain(at: Story.present(:full))
 
   @doc "Signs `conn`'s browser in as `subject`, holding every capability the domain grants `role`."

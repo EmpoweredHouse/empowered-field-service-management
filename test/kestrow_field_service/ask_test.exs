@@ -2,7 +2,7 @@ defmodule KestrowFieldService.AskTest do
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowFieldService.DataCase, async: false
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
   alias KestrowFieldService.Ask
   alias KestrowFieldService.Contracts.Workforce
   alias KestrowFieldService.Contracts.Workforce.Commands.RegisterInstaller
@@ -20,7 +20,7 @@ defmodule KestrowFieldService.AskTest do
 
       for name <- Enum.shuffle(names) do
         {:ok, _receipt} =
-          EhOsContract.dispatch(
+          EhosContract.dispatch(
             Workforce,
             %RegisterInstaller{installer_id: Ecto.UUID.generate(), name: name, region: :north},
             actor: Actor.system(:sample_data)

@@ -6,7 +6,7 @@ defmodule KestrowFieldServiceWeb.TimelineLive do
   """
   use KestrowFieldServiceWeb, :live_view
 
-  alias EhOsContract.Auth.Session
+  alias EhosContract.Auth.Session
   alias KestrowFieldService.{OrderView, Shell}
   alias KestrowFieldServiceWeb.{Orders, Reschedule, TimelineComponents}
 

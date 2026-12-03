@@ -1,17 +1,19 @@
 import Config
 
-config :eh_os_contract_auth,
+config :ehos_contract, bus: {EhosContract.Bus.Local, []}
+
+config :ehos_contract_auth,
   issuer: "https://ehos.localhost",
   audience: "kestrow-field-service/dev",
   development: true,
-  people_directory: EhOsContract.Auth.People.Directory.Static,
-  granter: EhOsContract.Auth.Grants.Local,
-  mail_sender: EhOsContract.Auth.Mail.Local
+  people_directory: EhosContract.Auth.People.Directory.Static,
+  granter: EhosContract.Auth.Grants.Local,
+  mail_sender: EhosContract.Auth.Mail.Local
 
 # The people of the demo's story under the ids `KestrowFieldService.Seed.Story.people/0` gives
 # them, so a page names whoever signs in at /dev/sign-in as one of them, and whoever the data
 # loaded through /api names (docs/demo-data.md). All made up.
-config :eh_os_contract_auth, EhOsContract.Auth.People.Directory.Static,
+config :ehos_contract_auth, EhosContract.Auth.People.Directory.Static,
   people: [
     %{
       id: "6f1c2a90-4e7b-4d21-8c3a-5e9d00000001",

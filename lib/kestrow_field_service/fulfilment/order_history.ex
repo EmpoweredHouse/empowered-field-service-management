@@ -184,7 +184,7 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
   defp taken_in(%OrderAccepted{quote_reference: nil}, :received), do: :direct_order
   defp taken_in(_event, fact), do: fact
 
-  defp actor(%EhOsContract.Actor{} = actor), do: EhOsContract.Actor.label(actor)
+  defp actor(%EhosContract.Actor{} = actor), do: EhosContract.Actor.label(actor)
   defp actor(label), do: label
 
   defp last_window(order_id) do
@@ -211,5 +211,5 @@ defmodule KestrowFieldService.Fulfilment.OrderHistory do
     |> repo().one()
   end
 
-  defp repo, do: EhOsContract.Config.fetch!(:repo)
+  defp repo, do: EhosContract.Config.fetch!(:repo)
 end

@@ -15,7 +15,7 @@ defmodule KestrowFieldService.Contracts.Orders do
 
   # The id types every event this contract records ("kestrow-field-service.orders.<event>"):
   # renaming it later leaves the log's earlier rows unread as those events.
-  use EhOsContract.Contract,
+  use EhosContract.Contract,
     domain: KestrowFieldService.Domain,
     context: :fulfilment,
     id: "kestrow-field-service.orders"

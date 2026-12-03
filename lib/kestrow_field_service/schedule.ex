@@ -10,7 +10,7 @@ defmodule KestrowFieldService.Schedule do
   `region` keeps the orders of one region, by the postcode's (`order_progress`'s `region`).
   """
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
   alias KestrowFieldService.{Ask, Clock}
 
   @doc "The schedule now, of every region or of `region` (`:north`, `:midlands`)."

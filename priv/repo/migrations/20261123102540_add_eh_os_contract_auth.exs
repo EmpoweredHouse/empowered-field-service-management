@@ -1,7 +1,7 @@
-defmodule KestrowFieldService.Repo.Migrations.AddEhOsContractAuth do
+defmodule KestrowFieldService.Repo.Migrations.AddEhosContractAuth do
   use Ecto.Migration
 
-  def up, do: EhOsContract.Auth.Migrations.up(version: 3)
+  def up, do: EhosContract.Auth.Migrations.up(version: 3)
 
-  def down, do: EhOsContract.Auth.Migrations.down()
+  def down, do: EhosContract.Auth.Migrations.down()
 end

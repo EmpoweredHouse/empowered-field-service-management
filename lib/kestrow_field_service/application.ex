@@ -19,13 +19,14 @@ defmodule KestrowFieldService.Application do
       KestrowFieldServiceWeb.Telemetry,
       KestrowFieldService.Repo,
       {Oban, Application.fetch_env!(:kestrow_field_service, Oban)},
-      EhOsContract,
-      {EhOsContract.Auth, Application.get_env(:kestrow_field_service, EhOsContract.Auth, [])},
+      KestrowFieldService.InMemoryBus,
+      EhosContract,
+      {EhosContract.Auth, Application.get_env(:kestrow_field_service, EhosContract.Auth, [])},
       {KestrowFieldService.SignIn,
-       Application.get_env(:kestrow_field_service, EhOsContract.Auth.SignIn, [])},
-      {EhOsContract.Auth.Development, [url: "http://localhost:4000"]},
+       Application.get_env(:kestrow_field_service, EhosContract.Auth.SignIn, [])},
+      {EhosContract.Auth.Development, [url: "http://localhost:4000"]},
       # Its own credential at EHOS, to read the people, where EHOS gives it one.
-      workload(Application.get_env(:eh_os_contract_auth, :workload)),
+      workload(Application.get_env(:ehos_contract_auth, :workload)),
       KestrowFieldServiceWeb.Health,
       {DNSCluster,
        query: Application.get_env(:kestrow_field_service, :dns_cluster_query) || :ignore},
@@ -44,7 +45,7 @@ defmodule KestrowFieldService.Application do
 
   # Without it, development and tests read the people `people_directory` names instead.
   defp workload(nil), do: nil
-  defp workload(_configured), do: EhOsContract.Auth.Workload
+  defp workload(_configured), do: EhosContract.Auth.Workload
 
   # Tell Phoenix to update the endpoint configuration
   # whenever the application is updated.

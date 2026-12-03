@@ -43,18 +43,7 @@ ENV MIX_ENV="prod"
 
 # install mix dependencies
 COPY mix.exs mix.lock ./
-# eh_os_contract and ehos_design are read from private repositories, with a GitHub token
-# passed as the build secret `github_token`. It reaches this step alone and no layer of
-# the image:
-#
-#     docker build --secret id=github_token,env=GITHUB_TOKEN .
-RUN --mount=type=secret,id=github_token,required=true \
-  GIT_CONFIG_COUNT=2 \
-  GIT_CONFIG_KEY_0="url.https://x-access-token:$(cat /run/secrets/github_token)@github.com/EmpoweredHouse/eh-os-contract.insteadOf" \
-  GIT_CONFIG_VALUE_0="https://github.com/EmpoweredHouse/eh-os-contract" \
-  GIT_CONFIG_KEY_1="url.https://x-access-token:$(cat /run/secrets/github_token)@github.com/EmpoweredHouse/ehos-tools.insteadOf" \
-  GIT_CONFIG_VALUE_1="https://github.com/EmpoweredHouse/ehos-tools" \
-  mix deps.get --only $MIX_ENV
+RUN mix deps.get --only $MIX_ENV
 RUN mkdir config
 
 # copy compile-time config files before we compile dependencies

@@ -10,7 +10,7 @@ defmodule KestrowFieldServiceWeb.InboxLive do
   """
   use KestrowFieldServiceWeb, :live_view
 
-  alias EhOsContract.Auth.Session
+  alias EhosContract.Auth.Session
   alias KestrowFieldService.Inbox
   alias KestrowFieldServiceWeb.{InboxComponents, Orders}
 

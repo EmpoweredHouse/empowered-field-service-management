@@ -2,7 +2,7 @@ defmodule KestrowFieldServiceWeb.SignedIn do
   @moduledoc """
   The person on a page of the application's shell. The router's `:signed_in` pipeline has sent a
   visitor to sign in before the first render; on the socket, `on_mount(:person, …)` reads the
-  person again from the session (`EhOsContract.Auth.Session.actor/2`), sends one whose sign-in
+  person again from the session (`EhosContract.Auth.Session.actor/2`), sends one whose sign-in
   ended to sign in, and assigns who they are, the session a page asks the actor of again on each
   command, and the sidebar's counts.
 
@@ -13,7 +13,7 @@ defmodule KestrowFieldServiceWeb.SignedIn do
   import Phoenix.Component, only: [assign: 3]
   import Phoenix.LiveView, only: [redirect: 2]
 
-  alias EhOsContract.Auth.Session
+  alias EhosContract.Auth.Session
   alias KestrowFieldService.People
   alias KestrowFieldService.Shell
 

@@ -35,7 +35,7 @@ defmodule KestrowFieldService.Workforce.InstallersQuery do
     end
   end
 
-  defp repo, do: EhOsContract.Config.fetch!(:repo)
+  defp repo, do: EhosContract.Config.fetch!(:repo)
 end
 
 defmodule KestrowFieldService.Workforce.ExpiringQualificationsQuery do
@@ -58,7 +58,7 @@ defmodule KestrowFieldService.Workforce.ExpiringQualificationsQuery do
     until = Date.add(from, params.within_days || @default_days)
 
     from(r in Row, order_by: [r.name, r.installer_id])
-    |> EhOsContract.Config.fetch!(:repo).all()
+    |> EhosContract.Config.fetch!(:repo).all()
     |> Enum.filter(fn row ->
       Enum.any?(row.qualifications, &between?(&1.valid_until, from, until))
     end)
