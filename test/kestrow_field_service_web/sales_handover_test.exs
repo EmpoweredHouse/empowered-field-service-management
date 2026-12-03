@@ -39,7 +39,8 @@ defmodule KestrowFieldServiceWeb.SalesHandoverTest do
     }
   end
 
-  defp take(message), do: Inbox.take(Enum.find(Implementations.inboxes(), &(&1.key == @inbox)), message)
+  defp take(message),
+    do: Inbox.take(Enum.find(Implementations.inboxes(), &(&1.key == @inbox)), message)
 
   # Each test starts with an empty log, so every order accepted is the one it hands over.
   defp accepted do
