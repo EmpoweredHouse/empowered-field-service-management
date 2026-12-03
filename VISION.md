@@ -78,9 +78,9 @@ owns it and approves its contracts, `workforce`, `orders` and `kitting` in
 - **The warehouse** marks each kit line in stock, ordered or received. A kit shown ready before
   the window opens tells it the work is done.
 - **Installers** report from site: on site, the site not ready (and why), installed.
-- **Sales** hands orders over and reads where they stand, as `sales_coordinator`
-  ([docs/integration.md](docs/integration.md)). An estimate before the quote, and a stage after,
-  without a phone call.
+- **Sales** hands orders over as an event it publishes, and reads where they stand as
+  `sales_coordinator` ([docs/integration.md](docs/integration.md)). An estimate before the quote,
+  and a stage after, without a phone call.
 
 ## Principles
 
@@ -115,5 +115,5 @@ owns it and approves its contracts, `workforce`, `orders` and `kitting` in
 - **A warning before a certificate expires**, as an event, not only a query.
 - **The promise to install within the window** counts from its first day for at most 14 days,
   since a promise cannot yet end at a time an event names ([docs/platform-issues.md](docs/platform-issues.md)).
-- **Events between the two applications**, once EHOS carries them: then Sales would publish an
-  accepted order instead of calling as a person.
+- **Sales calls as itself**, once EHOS issues an application a credential of its own, for the
+  estimate and the order's progress it still asks as the person signed in there.

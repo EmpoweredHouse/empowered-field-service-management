@@ -75,10 +75,13 @@ across three contracts. Kestrow's head of installation owns it and approves them
 | `orders.ex` | fulfilment | an order from Sales to installed: its window, its crew (`crew_booking`), reports from site; the estimate |
 | `kitting.ex` | fulfilment | stock counts, and a kit line per SKU of each order |
 
-- **Nothing is published.** Sales reaches this application through `sales_coordinator`'s three
-  capabilities ([docs/integration.md](../../../docs/integration.md)); a change to `accept_order`'s
-  fields, `estimate_installation_window`'s or `order_status`'s params or rows, or that role's
-  `by:` is a change to that interface, agreed with Sales first.
+- **Nothing is published; one event is taken.** `orders` subscribes to Sales' hand-over,
+  `kestrow-sales.order_handed_over.v1`, and its policy `accept_handed_over_orders` issues
+  `accept_order` with the event's fields. Sales calls `sales_coordinator`'s two queries, and the
+  role keeps `accept_order` too ([docs/integration.md](../../../docs/integration.md)). A change to
+  the fields the subscription reads, to `accept_order`'s, to `estimate_installation_window`'s or
+  `order_status`'s params or rows, or to that role's `by:` is a change to that interface, agreed
+  with Sales first; keep the subscription's `as:`, which names its inbox on the bus.
 - **Workforce is upstream of fulfilment** (`customer_supplier`): `orders` consumes its events and
   reads them `:at_least_once`; nothing in workforce knows of orders.
 - **`orders` and `kitting` consume each other**, in the same context: kitting opens a kit from

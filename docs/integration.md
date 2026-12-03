@@ -1,21 +1,53 @@
 # Integration with Sales
 
-What `kestrow-sales` may call here, and what it gets back. Field service owns this interface: the
-code that serves it is `lib/kestrow_field_service/contracts/orders.ex`, and
-`test/kestrow_field_service_web/sales_api_test.exs` calls it the way Sales does.
+What `kestrow-sales` hands over here, what it may call, and what it gets back. Field service owns
+this interface: the code that serves it is `lib/kestrow_field_service/contracts/orders.ex`;
+`test/kestrow_field_service_web/sales_handover_test.exs` takes the hand-over as Sales publishes
+it, and `test/kestrow_field_service_web/sales_api_test.exs` makes the calls the way Sales does.
+
+## How an order reaches field service
+
+Once the customer accepts a quote, Sales publishes the order as an integration event,
+`kestrow-sales.order_handed_over.v1`, through its bus proxy, and field service subscribes to it.
+The orders contract takes it into its inbox, whose policy `accept_handed_over_orders` issues
+`accept_order` with the event's fields as they are: the order taken from the event is the order
+Sales' call made (below, "`accept_order`"), numbered and kitted the same way. Sales needs nothing
+back: `order_status`, by its own `order_id`, says when field service has taken the order.
+
+- **The fields are `accept_order`'s**, by the same names and values: `order_id`,
+  `quote_reference`, `customer_name`, `site_address`, `postcode`, `requested_from`,
+  `requested_to` and `lines`. Field service reads all of them; Sales' publication carries them on
+  every hand-over.
+- **One order, however often it comes.** Sales keys the message on `order_id`, so the inbox drops
+  a delivery it took; past the inbox, the installation accepts the same order again with no
+  event.
+- **A refusal is an answer.** An order `accept_order` refuses (below) is taken off the bus and
+  recorded nowhere; `order_status` keeps answering `{"row": null}`, which Sales shows as not yet
+  taken.
+- **A message whose fields do not fit**, a qualification code field service does not know say,
+  is not taken, and the bus delivers it again until its limit. So a new code is agreed here
+  first, as a change to this interface.
+- **Only what Sales publishes after the subscription is in force arrives**: an order Sales
+  handed over before it was deployed is not sent again.
+- **Field service needs from EHOS** the grant of `kestrow-sales.order_handed_over.subscribe`, in
+  each environment, which the manifest asks for (`needs.subscribes`), and `EHOS_BUS_URL`, the
+  address of its bus proxy, which `config/runtime.exs` reads.
 
 ## How Sales calls
 
-No event crosses between two applications on EHOS yet, and no application calls another as
-itself. So Sales calls as the person signed in there, with the credential EHOS issues for this
-application (`EhosContract.Auth.Session.credential/3` on Sales' side), and that person holds the
-role `kestrow-field-service.sales_coordinator`. The role grants three capabilities and no more:
+No application on EHOS calls another as itself yet. So Sales calls as the person signed in there,
+with the credential EHOS issues for this application (`EhosContract.Auth.Session.credential/3` on
+Sales' side), and that person holds the role `kestrow-field-service.sales_coordinator`. Sales calls
+two capabilities:
 
 | Capability | Kind | What for |
 | --- | --- | --- |
 | `kestrow-field-service.estimate_installation_window` | query | before the customer accepts a quote |
-| `kestrow-field-service.accept_order` | command | once the customer accepts it |
 | `kestrow-field-service.order_status` | query | after, to show where the order stands |
+
+The role still grants `kestrow-field-service.accept_order`, which Sales called before the
+hand-over was an event, and which a planner calls for a direct order: its `by:` is part of this
+interface, so it changes only once Sales agrees.
 
 - **A command** is `POST /api/commands/<capability>`, with `content-type: application/json` and
   its fields as a JSON object. `x-correlation-id`, a UUID, follows one piece of work across both
@@ -40,8 +72,9 @@ role `kestrow-field-service.sales_coordinator`. The role grants three capabiliti
 
 ## `accept_order`
 
-Hands an order over once the customer accepted the quote. The order is then field service's; the
-dates in it are the customer's request, not a commitment.
+Hands an order over once the customer accepted the quote: issued by the hand-over's policy with
+the event's fields, and called by a planner for a direct order. The order is then field service's;
+the dates in it are the customer's request, not a commitment.
 
 | Field | Type | |
 | --- | --- | --- |
@@ -94,10 +127,10 @@ quantity` of each SKU, summed over the order's lines.
 ```
 
 - **Field service numbers the order** as it accepts it, in acceptance order: `KO-0093`. The
-  receipt does not carry it; `order_status` does, as `order_reference`, from the moment
-  `accept_order` answers. Sales shows that number, never one of its own.
-- **Idempotent on `order_id`.** The same order sent again under a new key, field for field, is
-  accepted with no event (`"events": []`). Another order under an `order_id` already accepted is
+  receipt does not carry it; `order_status` does, as `order_reference`, from the moment the order
+  is accepted. Sales shows that number, never one of its own.
+- **Idempotent on `order_id`.** The same order sent again under a new key, or handed over again,
+  field for field, is accepted with no event (`"events": []`). Another order under an `order_id` already accepted is
   refused, `accepted_order_unchanged`: an order changes here, not by sending it again.
 - **Refused** `order_has_lines` with no line, `quantities_at_least_one` for a line or a component
   of quantity 0, `figures_within_reason` for more than 1,000 units of a line or a component, a
@@ -186,6 +219,13 @@ back, and its timestamp stays.
 
 ## Decisions
 
+- **The hand-over is an event; the estimate and the order's progress stay calls** (the user, 3
+  December 2026, eh-os#2072). Sales publishes the order it hands over and needs nothing back:
+  `order_status` gives the number and where the order stands. The subscription's policy issues
+  the same `accept_order`, so the event and a call make one order and the order has one decision.
+  Rejected: an event of its own on the order (`order_handed_over` in field service's log), which
+  would record the same fact twice; and publishing the order's stages back to Sales, which waits
+  for Sales to want it.
 - **One `accept_order` with typed lines**, not a header, a command per line and a submit: the
   contract types a list of structured values (`{:list, :order_line}`), each line and its
   components checked when the order arrives, so an order is accepted whole or not at all.
