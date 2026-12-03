@@ -8,7 +8,7 @@ code that serves it is `lib/kestrow_field_service/contracts/orders.ex`, and
 
 No event crosses between two applications on EHOS yet, and no application calls another as
 itself. So Sales calls as the person signed in there, with the credential EHOS issues for this
-application (`EhOsContract.Auth.Session.credential/3` on Sales' side), and that person holds the
+application (`EhosContract.Auth.Session.credential/3` on Sales' side), and that person holds the
 role `kestrow-field-service.sales_coordinator`. The role grants three capabilities and no more:
 
 | Capability | Kind | What for |

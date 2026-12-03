@@ -30,8 +30,8 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
   `Schedule`, `Load`, `Operations`, which ask the contracts' queries and `Planning`'s views
   through `KestrowFieldService.Ask`. The copy (sentences, dates, "1 day late") is the web
   layer's, in each page's `*Components` module and `KestrowFieldServiceWeb.Format`.
-- **A command** goes through the context to `EhOsContract.call/3` with the actor
-  `EhOsContract.Auth.Session.actor/2` gives on that event, the form's params as sent and a fresh
+- **A command** goes through the context to `EhosContract.call/3` with the actor
+  `EhosContract.Auth.Session.actor/2` gives on that event, the form's params as sent and a fresh
   idempotency key per form. `KestrowFieldService.Ask.command/5` stamps it at the time
   `KestrowFieldService.Clock` gives, the one the page chose its dates by. A refusal is said in one sentence where the action was.
   A window's first or last day on a weekend or one of England's bank holidays is refused in the
@@ -74,8 +74,8 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
   page reads "today" from, so the contract judges a window the page offered against the same
   day. In production that clock is the real time, so nothing changes there; in a test it is the
   time the test fixed (TESTING.md), so a page test that confirms the story's windows passes on
-  any day. Rejected: `ClockImpl` reading `EhOsContract.Clock.now/0`, as Sales' does, since the
-  production seed runs inside `EhOsContract.Clock.at/2` and the application would then decide by
+  any day. Rejected: `ClockImpl` reading `EhosContract.Clock.now/0`, as Sales' does, since the
+  production seed runs inside `EhosContract.Clock.at/2` and the application would then decide by
   the story's time at seed time; and page tests choosing dates from the real day, which would
   leave the pages' story drawn at a moving today.
 - **The way out is in the shell's sidebar**, a menu on the person (their access, sign out),

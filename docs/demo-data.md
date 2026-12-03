@@ -135,7 +135,7 @@ does not name, and everyone while EHOS refuses, has no name, and a page shows th
 - **One story, two ways in.** The seed and the load share `Story.steps/1`, so the demo's data is
   written once and the load is the seed's own steps. Rejected: a fixture file the load reads,
   which the seed would not follow.
-- **The seed moves the story to now** (`EhOsContract.Clock.at/2`), as Sales' does, so the apps'
+- **The seed moves the story to now** (`EhosContract.Clock.at/2`), as Sales' does, so the apps'
   histories meet and nothing is in the future. It is bounded so that no site report leaves its
   window. Rejected: the story's own times, which put the history in the future when seeded before
   25 November. Also rejected: an unbounded move, which seeded a day early puts KO-0089's crew on

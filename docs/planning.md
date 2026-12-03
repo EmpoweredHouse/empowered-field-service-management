@@ -72,10 +72,10 @@ log began shows nothing booked.
 
 ## Promises
 
-The verdicts are the engine's own (`EhOsContract.Trace.evaluate/3`), the ones its conformance
+The verdicts are the engine's own (`EhosContract.Trace.evaluate/3`), the ones its conformance
 report counts: `pending`, `satisfied` by `eventually` or `or_else`, `violated`, `suspended`. A
 period judges each run whose `from` falls in it, on the events of the period only, as the report
-does ([conformance.md](../deps/eh_os_contract/packages/eh_os_contract/docs/conformance.md)).
+does ([conformance.md](../deps/ehos_contract/packages/ehos_contract/docs/conformance.md)).
 
 The answer's verdict is the exception. It is due four working hours after the handover
 (`Fulfilment.WorkingHours.answer_due/1`), and the engine's window for it is five days, the longest
