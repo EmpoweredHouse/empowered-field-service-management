@@ -19,7 +19,8 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
     `2026-11-25T10:13:00Z` for the inbox at 10:14, with KO-0093 handed over and not answered.
   - `--remote` lets it load an address other than this machine's; without it the task refuses.
   - `--dev` signs in as each of the story's people through the development sign-in of a
-    `mix phx.server` on this machine, with the `EHOS_CONTRACT_DEV_TOKEN` it printed, instead of
+    `mix phx.server` on this machine, with its token as `EHOS_CONTRACT_DEV_TOKEN` (the address
+    in `_build/dev/ehos_contract_auth/dev_sign_in` carries it), instead of
     the credentials above: each under the id `Story.people/0` gives them, which `config/dev.exs`
     names.
 
@@ -93,7 +94,10 @@ defmodule Mix.Tasks.KestrowFieldService.Load do
   defp tokens(keys, true, url) do
     dev_token =
       present("EHOS_CONTRACT_DEV_TOKEN") ||
-        Mix.raise("--dev needs EHOS_CONTRACT_DEV_TOKEN, which mix phx.server printed at start")
+        Mix.raise(
+          "--dev needs EHOS_CONTRACT_DEV_TOKEN, the token in the address " <>
+            "_build/dev/ehos_contract_auth/dev_sign_in holds while mix phx.server runs"
+        )
 
     people = Map.new(Story.people(), &{&1.key, &1})
     Map.new(keys, &{&1, dev_credential(url, dev_token, Map.fetch!(people, &1))})

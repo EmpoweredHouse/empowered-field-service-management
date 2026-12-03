@@ -142,9 +142,9 @@ defmodule KestrowFieldService.Domain do
     )
   end
 
-  # The role Sales calls this application as, on behalf of the person signed in there: no event
-  # crosses between two applications on EHOS yet. It may do what docs/integration.md lists, and no
-  # more.
+  # The role Sales calls this application as, on behalf of the person signed in there, since no
+  # application calls another as itself on EHOS yet; the hand-over itself arrives as Sales' event.
+  # It may do what docs/integration.md lists, and no more.
   actor :sales_coordinator, :human, "Sales coordinator", context: :fulfilment do
     responsibility(:hand_over_orders, "Hands over each order the customer accepted")
   end

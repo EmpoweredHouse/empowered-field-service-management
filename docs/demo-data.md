@@ -105,7 +105,7 @@ ecto.reset` first), `--dev` signs in as each person through the development sign
 
 ```bash
 export KESTROW_LOAD_URL=http://localhost:4100
-export EH_OS_CONTRACT_DEV_TOKEN=…   # as mix phx.server printed it
+export EHOS_CONTRACT_DEV_TOKEN=…   # the token in the address cat _build/dev/ehos_contract_auth/dev_sign_in shows
 MIX_ENV=test mix kestrow_field_service.load --dev
 ```
 
