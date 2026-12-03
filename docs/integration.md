@@ -25,8 +25,9 @@ back: `order_status`, by its own `order_id`, says when field service has taken t
   recorded nowhere; `order_status` keeps answering `{"row": null}`, which Sales shows as not yet
   taken.
 - **A message whose fields do not fit**, a qualification code field service does not know say,
-  or a component's `sku` empty or longer than 255 bytes (an id here), is not taken, and the bus delivers it again until its limit. So a new code is agreed here
-  first, as a change to this interface.
+  or a component's `sku` empty or longer than 255 bytes (an id here), is not taken, and the bus
+  delivers it again until its limit. So a new code is agreed here first, as a change to this
+  interface.
 - **Only what Sales publishes after the subscription is in force arrives**: an order Sales
   handed over before it was deployed is not sent again.
 - **Field service needs from EHOS** the grant of `kestrow-sales.order_handed_over.subscribe`, in
