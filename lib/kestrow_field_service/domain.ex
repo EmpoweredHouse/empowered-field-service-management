@@ -5,7 +5,7 @@ defmodule KestrowFieldService.Domain do
 
   Its `name` is the application's name in EHOS, so its capabilities are
   `kestrow-field-service.<command or query>` and its roles `kestrow-field-service.<actor>`. The
-  vocabulary is in `deps/eh_os_contract/packages/eh_os_contract/docs/contract.md`.
+  vocabulary is in `deps/ehos_contract/packages/ehos_contract/docs/contract.md`.
 
   - **Workforce** knows the installers: who they are (a name and a region, nothing more), the
     qualifications they hold and until when, and the days they cannot work.
@@ -14,7 +14,7 @@ defmodule KestrowFieldService.Domain do
     reports from site. It learns from workforce, never the other way round.
   """
 
-  use EhOsContract.Domain, name: :"kestrow-field-service", language: :en
+  use EhosContract.Domain, name: :"kestrow-field-service", language: :en
 
   subdomain(:installation, "Installation", type: :core)
   subdomain(:installer_workforce, "Installer workforce", type: :supporting)
@@ -142,9 +142,9 @@ defmodule KestrowFieldService.Domain do
     )
   end
 
-  # The role Sales calls this application as, on behalf of the person signed in there: no event
-  # crosses between two applications on EHOS yet. It may do what docs/integration.md lists, and no
-  # more.
+  # The role Sales calls this application as, on behalf of the person signed in there, since no
+  # application calls another as itself on EHOS yet; the hand-over itself arrives as Sales' event.
+  # It may do what docs/integration.md lists, and no more.
   actor :sales_coordinator, :human, "Sales coordinator", context: :fulfilment do
     responsibility(:hand_over_orders, "Hands over each order the customer accepted")
   end

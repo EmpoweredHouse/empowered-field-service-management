@@ -11,7 +11,7 @@ defmodule KestrowFieldService.Inbox do
   `propose_window` as the person.
   """
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
   alias KestrowFieldService.{Ask, Clock, Planning, Record, WorkingDays}
   @record_weeks 12
 
@@ -54,7 +54,7 @@ defmodule KestrowFieldService.Inbox do
 
   @doc "Confirms the window `from`..`to` for `order_id` (`confirm_window`), under `key`."
   @spec confirm(Actor.t(), String.t(), Date.t(), Date.t(), String.t()) ::
-          {:ok, EhOsContract.Receipt.t()} | {:error, term()}
+          {:ok, EhosContract.Receipt.t()} | {:error, term()}
   def confirm(%Actor{} = actor, order_id, %Date{} = from, %Date{} = to, key) do
     params = %{"window_from" => Date.to_iso8601(from), "window_to" => Date.to_iso8601(to)}
     Ask.command(actor, "confirm_window", params, %{order_id: order_id}, key)
@@ -70,7 +70,7 @@ defmodule KestrowFieldService.Inbox do
   whichever command refused.
   """
   @spec propose(Actor.t(), String.t(), map(), String.t()) ::
-          {:ok, EhOsContract.Receipt.t()} | {:error, term()}
+          {:ok, EhosContract.Receipt.t()} | {:error, term()}
   def propose(%Actor{} = actor, order_id, params, key) when is_map(params) do
     data = %{order_id: order_id}
     window = Map.take(params, ["window_from", "window_to"])

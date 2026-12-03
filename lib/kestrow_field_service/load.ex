@@ -17,7 +17,7 @@ defmodule KestrowFieldService.Load do
   the person signed in: only a planner may ask them all.
   """
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
   alias KestrowFieldService.{Ask, Clock, Crews, Planning, Schedule}
 
   @weeks 8

@@ -1,7 +1,7 @@
 defmodule KestrowFieldServiceWeb.ShellTest do
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowFieldServiceWeb.ConnCase, async: false
-  use EhOsContract.Auth.Testing
+  use EhosContract.Auth.Testing
 
   import Phoenix.LiveViewTest
   import KestrowFieldServiceWeb.Pages

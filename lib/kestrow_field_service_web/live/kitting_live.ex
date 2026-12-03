@@ -7,7 +7,7 @@ defmodule KestrowFieldServiceWeb.KittingLive do
   """
   use KestrowFieldServiceWeb, :live_view
 
-  alias EhOsContract.Auth.Session
+  alias EhosContract.Auth.Session
   alias KestrowFieldService.{Kits, People}
   alias KestrowFieldServiceWeb.KittingComponents
 

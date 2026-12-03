@@ -6,7 +6,7 @@ defmodule KestrowFieldServiceWeb.OrderLive do
   """
   use KestrowFieldServiceWeb, :live_view
 
-  alias EhOsContract.Auth.Session
+  alias EhosContract.Auth.Session
   alias KestrowFieldService.{OrderView, Shell}
   alias KestrowFieldServiceWeb.{OrderComponents, Orders, Reschedule}
 

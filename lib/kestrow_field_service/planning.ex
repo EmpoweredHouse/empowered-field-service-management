@@ -1,21 +1,21 @@
 defmodule KestrowFieldService.Planning do
   @moduledoc """
   The pages' door onto the planner's views of crews and promises. Each function asks the
-  contracts' queries as the person signed in, through `EhOsContract.call/3`, so the engine asks
+  contracts' queries as the person signed in, through `EhosContract.call/3`, so the engine asks
   whether they may first: the crew views read `installers` and `schedule_board`, which only a
   planner may ask both of, and the promise views `order_status` or `schedule_board`. A person
   without them gets `{:error, :missing_capability}`, as from the query.
 
   `KestrowFieldService.Fulfilment.Plan` computes the crew views from those rows, by the rules
   docs/planning.md states. The promise views are the engine's own verdicts for each run
-  (`EhOsContract.Trace.evaluate/3`), the ones its conformance report counts, but for the answer's:
+  (`EhosContract.Trace.evaluate/3`), the ones its conformance report counts, but for the answer's:
   it is due four working hours after the handover (`WorkingHours.answer_due/1`), which the
   engine's fixed window does not count, so it is judged here by that hour.
 
   None of these is a query of the contract: each is computed from queries that are, for a page.
   """
 
-  alias EhOsContract.{Actor, Trace}
+  alias EhosContract.{Actor, Trace}
   alias KestrowFieldService.Clock
   alias KestrowFieldService.Fulfilment.{Plan, WorkingHours}
   alias KestrowFieldService.Processes.OrderToInstallation
@@ -120,7 +120,7 @@ defmodule KestrowFieldService.Planning do
   end
 
   defp ask(actor, query, params),
-    do: EhOsContract.call({:query, "kestrow-field-service." <> query}, params, actor: actor)
+    do: EhosContract.call({:query, "kestrow-field-service." <> query}, params, actor: actor)
 
   defp references(board),
     do:
@@ -133,7 +133,7 @@ defmodule KestrowFieldService.Planning do
 
   # The key the engine files an order's run under, which `Trace.evaluate/3` names a run by. No
   # public function of the engine gives it (docs/platform-issues.md).
-  defp run_key(order_id), do: EhOsContract.Key.join([@process, order_id])
+  defp run_key(order_id), do: EhosContract.Key.join([@process, order_id])
 
   # The verdicts of `promise`, each with the order its run is of, from `orders`, run key to id.
   defp evaluate(promise, orders, opts) do

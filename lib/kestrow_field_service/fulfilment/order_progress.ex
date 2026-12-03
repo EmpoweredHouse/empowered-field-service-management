@@ -229,11 +229,11 @@ defmodule KestrowFieldService.Fulfilment.OrderProgress do
   # The person a credential names, by their EHOS subject; nobody for the seed or a reaction.
   defp subject(event) do
     case event.__meta__.actor do
-      %EhOsContract.Actor{kind: :credential, subject: subject} -> subject
+      %EhosContract.Actor{kind: :credential, subject: subject} -> subject
       "actor:" <> subject -> subject
       _other -> nil
     end
   end
 
-  defp repo, do: EhOsContract.Config.fetch!(:repo)
+  defp repo, do: EhosContract.Config.fetch!(:repo)
 end

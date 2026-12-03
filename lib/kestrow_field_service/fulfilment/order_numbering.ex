@@ -49,5 +49,5 @@ defmodule KestrowFieldService.Fulfilment.OrderNumbering do
     :ok
   end
 
-  defp repo, do: EhOsContract.Config.fetch!(:repo)
+  defp repo, do: EhosContract.Config.fetch!(:repo)
 end

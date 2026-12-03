@@ -21,7 +21,7 @@ The suite needs PostgreSQL, as `config/test.exs` configures it: the one `mix set
 `compose.yaml`. `ehosctl verify` runs CI's gates
 with the test environment's dependencies alone: `mix.lock` up to date, the dependency audit (from
 `ehosctl` 0.29.0), formatting, a compile with warnings as errors, Credo where `mix.lock` has it
-(from `ehosctl` 0.28.0), the tests, `mix eh_os_contract.check`, the schema check and the manifest.
+(from `ehosctl` 0.28.0), the tests, `mix ehos_contract.check`, the schema check and the manifest.
 `mix precommit` runs the tests with warnings as errors, as it compiles.
 
 Dialyzer is not one of the gates. On a new project its first run builds a PLT for about a minute,
@@ -63,15 +63,14 @@ A contract is tested at three levels, cheapest first.
 
 1. **Its scenarios.** Every `scenario` in a contract is an example of its behaviour, and every
    invariant has a `rejected` one. A test file with
-   `use EhOsContract.ScenarioCase, contract: <Contract>` runs each scenario against the
+   `use EhosContract.ScenarioCase, contract: <Contract>` runs each scenario against the
    implementation, as a test of its own.
 2. **Its properties**, where a contract's state is worth exploring:
-   `use EhOsContract.PropertyCase, contract: <Contract>` folds generated histories and checks that
+   `use EhosContract.PropertyCase, contract: <Contract>` folds generated histories and checks that
    every command decides within the contract. It needs `{:stream_data, "~> 1.1", only: :test}`.
 3. **Its commands, as a caller reaches them**: through `/api`, with a credential.
-   `EhOsContract.Auth.Testing` gives a test a key the application trusts (`pin_keys: true` in
-   `config/test.exs`) and `credential/2`, which issues a credential with the capabilities named.
-   `test/kestrow_field_service_web/api_test.exs` and `sales_api_test.exs` beside it are the pattern:
+   `EhosContract.Auth.Testing` gives a test a key the application trusts (`pin_keys: true` in
+   `config/test.exs`) and `credential/2`, which issues a credential with the capabilities named. The pattern:
    - one test with a credential that holds the command's capability, which succeeds;
    - `assert_every_entry_refuses/2` over the contracts, which checks that every command refuses a
      credential without its capability;
@@ -80,7 +79,17 @@ A contract is tested at three levels, cheapest first.
 Every append to the engine's log takes one lock, held for the sandbox's whole transaction, so a
 test that dispatches is `async: false`. `config/test.exs` sets `subscriptions: :manual`: reactions
 do not run on their own in tests, and a test that needs one drains it with
-`EhOsContract.Testing.drain/1`.
+`EhosContract.Testing.drain/1`.
+
+A drain runs the timers that are due too. `config/test.exs` names `KestrowFieldService.ClockMock` as the
+drain's clock (`config :ehos_contract, EhosContract.Testing, now: ...`), so a drain runs at the
+time the clock gives, and a story a test fixed in the past does not fire its timers as the real
+days pass. The drain asks the clock on every call, so a test that fixes the time stubs it,
+`stub(KestrowFieldService.ClockMock, :now, fn -> opened end)`: an `expect` answers its calls alone, and
+every later call gets the real time. To see a timer come due, drain later with
+`EhosContract.Testing.drain(at: DateTime.add(opened, 25, :hour))`. The clock does not stamp the
+events a test dispatches: dispatch a story in the past inside
+`EhosContract.Clock.at(opened, fn -> ... end)`.
 
 ## Tests the template wrote
 
@@ -91,6 +100,9 @@ do not run on their own in tests, and a test that needs one drains it with
 - `KestrowFieldServiceWeb.AccessControllerTest`: `/access` sends a visitor to sign in
   and refuses a request that is not a page's; the page, rendered from an actor, shows who is
   signed in and what their sign-in grants, or that it grants nothing here.
+- `test/events_queue_test.exs`: Oban runs the queue `:events`, where the engine runs the jobs of
+  effects and timers. `EhosContract.Testing.drain/1` runs the queue in the other tests, so they do
+  not see if it is missing.
 - `test/harness_test.exs`: the docs. Relative links and `docs/*.md` paths resolve; `AGENTS.md`,
   `README.md`, `VISION.md` and a skill's `SKILL.md` stay within 200 lines, `ARCHITECTURE.md`,
   `DEVELOPMENT.md` and `docs/*.md` within 400, `TESTING.md` within 300; nothing cites an ADR. It
@@ -144,7 +156,7 @@ replaces one. The `ehos-app:elixir` skill has the examples.
 - **A reaction after the commit** (`open_kit`, `installation_window`, the estimate's and the
   suggestions' read models) runs in a test by `drain/1` (`KestrowFieldService.DataCase`, imported
   by both cases), once before the test dispatches, as `fulfilment_api_test.exs` does; never by
-  `EhOsContract.Testing.drain/1` itself, which the template's section above names
+  `EhosContract.Testing.drain/1` itself, which the template's section above names
   (EmpoweredHouse/ehos-tools#1166).
 - **A test that sends a date runs at a time it fixed**, since the contracts judge the dates a
   command sends by the time it is stamped (a window in the past is refused), and a date sent at
@@ -159,15 +171,15 @@ replaces one. The `ehos-app:elixir` skill has the examples.
   fixes no time runs at the real one, and sends no fixed date the contracts judge.
   `test/drain_test.exs` holds that a test fixes its time through `now/1`, never by stubbing the
   clock mock's `now` alone, which would leave today at the real day, and that no `/api` call is
-  written inside an `EhOsContract.Clock.at/2`, whose time the call would not take.
+  written inside an `EhosContract.Clock.at/2`, whose time the call would not take.
 - **A drain runs at the test's time**, since it runs the timers that are due too, and a timer job
-  reads `EhOsContract.Clock.now/0`, the real time outside `EhOsContract.Clock.at/2`. `drain/1`
+  reads `EhosContract.Clock.now/0`, the real time outside `EhosContract.Clock.at/2`. `drain/1`
   runs at `at:`, or at the time `KestrowFieldService.Clock` gives. After the seed that is the
   story's present (`Pages.drain_story/0` names it), so the timers the story leaves waiting
   (KO-0095's answer due at 09:50 on 26 November 2026, the first windows on 30 November) do not
   fire as the real days pass. `ClockImpl` reads the real time, not the engine's, so inside an
-  `EhOsContract.Clock.at/2` these helpers still run at the test's time: a drain there names its
-  time, `drain(at: EhOsContract.Clock.now())`, and a test moves its time with `now/1`, never with
-  an `EhOsContract.Clock.at/2` around an `/api` call. `test/drain_test.exs` holds the drain's two
-  rules where the drain is written inside the `EhOsContract.Clock.at/2` call; a helper that one
+  `EhosContract.Clock.at/2` these helpers still run at the test's time: a drain there names its
+  time, `drain(at: EhosContract.Clock.now())`, and a test moves its time with `now/1`, never with
+  an `EhosContract.Clock.at/2` around an `/api` call. `test/drain_test.exs` holds the drain's two
+  rules where the drain is written inside the `EhosContract.Clock.at/2` call; a helper that one
   calls is the author's to check.

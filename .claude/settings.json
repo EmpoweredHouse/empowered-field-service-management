@@ -4,21 +4,21 @@
       "source": {
         "source": "github",
         "repo": "EmpoweredHouse/ehos-tools",
-        "ref": "ehos-app-v0.12.0",
+        "ref": "ehos-app-v0.15.0",
         "path": ".claude-plugin/ehos-app.json"
       }
     },
-    "eh-os-contract": {
+    "ehos-contract": {
       "source": {
         "source": "github",
-        "repo": "EmpoweredHouse/eh-os-contract",
-        "ref": "eh-os-contract-plugin-v0.14.3"
+        "repo": "EmpoweredHouse/ehos_contract",
+        "ref": "ehos-contract-plugin-v0.18.1"
       }
     }
   },
   "enabledPlugins": {
     "ehos-app@ehos-app": true,
-    "eh-os-contract@eh-os-contract": true
+    "ehos-contract@ehos-contract": true
   },
   "hooks": {
     "PreToolUse": [

@@ -10,7 +10,7 @@ defmodule KestrowFieldService.MixProject do
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
       deps: deps(),
-      compilers: [:boundary, :phoenix_live_view] ++ Mix.compilers() ++ [:eh_os_contract],
+      compilers: [:boundary, :phoenix_live_view] ++ Mix.compilers() ++ [:ehos_contract],
       listeners: [Phoenix.CodeReloader],
       releases: [kestrow_field_service: [applications: [opentelemetry: :temporary]]]
     ]
@@ -41,6 +41,10 @@ defmodule KestrowFieldService.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
+      {:ehos_bus, "~> 0.1.0",
+       github: "EmpoweredHouse/ehos-tools",
+       sparse: "packages/ehos_bus",
+       ref: "4b0f14aeb613dc1cdf62170096e425bfb59f377e"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:hammox, "~> 1.0", only: :test},
       {:ex_machina, "~> 2.8", only: :test},
@@ -56,20 +60,20 @@ defmodule KestrowFieldService.MixProject do
       {:opentelemetry_ecto, "~> 1.2"},
       {:logger_json, "~> 7.0"},
       {:boundary, "~> 0.12", runtime: false},
-      {:eh_os_contract_auth, "~> 0.16.0",
-       github: "EmpoweredHouse/eh-os-contract",
-       sparse: "packages/eh_os_contract_auth",
-       ref: "b4e5a82e17e19588bb6b312e5b154c24254632ea"},
-      {:eh_os_contract, "~> 0.15.0",
-       github: "EmpoweredHouse/eh-os-contract",
-       sparse: "packages/eh_os_contract",
-       ref: "b4e5a82e17e19588bb6b312e5b154c24254632ea",
+      {:ehos_contract_auth, "~> 0.21.0",
+       github: "EmpoweredHouse/ehos_contract",
+       sparse: "packages/ehos_contract_auth",
+       ref: "49fc60a048cbb48779c08ce61452a46178d03161"},
+      {:ehos_contract, "~> 0.21.0",
+       github: "EmpoweredHouse/ehos_contract",
+       sparse: "packages/ehos_contract",
+       ref: "49fc60a048cbb48779c08ce61452a46178d03161",
        override: true},
       {:oban, "~> 2.20"},
-      {:ehos_app, "== 0.37.1",
+      {:ehos_app, "== 0.44.0",
        github: "EmpoweredHouse/ehos-tools",
        sparse: "packages/ehos_app",
-       ref: "fd9a69ce9aad2a26c6adac4d57a2846e7089ddea",
+       ref: "8a8058d0bdaff631ebeae686e5fc27bd438e4f9d",
        only: :dev,
        runtime: false},
       {:igniter, "~> 0.6", only: [:dev, :test]},
@@ -152,8 +156,8 @@ defmodule KestrowFieldService.MixProject do
         "deps.unlock --unused",
         "format",
         "test --warnings-as-errors",
-        "eh_os_contract.check",
-        "eh_os_contract.schema --check",
+        "ehos_contract.check",
+        "ehos_contract.schema --check",
         "credo"
       ]
     ]

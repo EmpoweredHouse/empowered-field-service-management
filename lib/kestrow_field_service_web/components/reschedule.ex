@@ -91,16 +91,16 @@ defmodule KestrowFieldServiceWeb.Reschedule do
 
   @doc "A refusal of `reschedule_window`, in one sentence."
   @spec refusal(term()) :: String.t()
-  def refusal(%EhOsContract.Rejection{invariant: :only_a_confirmed_window_changes}),
+  def refusal(%EhosContract.Rejection{invariant: :only_a_confirmed_window_changes}),
     do: "Only a confirmed window is rescheduled: answer the order first."
 
-  def refusal(%EhOsContract.Rejection{invariant: :window_at_most_two_weeks}),
+  def refusal(%EhosContract.Rejection{invariant: :window_at_most_two_weeks}),
     do: "A window is at most two weeks: choose fewer days."
 
-  def refusal(%EhOsContract.Rejection{invariant: :window_in_order}),
+  def refusal(%EhosContract.Rejection{invariant: :window_in_order}),
     do: "The window ends before it starts: choose the days again."
 
-  def refusal(%EhOsContract.Rejection{invariant: invariant}),
+  def refusal(%EhosContract.Rejection{invariant: invariant}),
     do: "Refused: #{invariant |> Phoenix.Naming.humanize() |> String.downcase()}."
 
   def refusal({:invalid, _fields}), do: "Choose both days and the reason."

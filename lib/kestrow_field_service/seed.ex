@@ -28,7 +28,7 @@ defmodule KestrowFieldService.Seed do
     as Sales' seed moves its own (`KestrowFieldService.Seed.Story`).
   """
 
-  alias EhOsContract.{Actor, Clock, Receipt, Rejection}
+  alias EhosContract.{Actor, Clock, Receipt, Rejection}
   alias KestrowFieldService.Seed.{Step, Story}
 
   @app :kestrow_field_service
@@ -109,7 +109,7 @@ defmodule KestrowFieldService.Seed do
   @spec add(String.t(), keyword()) :: [{String.t(), module(), :added | :already}]
   def add(profile, config \\ config()) do
     refuse_production!(config)
-    EhOsContract.Registry.load!()
+    EhosContract.Registry.load!()
 
     {steps, shift} = steps(known(profile))
     {added, _receipts} = Enum.map_reduce(steps, %{}, &step(&1, &2, shift))
@@ -136,7 +136,7 @@ defmodule KestrowFieldService.Seed do
     {outcome, receipt} =
       Clock.at(stamp(step, shift), fn ->
         contract
-        |> EhOsContract.dispatch(command,
+        |> EhosContract.dispatch(command,
           actor: Actor.system(:sample_data),
           idempotency_key: "sample:#{key}"
         )

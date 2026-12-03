@@ -67,5 +67,5 @@ defmodule KestrowFieldService.Workforce.InstallerRoster do
     end
   end
 
-  defp repo, do: EhOsContract.Config.fetch!(:repo)
+  defp repo, do: EhosContract.Config.fetch!(:repo)
 end

@@ -17,10 +17,10 @@ config :logger, translator_inspect_opts: [limit: 0, printable_limit: 0]
 config :opentelemetry, traces_exporter: :none
 config :kestrow_field_service, KestrowFieldServiceWeb.Health, port: 4001
 
-config :eh_os_contract,
+config :ehos_contract,
   applications: [:kestrow_field_service],
   repo: KestrowFieldService.Repo,
-  authorizer: EhOsContract.Auth
+  authorizer: EhosContract.Auth
 
 config :kestrow_field_service, Oban,
   engine: Oban.Engines.Basic,

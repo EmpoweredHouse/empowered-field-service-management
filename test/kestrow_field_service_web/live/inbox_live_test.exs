@@ -77,7 +77,7 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
 
       assert %{rows: [[confirmed_at]]} =
                KestrowFieldService.Repo.query!(
-                 "SELECT occurred_at FROM eh_os_contract_events WHERE type = $1 AND payload->>'order_id' = $2",
+                 "SELECT occurred_at FROM ehos_contract_events WHERE type = $1 AND payload->>'order_id' = $2",
                  ["kestrow-field-service.orders.window_confirmed", Story.order_id(95)]
                )
 
@@ -359,10 +359,10 @@ defmodule KestrowFieldServiceWeb.InboxLiveTest do
   end
 
   defp board do
-    actor = EhOsContract.Actor.credential("u-test", capabilities(:planner))
+    actor = EhosContract.Actor.credential("u-test", capabilities(:planner))
 
     {:ok, board} =
-      EhOsContract.call({:query, "kestrow-field-service.schedule_board"}, %{}, actor: actor)
+      EhosContract.call({:query, "kestrow-field-service.schedule_board"}, %{}, actor: actor)
 
     board
   end

@@ -46,19 +46,19 @@ defmodule KestrowFieldService.DataCase do
   end
 
   @doc """
-  Runs what is waiting, as `EhOsContract.Testing.drain/1` does with the rest of `opts`, at
+  Runs what is waiting, as `EhosContract.Testing.drain/1` does with the rest of `opts`, at
   `opts[:at]`, or else at the time `KestrowFieldService.Clock` gives: the one the test fixed, or
   the real one. A drain runs the timers that are due too, and a timer job decides that by
-  `EhOsContract.Clock.now/0`, the real time outside `EhOsContract.Clock.at/2`: drained there, a
+  `EhosContract.Clock.now/0`, the real time outside `EhosContract.Clock.at/2`: drained there, a
   story fixed in the past would move on as the real days pass. `KestrowFieldService.ClockImpl`
-  reads the real time, not the engine's, so a drain inside an `EhOsContract.Clock.at/2` names its
+  reads the real time, not the engine's, so a drain inside an `EhosContract.Clock.at/2` names its
   time with `at:`; `test/drain_test.exs` holds both rules where the call is written. Every event
   the drain appends is stamped `at`, so their times tie.
   """
-  @spec drain(keyword()) :: EhOsContract.Testing.drained()
+  @spec drain(keyword()) :: EhosContract.Testing.drained()
   def drain(opts \\ []) do
     {at, opts} = Keyword.pop_lazy(opts, :at, fn -> KestrowFieldService.Clock.current().now() end)
-    EhOsContract.Clock.at(at, fn -> EhOsContract.Testing.drain(opts) end)
+    EhosContract.Clock.at(at, fn -> EhosContract.Testing.drain(opts) end)
   end
 
   @doc """
@@ -84,7 +84,7 @@ defmodule KestrowFieldService.DataCase do
   every event it appends is stamped then, and a credential signed in it is valid then.
   """
   @spec at_now((-> result)) :: result when result: term()
-  def at_now(fun), do: EhOsContract.Clock.at(KestrowFieldService.Clock.current().now(), fun)
+  def at_now(fun), do: EhosContract.Clock.at(KestrowFieldService.Clock.current().now(), fun)
 
   @doc """
   A helper that transforms changeset errors into a map of messages.

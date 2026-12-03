@@ -6,7 +6,7 @@ defmodule KestrowFieldService.AccessTest do
     module: KestrowFieldService.AccessImpl,
     behaviour: KestrowFieldService.Access
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
 
   test "a capability no contract declares is still listed as the person's, granted by no role" do
     access = of(Actor.credential("person-1", ["kestrow-field-service.retired"]))

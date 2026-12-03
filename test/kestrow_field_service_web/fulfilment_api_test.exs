@@ -9,7 +9,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowFieldServiceWeb.ConnCase, async: false
-  use EhOsContract.Auth.Testing
+  use EhosContract.Auth.Testing
 
   import KestrowFieldServiceWeb.Api
 
@@ -543,7 +543,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
     assert [[due_at]] =
              KestrowFieldService.Repo.query!(
-               "SELECT payload->>'due_at' FROM eh_os_contract_events WHERE type = $1 AND payload->>'order_id' = $2",
+               "SELECT payload->>'due_at' FROM ehos_contract_events WHERE type = $1 AND payload->>'order_id' = $2",
                ["kestrow-field-service.orders.answer_overdue", unanswered]
              ).rows
 
@@ -657,7 +657,7 @@ defmodule KestrowFieldServiceWeb.FulfilmentApiTest do
 
   defp events(order_id, type) do
     KestrowFieldService.Repo.query!(
-      "SELECT 1 FROM eh_os_contract_events WHERE type = $1 AND payload->>'order_id' = $2",
+      "SELECT 1 FROM ehos_contract_events WHERE type = $1 AND payload->>'order_id' = $2",
       [type, order_id]
     ).rows
   end

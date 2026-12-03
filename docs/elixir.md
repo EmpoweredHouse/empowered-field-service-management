@@ -21,9 +21,7 @@ skill explains each rule with an example; this file is what holds here.
 - **Every `@callback` has a `@doc`**: what it does, what it answers and how it fails.
   `test/callback_docs_test.exs` holds this.
 - **None for a contract's part**, which already implements the behaviour its contract generates: a
-  decider, a read model, a query, a policy, an effect.
-  `lib/kestrow_field_service/fulfilment/installation.ex` implements `orders`' installation, and
-  its test is the contract's scenarios. **None for a pure module** (a calculation, a parser, a formatter): test it
+  decider, a read model, a query, a policy, an effect. **None for a pure module** (a calculation, a parser, a formatter): test it
   directly. **None for an Oban worker**: it calls each collaborator through the collaborator's
   `current()`, so its test mocks them.
 - **`current/0` reads at each call where `config/runtime.exs` chooses**, inside

@@ -313,5 +313,5 @@ defmodule KestrowFieldService.Fulfilment.CrewCalendar do
   end
 
   defp date(text), do: Date.from_iso8601!(text)
-  defp repo, do: EhOsContract.Config.fetch!(:repo)
+  defp repo, do: EhosContract.Config.fetch!(:repo)
 end

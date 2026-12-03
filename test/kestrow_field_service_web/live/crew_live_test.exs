@@ -151,8 +151,8 @@ defmodule KestrowFieldServiceWeb.CrewLiveTest do
   defp installer_id(name), do: Enum.find(query("installers"), &(&1.name == name)).installer_id
 
   defp query(name) do
-    actor = EhOsContract.Actor.credential("u-test", capabilities(:planner))
-    {:ok, rows} = EhOsContract.call({:query, "kestrow-field-service." <> name}, %{}, actor: actor)
+    actor = EhosContract.Actor.credential("u-test", capabilities(:planner))
+    {:ok, rows} = EhosContract.call({:query, "kestrow-field-service." <> name}, %{}, actor: actor)
     rows
   end
 

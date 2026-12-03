@@ -1,5 +1,5 @@
 # The fields of every event, by its type in the log and its schema_version, as the log
-# stores them. Written by `mix eh_os_contract.schema` and checked by its `--check`: a
+# stores them. Written by `mix ehos_contract.schema` and checked by its `--check`: a
 # version's fields change in place only where rows written with them still read with
 # today's declaration. Commit this file.
 %{

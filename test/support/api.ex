@@ -2,7 +2,7 @@ defmodule KestrowFieldServiceWeb.Api do
   @moduledoc """
   Calls of `/api` as a client makes them, for the tests of the contracts' entry points. A call
   runs at the test's time (`KestrowFieldService.DataCase.now/1`), and is made with a credential
-  the test signed (`EhOsContract.Auth.Testing.credential/2`), or as a person, `{subject,
+  the test signed (`EhosContract.Auth.Testing.credential/2`), or as a person, `{subject,
   capabilities}`, with a credential signed for the call at that time, so it holds however far the
   test moves its time.
   """
@@ -48,7 +48,7 @@ defmodule KestrowFieldServiceWeb.Api do
   def capability(name), do: "kestrow-field-service." <> name
 
   defp bearer({subject, capabilities}),
-    do: EhOsContract.Auth.Testing.credential(subject, capabilities)
+    do: EhosContract.Auth.Testing.credential(subject, capabilities)
 
   defp bearer(token) when is_binary(token), do: token
 end

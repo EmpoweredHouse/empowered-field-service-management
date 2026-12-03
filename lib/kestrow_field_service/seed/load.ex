@@ -53,7 +53,7 @@ defmodule KestrowFieldService.Seed.Load do
   there already, naming the step and the rule.
   `around` wraps each send, and each look for a reaction's work, `fn step, send -> send.() end`
   by default; a test in the same process runs them at the story's time with
-  `EhOsContract.Clock.at/2`, so a timer fires as it would have then.
+  `EhosContract.Clock.at/2`, so a timer fires as it would have then.
   """
   @spec run(keyword()) :: [{String.t(), outcome()}]
   def run(opts) do

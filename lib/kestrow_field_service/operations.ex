@@ -11,7 +11,7 @@ defmodule KestrowFieldService.Operations do
   `region` keeps the orders of one region.
   """
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
   alias KestrowFieldService.{Ask, Clock, Planning, Record}
 
   @doc "The dashboard now, over `range` and of `region` (nil for every region)."

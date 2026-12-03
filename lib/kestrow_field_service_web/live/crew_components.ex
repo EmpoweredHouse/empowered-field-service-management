@@ -848,7 +848,7 @@ defmodule KestrowFieldServiceWeb.CrewComponents do
     String.upcase(String.first(List.first(parts)) <> String.first(List.last(parts)))
   end
 
-  defp refusal({installer_id, %EhOsContract.Rejection{invariant: invariant}}, view) do
+  defp refusal({installer_id, %EhosContract.Rejection{invariant: invariant}}, view) do
     name =
       Enum.find_value(
         view.installers,

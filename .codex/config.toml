@@ -1,0 +1,17 @@
+# EHOS plugin settings. Keep your other Codex settings when updating these pins.
+
+[marketplaces.ehos-app]
+source_type = "git"
+source = "https://github.com/EmpoweredHouse/ehos-tools.git"
+ref = "d45f0cae0a2200328f2c3bc8131eda3500e9ce94"
+
+[plugins."ehos-app@ehos-app"]
+enabled = true
+
+[marketplaces.ehos-contract]
+source_type = "git"
+source = "https://github.com/EmpoweredHouse/ehos_contract.git"
+ref = "6a0d0f38e953a47209b1c5db8fb21aab11f5e7dc"
+
+[plugins."ehos-contract@ehos-contract"]
+enabled = true

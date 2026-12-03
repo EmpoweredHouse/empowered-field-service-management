@@ -547,13 +547,13 @@ defmodule KestrowFieldServiceWeb.KittingComponents do
   defp refusal_for({sku, reason}, sku), do: reason
   defp refusal_for(_refusal, _sku), do: nil
 
-  defp refusal(%EhOsContract.Rejection{invariant: :a_ready_line_stays_ready}),
+  defp refusal(%EhosContract.Rejection{invariant: :a_ready_line_stays_ready}),
     do: "This line is ready already: someone marked it a moment ago."
 
-  defp refusal(%EhOsContract.Rejection{invariant: :only_an_open_line_is_marked}),
+  defp refusal(%EhosContract.Rejection{invariant: :only_an_open_line_is_marked}),
     do: "Only an open line is marked so: someone marked it a moment ago."
 
-  defp refusal(%EhOsContract.Rejection{invariant: invariant}),
+  defp refusal(%EhosContract.Rejection{invariant: invariant}),
     do: "Refused: #{Phoenix.Naming.humanize(invariant) |> String.downcase()}."
 
   defp refusal(:missing_capability), do: "Only the warehouse marks kit lines."

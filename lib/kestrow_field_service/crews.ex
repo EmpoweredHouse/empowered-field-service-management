@@ -15,7 +15,7 @@ defmodule KestrowFieldService.Crews do
   `release/4`, and records a renewal with `renew/4`.
   """
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
   alias KestrowFieldService.{Ask, Clock, WorkingDays}
 
   @doc """

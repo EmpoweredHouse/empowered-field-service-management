@@ -1,12 +1,12 @@
 defmodule KestrowFieldService.Ask do
   @moduledoc """
   How the pages' contexts reach the contracts as the person signed in: a query or a command by
-  its name in the domain, through `EhOsContract.call/3`, so the engine asks whether they may
+  its name in the domain, through `EhosContract.call/3`, so the engine asks whether they may
   first. A command takes the form's params as the form sent them (`form: true`), with what the
   page decided in `data:`.
   """
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
   alias KestrowFieldService.Clock
 
   @domain "kestrow-field-service."
@@ -15,7 +15,7 @@ defmodule KestrowFieldService.Ask do
   @doc "Asks query `name` with `params`: its rows, its one row, or why not."
   @spec query(Actor.t(), String.t(), map()) :: {:ok, term()} | {:error, term()}
   def query(%Actor{} = actor, name, params \\ %{}),
-    do: EhOsContract.call({:query, @domain <> name}, params, actor: actor)
+    do: EhosContract.call({:query, @domain <> name}, params, actor: actor)
 
   @doc """
   Issues command `name` with a form's `params` and the page's `data`, under `key`, the form's
@@ -24,10 +24,10 @@ defmodule KestrowFieldService.Ask do
   page offered against the same today.
   """
   @spec command(Actor.t(), String.t(), map(), map(), String.t()) ::
-          {:ok, EhOsContract.Receipt.t()} | {:error, term()}
+          {:ok, EhosContract.Receipt.t()} | {:error, term()}
   def command(%Actor{} = actor, name, params, data, key) do
-    EhOsContract.Clock.at(Clock.current().now(), fn ->
-      EhOsContract.call({:command, @domain <> name}, params,
+    EhosContract.Clock.at(Clock.current().now(), fn ->
+      EhosContract.call({:command, @domain <> name}, params,
         actor: actor,
         form: true,
         data: data,

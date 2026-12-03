@@ -18,7 +18,7 @@ defmodule KestrowFieldService.Kitting.KitLinesQuery do
     Row
     |> for_order(order_id, from || Date.add(today, -28))
     |> order_by([r], [r.order_id, r.sku])
-    |> EhOsContract.Config.fetch!(:repo).all()
+    |> EhosContract.Config.fetch!(:repo).all()
     |> Enum.map(&%{&1 | ready_by: ReadyBy.line(&1, today)})
   end
 
@@ -38,5 +38,5 @@ defmodule KestrowFieldService.Kitting.StockLevelsQuery do
 
   @impl true
   def stock_levels(%StockLevels{}, _ctx),
-    do: EhOsContract.Config.fetch!(:repo).all(from(r in Row, order_by: r.sku))
+    do: EhosContract.Config.fetch!(:repo).all(from(r in Row, order_by: r.sku))
 end

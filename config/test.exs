@@ -1,15 +1,16 @@
 import Config
 
+config :ehos_contract, EhosContract.Testing, now: {KestrowFieldService.ClockMock, :now, []}
 config :kestrow_field_service, KestrowFieldService.Clock, impl: KestrowFieldService.ClockMock
 config :kestrow_field_service, KestrowFieldService.Access, impl: KestrowFieldService.AccessMock
 config :kestrow_field_service, KestrowFieldServiceWeb.Health, server: false
-config :eh_os_contract, subscriptions: :manual
+config :ehos_contract, subscriptions: :manual, bus: {EhosContract.Bus.Local, []}
 
-config :eh_os_contract_auth,
+config :ehos_contract_auth,
   issuer: "https://ehos.test",
   audience: "kestrow-field-service/test",
   pin_keys: true,
-  people_directory: EhOsContract.Auth.Testing.People
+  people_directory: EhosContract.Auth.Testing.People
 
 config :kestrow_field_service, Oban, testing: :manual
 
