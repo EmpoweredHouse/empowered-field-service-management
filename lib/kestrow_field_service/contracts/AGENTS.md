@@ -95,6 +95,16 @@ across three contracts. Kestrow's head of installation owns it and approves them
 
 ### Decisions
 
+- **An AI assistant gets the stock, the kits and three order queries, and nothing that names
+  a person** (`EhosContract.Assistant`). The domain hides every capability and confirms every
+  command and recording; `kitting` features `stock_levels` and `record_stock` and lists
+  `kit_lines` and the three marks of a kit line; `orders` lists `order_lines`, `order_timeline`
+  and `estimate_installation_window`. The user accepted each one on 5 December 2026, and
+  `test/kestrow_field_service/assistant_test.exs` holds them. Rejected: opening `order_status`,
+  `schedule_board`, `order_history` and `suggest_crew`, whose answers name the customer, the site
+  or a person; the workforce queries, which give installers' names, qualifications and
+  unavailable days; and the window and crew commands, each a decision towards the customer or
+  about a crew.
 - **The crew rule is a `dcb`, not an aggregate.** It reads the order and the installer, both of
   which other commands change; an aggregate per installer would serialise every booking of theirs
   and still not see the order's window. Rejected: checking a read model before booking, which two

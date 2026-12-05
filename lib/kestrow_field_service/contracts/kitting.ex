@@ -562,7 +562,9 @@ defmodule KestrowFieldService.Contracts.Kitting do
     do:
       "Lists the components each order's kit needs, with whether each is in stock, ordered or " <>
         "received and when it is expected. Use it to say what an order is still waiting for, " <>
-        "and to find the order id and SKU that mark_ordered, mark_received and mark_in_stock need."
+        "and to find the order id and SKU that mark_ordered, mark_received and mark_in_stock need. " <>
+        "Without an order id it leaves out lines settled more than four weeks ago; pass from " <>
+        "to go further back."
 
   def guidance(%Capability{name: :mark_ordered}),
     do:
@@ -577,7 +579,8 @@ defmodule KestrowFieldService.Contracts.Kitting do
   def guidance(%Capability{name: :mark_in_stock}),
     do:
       "Use when the person confirms the warehouse already holds the component and sets it " <>
-        "aside for the kit. Goods that just arrived from a supplier are mark_received instead."
+        "aside for the kit. It does not change the stock count. Goods that just arrived from a " <>
+        "supplier are mark_received instead."
 
   def guidance(%Capability{}), do: nil
 end
