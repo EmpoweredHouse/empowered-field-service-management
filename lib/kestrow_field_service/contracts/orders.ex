@@ -3196,4 +3196,38 @@ defmodule KestrowFieldService.Contracts.Orders do
       %{installer_id: "inst-eve", fit: :missing_qualification}
     ])
   end
+
+  # What an AI assistant sees of orders: three queries it finds when it searches, none of which
+  # names a customer, a site or a person. Where an order stands, the schedule, an order's history
+  # and the crew suggestions stay hidden, since they do; so does every command, each a decision
+  # towards the customer or about a crew.
+  @behaviour EhosContract.Assistant
+
+  alias EhosContract.Assistant.Capability
+
+  @impl EhosContract.Assistant
+  def exposure(%Capability{name: name})
+      when name in [:order_lines, :order_timeline, :estimate_installation_window],
+      do: :listed
+
+  def exposure(%Capability{}), do: :hidden
+
+  @impl EhosContract.Assistant
+  def guidance(%Capability{name: :order_lines}),
+    do:
+      "An order's lines as accepted: products, configuration, quantities, components and crew " <>
+        "minutes. It needs the order id; kit_lines shows it beside the order's reference."
+
+  def guidance(%Capability{name: :order_timeline}),
+    do:
+      "Each order's stages, with when each was planned and when it was reached. Use it to say " <>
+        "whether an order is on plan; after a change of plan it also keeps what was planned before."
+
+  def guidance(%Capability{name: :estimate_installation_window}),
+    do:
+      "Estimates the earliest start a qualified crew could make for a job. Ask the person for " <>
+        "the qualification codes, the crew hours and the days until the parts are in; do not " <>
+        "invent them. It is an estimate, not a booking."
+
+  def guidance(%Capability{}), do: nil
 end

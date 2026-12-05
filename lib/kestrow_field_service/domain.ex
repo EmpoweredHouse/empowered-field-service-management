@@ -391,4 +391,19 @@ defmodule KestrowFieldService.Domain do
      ]},
     label: "How an installer fits a crew"
   )
+
+  # What an AI assistant sees of every contract of this domain, unless the contract answers for
+  # itself (`EhosContract.Assistant`): nothing is open by default, and the person confirms each
+  # command and recording a contract opens. A domain never features a capability. Workforce
+  # keeps the default: its installers' names, qualifications and unavailable days are theirs.
+  @behaviour EhosContract.Assistant
+
+  alias EhosContract.Assistant.Capability
+
+  @impl EhosContract.Assistant
+  def exposure(%Capability{}), do: :hidden
+
+  @impl EhosContract.Assistant
+  def confirm?(%Capability{kind: kind}) when kind in [:command, :record], do: true
+  def confirm?(%Capability{}), do: false
 end

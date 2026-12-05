@@ -527,4 +527,57 @@ defmodule KestrowFieldService.Contracts.Kitting do
     query(:stock_levels)
     answers([%{sku: "KD-HINGE-SS", on_hand: 90}])
   end
+
+  # What an AI assistant sees of kitting: the stock on hand and a stock count are its own tools,
+  # and the kit lines and their marks are found when it searches. None of them names a person or
+  # a price. The person confirms each command (the domain says so).
+  @behaviour EhosContract.Assistant
+
+  alias EhosContract.Assistant.Capability
+
+  @impl EhosContract.Assistant
+  def exposure(%Capability{name: name}) when name in [:stock_levels, :record_stock], do: :featured
+
+  def exposure(%Capability{name: name})
+      when name in [:kit_lines, :mark_ordered, :mark_received, :mark_in_stock],
+      do: :listed
+
+  def exposure(%Capability{}), do: :hidden
+
+  @impl EhosContract.Assistant
+  def guidance(%Capability{name: :stock_levels}),
+    do:
+      "Use to answer how much of a SKU the warehouse holds. Each row is the last count of one " <>
+        "SKU, with when it was counted; a SKU never counted has no row. The figure is the last " <>
+        "count recorded, not a live total: tell the person when it was counted."
+
+  def guidance(%Capability{name: :record_stock}),
+    do:
+      "Use when the person has counted a SKU and gives the number on hand. Ask for the SKU and " <>
+        "the number if either is missing; never work the number out from kits or orders. The " <>
+        "count replaces the last one; it does not add to it. Show the person the current count " <>
+        "from stock_levels before they confirm."
+
+  def guidance(%Capability{name: :kit_lines}),
+    do:
+      "Lists the components each order's kit needs, with whether each is in stock, ordered or " <>
+        "received and when it is expected. Use it to say what an order is still waiting for, " <>
+        "and to find the order id and SKU that mark_ordered, mark_received and mark_in_stock need."
+
+  def guidance(%Capability{name: :mark_ordered}),
+    do:
+      "Use only when the person says the component was ordered from the supplier. Ask for the " <>
+        "expected delivery date; do not guess it from the lead days."
+
+  def guidance(%Capability{name: :mark_received}),
+    do:
+      "Use when the person says the component for a kit line arrived from the supplier. Take " <>
+        "the order id and SKU from kit_lines."
+
+  def guidance(%Capability{name: :mark_in_stock}),
+    do:
+      "Use when the person confirms the warehouse already holds the component and sets it " <>
+        "aside for the kit. Goods that just arrived from a supplier are mark_received instead."
+
+  def guidance(%Capability{}), do: nil
 end
