@@ -1,6 +1,17 @@
-# KestrowFieldService
+# Empowered Field Service Management
 
-<!-- One sentence: what this application does, and for whom. VISION.md holds the rest. -->
+This EHOS demo follows a fire or security doorset order from sales handover to installation.
+The planner commits to an installation window, the warehouse prepares the kit, and the crew
+reports from site when the doors are fitted or the site is not ready.
+
+The demo turns field service experts’ knowledge into executable business contracts. For
+example, a planner can book an installer only if their qualifications cover the whole
+installation window and they are available throughout it. You can try that decision with
+[sample orders and crews](docs/demo-data.md).
+
+Use the demo as a starting point for modelling your own operation. Walk an order through
+with your planners and installers, identify where their decisions differ, and adapt the
+contracts and application to match. See the [contract-first development guide](DEVELOPMENT.md#the-cycle-contract-first).
 
 <!-- ehos_app:readme -->
 This application runs on [EHOS](https://github.com/EmpoweredHouse/eh-os), a platform for the
