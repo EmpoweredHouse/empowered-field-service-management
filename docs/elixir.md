@@ -7,17 +7,17 @@ the application's win, and say why.
 
 These rules are for the code that is not a contract's part: a way out to another system, a
 context, a form, a query, a page, a job, a test. A contract's part follows
-[lib/kestrow_field_service/contracts/AGENTS.md](../lib/kestrow_field_service/contracts/AGENTS.md). The `ehos-app:elixir`
+[lib/field_service/contracts/AGENTS.md](../lib/field_service/contracts/AGENTS.md). The `ehos-app:elixir`
 skill explains each rule with an example; this file is what holds here.
 
 ## Behaviours
 
 - **A collaborator a caller's test replaces is a behaviour**: every way out of the application (an
   outside system, EHOS's APIs, mail), and every module of its own whose callers' tests should not
-  run it, such as a context a page calls. `KestrowFieldService.<Name>` declares its `@callback`s and
-  `current/0`, which reads the implementation from configuration; `KestrowFieldService.<Name>Impl` is
+  run it, such as a context a page calls. `FieldService.<Name>` declares its `@callback`s and
+  `current/0`, which reads the implementation from configuration; `FieldService.<Name>Impl` is
   the real one, in the same file. Callers call `<Name>.current().fun(...)`.
-  `lib/kestrow_field_service/clock.ex` is one, the clock.
+  `lib/field_service/clock.ex` is one, the clock.
 - **Every `@callback` has a `@doc`**: what it does, what it answers and how it fails.
   `test/callback_docs_test.exs` holds this.
 - **None for a contract's part**, which already implements the behaviour its contract generates: a
@@ -29,7 +29,7 @@ skill explains each rule with an example; this file is what holds here.
   `config/config.exs` names the real implementation, and `config/test.exs` the mock.
 - **The clock, randomness, generated ids and the process environment are ways out** where a test
   must say what they return. `config/runtime.exs` reads environment variables; code that must
-  read one at run time does so through `KestrowFieldService.Env`, a behaviour of the application's own
+  read one at run time does so through `FieldService.Env`, a behaviour of the application's own
   whose `EnvImpl` calls `System.get_env/1`, never `System.get_env` in `lib/`.
 - **A call that acts on an outside system as a step of a process is a contract's effect**, which
   `calls:` an `external` the domain declares; the client the effect calls is the way out.
@@ -49,8 +49,8 @@ skill explains each rule with an example; this file is what holds here.
   the invariants; a changeset checks input, never whether a command may happen.
 - **A context is the application's API for one area.** Every public function has a `@spec`; one
   that can fail returns `{:ok, value}` or `{:error, reason}`, one that cannot returns its value.
-- **Each area is a boundary.** `lib/kestrow_field_service.ex` exports what the web and the application
-  call, the web depends on it alone, and `KestrowFieldService.Repo` is a boundary of its own, so the
+- **Each area is a boundary.** `lib/field_service.ex` exports what the web and the application
+  call, the web depends on it alone, and `FieldService.Repo` is a boundary of its own, so the
   web never reaches it. A new context declares `use Boundary, deps: [...]` in its root module,
   listing the siblings it uses, and the root exports it once the web calls it;
   `mix compile --warnings-as-errors` fails on a reference no boundary allows.

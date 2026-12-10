@@ -7,42 +7,42 @@
 # General application configuration
 import Config
 
-# Europe/London is the business's time zone (KestrowFieldService.Clock).
+# Europe/London is the business's time zone (FieldService.Clock).
 config :elixir, :time_zone_database, Tz.TimeZoneDatabase
 
-config :kestrow_field_service, KestrowFieldService.Clock, impl: KestrowFieldService.ClockImpl
-config :kestrow_field_service, KestrowFieldService.Seed, production_environments: ["production"]
-config :kestrow_field_service, KestrowFieldService.Access, impl: KestrowFieldService.AccessImpl
+config :field_service, FieldService.Clock, impl: FieldService.ClockImpl
+config :field_service, FieldService.Seed, production_environments: ["production"]
+config :field_service, FieldService.Access, impl: FieldService.AccessImpl
 config :logger, translator_inspect_opts: [limit: 0, printable_limit: 0]
 config :opentelemetry, traces_exporter: :none
-config :kestrow_field_service, KestrowFieldServiceWeb.Health, port: 4001
+config :field_service, FieldServiceWeb.Health, port: 4001
 
 config :ehos_contract,
-  applications: [:kestrow_field_service],
-  repo: KestrowFieldService.Repo,
+  applications: [:field_service],
+  repo: FieldService.Repo,
   authorizer: EhosContract.Auth
 
-config :kestrow_field_service, Oban,
+config :field_service, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
   queues: [default: 10, events: 10],
   lifeline: [rescue_after: {2, :hours}],
   pruner: [max_age: {1, :day}],
-  repo: KestrowFieldService.Repo
+  repo: FieldService.Repo
 
-config :kestrow_field_service,
-  ecto_repos: [KestrowFieldService.Repo],
+config :field_service,
+  ecto_repos: [FieldService.Repo],
   generators: [timestamp_type: :utc_datetime]
 
 # Configure the endpoint
-config :kestrow_field_service, KestrowFieldServiceWeb.Endpoint,
+config :field_service, FieldServiceWeb.Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
   render_errors: [
-    formats: [html: KestrowFieldServiceWeb.ErrorHTML, json: KestrowFieldServiceWeb.ErrorJSON],
+    formats: [html: FieldServiceWeb.ErrorHTML, json: FieldServiceWeb.ErrorJSON],
     layout: false
   ],
-  pubsub_server: KestrowFieldService.PubSub,
+  pubsub_server: FieldService.PubSub,
   live_view: [signing_salt: "D4JDgo/W"],
   http: [port: 4000, http_2_options: [enabled: false]]
 
@@ -58,12 +58,12 @@ config :phoenix_live_view,
 #
 # For production it's recommended to configure a different adapter
 # at the `config/runtime.exs`.
-config :kestrow_field_service, KestrowFieldService.Mailer, adapter: Swoosh.Adapters.Local
+config :field_service, FieldService.Mailer, adapter: Swoosh.Adapters.Local
 
 # Configure esbuild (the version is required)
 config :esbuild,
   version: "0.25.4",
-  kestrow_field_service: [
+  field_service: [
     args:
       ~w(js/app.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
     cd: Path.expand("../assets", __DIR__),
@@ -73,7 +73,7 @@ config :esbuild,
 # Configure tailwind (the version is required)
 config :tailwind,
   version: "4.3.0",
-  kestrow_field_service: [
+  field_service: [
     args: ~w(
       --input=assets/css/app.css
       --output=priv/static/assets/css/app.css

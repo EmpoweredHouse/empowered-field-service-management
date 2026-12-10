@@ -8,7 +8,7 @@ defmodule CallbackDocsTest do
   use ExUnit.Case, async: true
 
   test "every callback of the application's behaviours has a @doc" do
-    {:ok, modules} = :application.get_key(:kestrow_field_service, :modules)
+    {:ok, modules} = :application.get_key(:field_service, :modules)
 
     # A protocol's callbacks are its functions, documented as such, and a module compiled
     # without docs (an Erlang behaviour in `src/`) has none to read.

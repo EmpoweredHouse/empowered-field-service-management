@@ -84,7 +84,7 @@ What a mistake here costs someone outside this repository.
 Load `/ehos-app:elixir` and read [docs/elixir.md](docs/elixir.md) before writing Elixir or a test.
 In short: a collaborator a test replaces is a behaviour, mocked with Hammox, and a contract's part
 gets none; a page or controller makes one context call and renders
-(`lib/kestrow_field_service_web/AGENTS.md`); no `case` or `with` inside another.
+(`lib/field_service_web/AGENTS.md`); no `case` or `with` inside another.
 
 ## Execution discipline
 
@@ -126,7 +126,7 @@ way, fix it at its source, and have any workaround here name its issue, which `/
 drafts after a pull request and lists in [docs/platform-issues.md](docs/platform-issues.md).
 <!-- /ehos_app:agents -->
 
-# KestrowFieldService
+# FieldService
 
 <!-- One paragraph: what this application does and for whom, in the words of VISION.md. -->
 
@@ -136,8 +136,8 @@ This part of the file is the application's own. The installer wrote it once and 
 
 | Path | What |
 | --- | --- |
-| `lib/kestrow_field_service/` | the domain (`domain.ex`), the contracts in `contracts/`, their implementations, and the contexts |
-| `lib/kestrow_field_service_web/` | the web layer: the router, the controllers and components, the health plug |
+| `lib/field_service/` | the domain (`domain.ex`), the contracts in `contracts/`, their implementations, and the contexts |
+| `lib/field_service_web/` | the web layer: the router, the controllers and components, the health plug |
 | `priv/repo/migrations/` | Oban's migration, then the engine's and the verifier's, then the application's own |
 | `config/runtime.exs` | the configuration in production, from the variables EHOS gives the application |
 | `ehos.yaml` | what the application needs from EHOS, in the format EHOS defines |
@@ -155,8 +155,8 @@ This part of the file is the application's own. The installer wrote it once and 
 | Running and writing tests | [TESTING.md](TESTING.md) |
 | Writing Elixir and its tests | [docs/elixir.md](docs/elixir.md) |
 | What this application asked of the platform, and what changes here once it is fixed | [docs/platform-issues.md](docs/platform-issues.md) |
-| Writing a domain or a contract | [lib/kestrow_field_service/contracts/AGENTS.md](lib/kestrow_field_service/contracts/AGENTS.md) |
-| The web layer | [lib/kestrow_field_service_web/AGENTS.md](lib/kestrow_field_service_web/AGENTS.md), and Phoenix's rules in [docs/phoenix.md](docs/phoenix.md) |
+| Writing a domain or a contract | [lib/field_service/contracts/AGENTS.md](lib/field_service/contracts/AGENTS.md) |
+| The web layer | [lib/field_service_web/AGENTS.md](lib/field_service_web/AGENTS.md), and Phoenix's rules in [docs/phoenix.md](docs/phoenix.md) |
 | What Sales calls, and what it gets back | [docs/integration.md](docs/integration.md) |
 | The planner's views of crews and promises, and their rules | [docs/planning.md](docs/planning.md) |
 | The pages: who sees what, how each is built, the data they draw that the contracts do not keep | [docs/pages.md](docs/pages.md) |
@@ -166,8 +166,8 @@ A new topic doc goes in `docs/`, and gets a row here.
 
 ## Nested AGENTS.md files
 
-- [lib/kestrow_field_service/contracts/AGENTS.md](lib/kestrow_field_service/contracts/AGENTS.md): writing a contract.
-- [lib/kestrow_field_service_web/AGENTS.md](lib/kestrow_field_service_web/AGENTS.md): the web layer.
+- [lib/field_service/contracts/AGENTS.md](lib/field_service/contracts/AGENTS.md): writing a contract.
+- [lib/field_service_web/AGENTS.md](lib/field_service_web/AGENTS.md): the web layer.
 
 Each has a `CLAUDE.md` beside it that loads it, since Claude Code reads a nested `AGENTS.md`
 only through one; a new nested `AGENTS.md` gets its `CLAUDE.md`, and a line here.

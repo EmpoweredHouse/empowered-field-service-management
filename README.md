@@ -1,6 +1,8 @@
 # Empowered Field Service Management
 
-This EHOS demo follows a fire or security doorset order from sales handover to installation.
+Field Service handles installation orders in a company’s operating system. It runs on EHOS
+alongside applications such as Sales, which hands over each accepted order. The demo shows
+how this works for a company that supplies and fits fire and security doorsets.
 The planner commits to an installation window, the warehouse prepares the kit, and the crew
 reports from site when the doors are fitted or the site is not ready.
 
@@ -16,7 +18,7 @@ contracts and application to match. See the [contract-first development guide](D
 <!-- ehos_app:readme -->
 This application runs on [EHOS](https://github.com/EmpoweredHouse/eh-os), a platform for the
 software a company runs its business on. Its business rules are written as contracts, in
-`lib/kestrow_field_service/contracts/`. EHOS deploys it from what `ehos.yaml` declares, and every action
+`lib/field_service/contracts/`. EHOS deploys it from what `ehos.yaml` declares, and every action
 taken through it is authorised and recorded. [VISION.md](VISION.md) says what that means for this
 application.
 
@@ -35,8 +37,8 @@ mix setup                                       # dependencies, the database, th
 mix phx.server
 ```
 
-The application answers at [localhost:4000](http://localhost:4000), and
-its health checks at `localhost:4001/health/ready`. People sign in through EHOS;
+The application answers at [localhost:4100](http://localhost:4100), and
+its health checks at `localhost:4101/health/ready`. People sign in through EHOS;
 locally, at the `/dev/sign-in` address the terminal prints ([DEVELOPMENT.md](DEVELOPMENT.md)), and
 the tests sign in with a test credential.
 
@@ -48,7 +50,7 @@ the tests sign in with a test credential.
 | Check everything before a commit | `mix precommit` |
 | Check what CI checks, and have EHOS check `ehos.yaml` and the manifest | `ehosctl verify` |
 | See the domain and its contracts as a tree | `mix ehos_contract.view --details` |
-| Deploy a build | `ehosctl deploy kestrow-field-service --env <env> --image <image> --manifest <file> [--graph <file>]…` |
+| Deploy a build | `ehosctl deploy field-service --env <env> --image <image> --manifest <file> [--graph <file>]…` |
 | See whether the template, the engine or EHOS has a newer release | `ehosctl versions` |
 
 How a change is made, built and deployed, step by step: [DEVELOPMENT.md](DEVELOPMENT.md).

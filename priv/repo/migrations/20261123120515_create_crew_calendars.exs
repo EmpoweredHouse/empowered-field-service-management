@@ -1,7 +1,7 @@
-defmodule KestrowFieldService.Repo.Migrations.CreateCrewCalendars do
+defmodule FieldService.Repo.Migrations.CreateCrewCalendars do
   @moduledoc """
   The calendars `installation_estimate` and `crew_suggestions` keep for their queries
-  (`KestrowFieldService.Fulfilment.CrewCalendar`): neither read model declares a table, since
+  (`FieldService.Fulfilment.CrewCalendar`): neither read model declares a table, since
   each answers rows it computes.
   """
 

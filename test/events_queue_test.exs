@@ -12,7 +12,7 @@ defmodule EventsQueueTest do
   use ExUnit.Case, async: true
 
   test "Oban runs the engine's queue :events" do
-    queues = Application.fetch_env!(:kestrow_field_service, Oban)[:queues] || []
+    queues = Application.fetch_env!(:field_service, Oban)[:queues] || []
 
     assert Keyword.has_key?(queues, :events)
   end

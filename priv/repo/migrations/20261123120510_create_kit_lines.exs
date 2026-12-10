@@ -1,6 +1,6 @@
-defmodule KestrowFieldService.Repo.Migrations.CreateKitLines do
+defmodule FieldService.Repo.Migrations.CreateKitLines do
   @moduledoc """
-  The table of read model `:kit_lines` of `KestrowFieldService.Contracts.Kitting`,
+  The table of read model `:kit_lines` of `FieldService.Contracts.Kitting`,
   generated from its declaration by `mix ehos_contract.gen.migration`. Edit it as any
   migration; `EhosContract.Testing.assert_read_model_tables/1` holds the table to the
   contract from here on.

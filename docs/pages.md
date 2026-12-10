@@ -2,13 +2,13 @@
 
 What the planner and the warehouse see, drawn one to one from the UI design (the Claude Design
 canvas "Kestrow Field Service — UI design", v14: its screens, `kfs.css` and the build notes). The
-canvas is the spec: where it and `ehos_design` differ, the canvas wins.
+canvas governs the layout. The shared sidebar identifies the application as Field Service.
 
 ## Who sees what
 
-A page names who may open it (`on_mount {KestrowFieldServiceWeb.SignedIn, :planner}`, or
+A page names who may open it (`on_mount {FieldServiceWeb.SignedIn, :planner}`, or
 `:kitting` for the planner and the warehouse); anyone else goes to their own first page. The
-role is read from the person's capabilities (`KestrowFieldService.People.role/1`): a planner
+role is read from the person's capabilities (`FieldService.People.role/1`): a planner
 confirms windows, the warehouse marks kit lines. The contracts refuse the others all the same.
 
 | Route | Screen | Who |
@@ -28,15 +28,15 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
 
 - **One context call per read**, as the person signed in: `Inbox`, `OrderView`, `Kits`, `Crews`,
   `Schedule`, `Load`, `Operations`, which ask the contracts' queries and `Planning`'s views
-  through `KestrowFieldService.Ask`. The copy (sentences, dates, "1 day late") is the web
-  layer's, in each page's `*Components` module and `KestrowFieldServiceWeb.Format`.
+  through `FieldService.Ask`. The copy (sentences, dates, "1 day late") is the web
+  layer's, in each page's `*Components` module and `FieldServiceWeb.Format`.
 - **A command** goes through the context to `EhosContract.call/3` with the actor
   `EhosContract.Auth.Session.actor/2` gives on that event, the form's params as sent and a fresh
-  idempotency key per form. `KestrowFieldService.Ask.command/5` stamps it at the time
-  `KestrowFieldService.Clock` gives, the one the page chose its dates by. A refusal is said in one sentence where the action was.
+  idempotency key per form. `FieldService.Ask.command/5` stamps it at the time
+  `FieldService.Clock` gives, the one the page chose its dates by. A refusal is said in one sentence where the action was.
   A window's first or last day on a weekend or one of England's bank holidays is refused in the
-  form as it is chosen (`KestrowFieldServiceWeb.Orders.off_day/1`), and never sent.
-- **The design's layer** is `assets/css/kfs.css`, the canvas's `kfs.css` ported under `.kfs`,
+  form as it is chosen (`FieldServiceWeb.Orders.off_day/1`), and never sent.
+- **The design's layer** is `assets/css/field_service.css`, the canvas's `kfs.css` ported under `.field-service`,
   outside every layer so it wins over daisyUI's classes of the same names. The tokens the canvas
   adds or changes are set at the end of `app.css` (docs/platform-issues.md).
 - **Motion** is the canvas's keyframes on the system's durations; all of it stops under
@@ -45,13 +45,13 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
   open inbox, and the confirm's disc, check and sealed bar only for the answer given on that page;
   chosen again, or opened later, they are drawn still.
 - **An order Sales hands over reaches the inbox at once**: `order_progress` announces each order
-  it takes (`KestrowFieldService.Arrivals`, on Phoenix.PubSub), from inside the transaction that
+  it takes (`FieldService.Arrivals`, on Phoenix.PubSub), from inside the transaction that
   accepts it, so the inbox looks again every 100 ms until it can read it, and it drops in at the
   top. Nothing else tells a page that something changed: the inbox also asks again every five
   seconds, and the crew page a moment after a booking, when `crew_suggestions` has caught up.
 
 - **Every figure of past weeks is the log's**: the inbox's answers in four hours and the
-  dashboard's figures (`KestrowFieldService.Record`), and its chart
+  dashboard's figures (`FieldService.Record`), and its chart
   (`Planning.utilisation_by_week/3`). A week with nothing in the log shows the page's empty state;
   a demonstration's history is the seed's, never a page's (docs/planning.md, "No imported
   history").
@@ -62,10 +62,10 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
 
 ## Data the contracts do not keep
 
-- **Home towns and drive times** are `KestrowFieldService.Geography`, a fixture of the region
+- **Home towns and drive times** are `FieldService.Geography`, a fixture of the region
   view, until workforce keeps a base town.
 - **Site not ready** on the dashboard counts no visit yet: the board keeps no time a site was
-  found not ready, so `KestrowFieldService.Record` cannot place one in a week.
+  found not ready, so `FieldService.Record` cannot place one in a week.
 - **Site check-calls** tick in the page only: `record_site_check` is proposed, not a command.
 
 ## Decisions
@@ -97,7 +97,7 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
   the sidebar as the inbox has its own, and each booking page says where its order stands among
   them. Rejected: `/crews` opening the first of them, which left the planner on one order
   without saying why that one, or that others waited.
-- **A day is chosen in `Kfs.date_field/1` alone**: a transparent date input opens no calendar
+- **A day is chosen in `FieldComponents.date_field/1` alone**: a transparent date input opens no calendar
   on a click in Chrome, so the field's hook asks for it. `date_field_test.exs` refuses a date
   input drawn another way.
 - **A window proposed in the inbox is agreed at once, for now** (Michał, 24 Nov): the customer

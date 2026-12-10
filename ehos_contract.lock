@@ -3,13 +3,13 @@
 # version's fields change in place only where rows written with them still read with
 # today's declaration. Commit this file.
 %{
-  "kestrow-field-service.kitting.kitting_completed" => %{
+  "field-service.kitting.kitting_completed" => %{
     1 => [
       order_id: [type: :id],
       sku: [type: :id]
     ]
   },
-  "kestrow-field-service.kitting.line_confirmed_in_stock" => %{
+  "field-service.kitting.line_confirmed_in_stock" => %{
     1 => [
       kit_ready_by: [type: :date],
       kit_status: [type: {:enum, [:on_order, :ready, :to_order, :to_pick]}],
@@ -17,7 +17,7 @@
       sku: [type: :id]
     ]
   },
-  "kestrow-field-service.kitting.line_opened" => %{
+  "field-service.kitting.line_opened" => %{
     1 => [
       from_stock: [type: :boolean],
       kit_ready_by: [type: :date],
@@ -31,7 +31,7 @@
       sku: [type: :id]
     ]
   },
-  "kestrow-field-service.kitting.line_ordered" => %{
+  "field-service.kitting.line_ordered" => %{
     1 => [
       expected_on: [type: :date],
       kit_ready_by: [type: :date],
@@ -40,7 +40,7 @@
       sku: [type: :id]
     ]
   },
-  "kestrow-field-service.kitting.line_received" => %{
+  "field-service.kitting.line_received" => %{
     1 => [
       kit_ready_by: [type: :date],
       kit_status: [type: {:enum, [:on_order, :ready, :to_order, :to_pick]}],
@@ -48,38 +48,38 @@
       sku: [type: :id]
     ]
   },
-  "kestrow-field-service.kitting.stock_counted" => %{
+  "field-service.kitting.stock_counted" => %{
     1 => [
       on_hand: [type: :integer],
       sku: [type: :id]
     ]
   },
-  "kestrow-field-service.orders.answer_overdue" => %{
+  "field-service.orders.answer_overdue" => %{
     1 => [
       due_at: [type: :timestamp],
       order_id: [type: :id]
     ]
   },
-  "kestrow-field-service.orders.booking_ended" => %{
+  "field-service.orders.booking_ended" => %{
     1 => [
       installer_id: [type: :id],
       last_day: [type: :date],
       order_id: [type: :id]
     ]
   },
-  "kestrow-field-service.orders.booking_flagged" => %{
+  "field-service.orders.booking_flagged" => %{
     1 => [
       installer_id: [type: :id],
       order_id: [type: :id],
       reason: [type: {:enum, [:qualification_expires, :unavailable]}]
     ]
   },
-  "kestrow-field-service.orders.crew_arrived_on_site" => %{
+  "field-service.orders.crew_arrived_on_site" => %{
     1 => [
       order_id: [type: :id]
     ]
   },
-  "kestrow-field-service.orders.installer_assigned" => %{
+  "field-service.orders.installer_assigned" => %{
     1 => [
       installer_id: [type: :id],
       installer_name: [type: :string],
@@ -92,20 +92,20 @@
       window_to: [type: :date]
     ]
   },
-  "kestrow-field-service.orders.installer_released" => %{
+  "field-service.orders.installer_released" => %{
     1 => [
       installer_id: [type: :id],
       order_id: [type: :id],
       reason: [type: {:enum, [:planner_decision, :window_rescheduled]}]
     ]
   },
-  "kestrow-field-service.orders.numbering_started" => %{
+  "field-service.orders.numbering_started" => %{
     1 => [
       first_number: [type: :integer],
       series: [type: :id]
     ]
   },
-  "kestrow-field-service.orders.order_accepted" => %{
+  "field-service.orders.order_accepted" => %{
     1 => [
       customer_name: [type: :string],
       lines: [
@@ -145,12 +145,12 @@
       site_address: [type: :string]
     ]
   },
-  "kestrow-field-service.orders.order_installed" => %{
+  "field-service.orders.order_installed" => %{
     1 => [
       order_id: [type: :id]
     ]
   },
-  "kestrow-field-service.orders.order_numbered" => %{
+  "field-service.orders.order_numbered" => %{
     1 => [
       number: [type: :integer],
       order_id: [type: :id],
@@ -158,7 +158,7 @@
       series: [type: :id]
     ]
   },
-  "kestrow-field-service.orders.site_found_not_ready" => %{
+  "field-service.orders.site_found_not_ready" => %{
     1 => [
       order_id: [type: :id],
       problem: [
@@ -166,7 +166,7 @@
       ]
     ]
   },
-  "kestrow-field-service.orders.site_reported" => %{
+  "field-service.orders.site_reported" => %{
     1 => [
       installer_id: [type: :id],
       order_id: [type: :id],
@@ -178,26 +178,26 @@
       report: [type: {:enum, [:installed, :not_ready, :on_site]}]
     ]
   },
-  "kestrow-field-service.orders.window_confirmed" => %{
+  "field-service.orders.window_confirmed" => %{
     1 => [
       order_id: [type: :id],
       window_from: [type: :date],
       window_to: [type: :date]
     ]
   },
-  "kestrow-field-service.orders.window_opened" => %{
+  "field-service.orders.window_opened" => %{
     1 => [
       order_id: [type: :id]
     ]
   },
-  "kestrow-field-service.orders.window_proposed" => %{
+  "field-service.orders.window_proposed" => %{
     1 => [
       order_id: [type: :id],
       window_from: [type: :date],
       window_to: [type: :date]
     ]
   },
-  "kestrow-field-service.orders.window_rescheduled" => %{
+  "field-service.orders.window_rescheduled" => %{
     1 => [
       order_id: [type: :id],
       reason: [
@@ -207,27 +207,27 @@
       window_to: [type: :date]
     ]
   },
-  "kestrow-field-service.workforce.person_linked" => %{
+  "field-service.workforce.person_linked" => %{
     1 => [
       installer_id: [type: :id],
       person_id: [type: :id]
     ]
   },
-  "kestrow-field-service.workforce.qualification_recorded" => %{
+  "field-service.workforce.qualification_recorded" => %{
     1 => [
       code: [type: {:enum, [:electrician, :fire_door_installer, :security_door_installer]}],
       installer_id: [type: :id],
       valid_until: [type: :date]
     ]
   },
-  "kestrow-field-service.workforce.registered" => %{
+  "field-service.workforce.registered" => %{
     1 => [
       installer_id: [type: :id],
       name: [type: :string],
       region: [type: {:enum, [:midlands, :north]}]
     ]
   },
-  "kestrow-field-service.workforce.unavailability_recorded" => %{
+  "field-service.workforce.unavailability_recorded" => %{
     1 => [
       installer_id: [type: :id],
       unavailable_from: [type: :date],

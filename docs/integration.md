@@ -1,9 +1,9 @@
 # Integration with Sales
 
 What `kestrow-sales` hands over here, what it may call, and what it gets back. Field service owns
-this interface: the code that serves it is `lib/kestrow_field_service/contracts/orders.ex`;
-`test/kestrow_field_service_web/sales_handover_test.exs` takes the hand-over as Sales publishes
-it, and `test/kestrow_field_service_web/sales_api_test.exs` makes the calls the way Sales does.
+this interface: the code that serves it is `lib/field_service/contracts/orders.ex`;
+`test/field_service_web/sales_handover_test.exs` takes the hand-over as Sales publishes
+it, and `test/field_service_web/sales_api_test.exs` makes the calls the way Sales does.
 
 ## How an order reaches field service
 
@@ -38,15 +38,15 @@ back: `order_status`, by its own `order_id`, says when field service has taken t
 
 No application on EHOS calls another as itself yet. So Sales calls as the person signed in there,
 with the credential EHOS issues for this application (`EhosContract.Auth.Session.credential/3` on
-Sales' side), and that person holds the role `kestrow-field-service.sales_coordinator`. Sales calls
+Sales' side), and that person holds the role `field-service.sales_coordinator`. Sales calls
 two capabilities:
 
 | Capability | Kind | What for |
 | --- | --- | --- |
-| `kestrow-field-service.estimate_installation_window` | query | before the customer accepts a quote |
-| `kestrow-field-service.order_status` | query | after, to show where the order stands |
+| `field-service.estimate_installation_window` | query | before the customer accepts a quote |
+| `field-service.order_status` | query | after, to show where the order stands |
 
-The role still grants `kestrow-field-service.accept_order`, which Sales called before the
+The role still grants `field-service.accept_order`, which Sales called before the
 hand-over was an event, and which a planner calls for a direct order: its `by:` is part of this
 interface, so it changes only once Sales agrees.
 
@@ -179,7 +179,7 @@ It answers one row: `earliest_start` and `estimated_end` (dates), `limited_by` (
 - **Working days** are Monday to Friday, except England's bank holidays.
 - **The region**: a postcode in the Midlands (`B`, `CV`, `DE`, `NG`, …) or the North (`LS`, `M`,
   `S`, `HX`, …) counts only the installers of that region; a postcode in neither counts every
-  installer. `KestrowFieldService.Fulfilment.Regions` lists the areas.
+  installer. `FieldService.Fulfilment.Regions` lists the areas.
 - **`limited_by`** is `"parts"` when the start is the first working day the two dates allow (the
   parts or the requested date decided), `"crew"` when no qualified crew was free then and the
   start moved later, and `"size"` when no crew of up to four fits the job in a window.

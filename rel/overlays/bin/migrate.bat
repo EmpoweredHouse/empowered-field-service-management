@@ -1,1 +1,1 @@
-call "%~dp0\kestrow_field_service" eval KestrowFieldService.Release.migrate
+call "%~dp0\field_service" eval FieldService.Release.migrate

@@ -1,6 +1,6 @@
 # Architecture
 
-How KestrowFieldService is built. What it is for is in [VISION.md](VISION.md), and how to work on it in
+How FieldService is built. What it is for is in [VISION.md](VISION.md), and how to work on it in
 [DEVELOPMENT.md](DEVELOPMENT.md). Where this document and the code disagree, the code is right
 and this document is the bug.
 
@@ -18,10 +18,10 @@ everything it needs at start.
   person, application or agent, with a credential EHOS issued
           │ HTTPS, port 4000
           ▼
-  KestrowFieldServiceWeb.Router ── pipeline :commands ── EhosContract.Auth.Plug ── EhosContract.Plug
+  FieldServiceWeb.Router ── pipeline :commands ── EhosContract.Auth.Plug ── EhosContract.Plug
                                                                           │ dispatch
                                                                           ▼
-  lib/kestrow_field_service/contracts/  ──  the implementation decides  ──  event log (its own schema)
+  lib/field_service/contracts/  ──  the implementation decides  ──  event log (its own schema)
                                                                           │
                                          reactions: read models, policies, effects (Oban jobs)
 
@@ -29,13 +29,13 @@ everything it needs at start.
           │ pages that need a person, /access: pipeline :signed_in ── EhosContract.Auth.Session
           │ a page's command: a context ── EhosContract.call/3, as the person ── dispatch
 
-  EHOS ── probes ──▶ KestrowFieldServiceWeb.Health, port 4001: /health/live, /health/ready
+  EHOS ── probes ──▶ FieldServiceWeb.Health, port 4001: /health/live, /health/ready
 ```
 
-- **The domain**, `lib/kestrow_field_service/domain.ex` (`use EhosContract.Domain`), holds the words, the
+- **The domain**, `lib/field_service/domain.ex` (`use EhosContract.Domain`), holds the words, the
   contexts and the actors. Its `name:` is the application's name in EHOS, and every capability
   and role is named after it.
-- **A contract** per business process, in `lib/kestrow_field_service/contracts/`, declares the commands, the
+- **A contract** per business process, in `lib/field_service/contracts/`, declares the commands, the
   events they may emit, the invariants, the queries and the promises. Its implementation is a
   module of the application's that `use`s the contract.
 - **A command** arrives at `/api/commands/<domain>.<command>` with a credential, which
@@ -53,22 +53,22 @@ everything it needs at start.
   arrives. `/access` is such a page: it shows the person their subject, the opaque
   identifier EHOS gives them, and which of the capabilities the contracts declare their roles
   grant. The home page, `/`, is public and links to it.
-- **The web layer** is `lib/kestrow_field_service_web/`, whose own rules are in its `AGENTS.md`.
+- **The web layer** is `lib/field_service_web/`, whose own rules are in its `AGENTS.md`.
 
 ## What starts, in what order
 
-The order in `lib/kestrow_field_service/application.ex` is a contract, not a preference:
+The order in `lib/field_service/application.ex` is a contract, not a preference:
 
 1. **The repo**, then **Oban**: the engine writes through the one and runs its reactions on the
    other.
-2. **`KestrowFieldService.InMemoryBus`**, which starts `EhosContract.Bus.Local`, the bus in memory, where
+2. **`FieldService.InMemoryBus`**, which starts `EhosContract.Bus.Local`, the bus in memory, where
    `config/dev.exs` and `config/test.exs` name it, and nothing in production.
 3. **`EhosContract`**, which records at boot which version of the contracts is deployed, and
    starts each inbox's consumer on the bus.
 4. **`EhosContract.Auth`**, the key store: it loads EHOS's keys from its table, then from EHOS.
-5. **`KestrowFieldServiceWeb.Health`**, ready once the application holds a key, since without one it refuses
+5. **`FieldServiceWeb.Health`**, ready once the application holds a key, since without one it refuses
    every credential.
-6. **`KestrowFieldService.SignIn`**, the client people sign in with. It starts only where sign-in is
+6. **`FieldService.SignIn`**, the client people sign in with. It starts only where sign-in is
    configured, which is in a release whose `ehos.yaml` declares `sign_in`.
 7. **The endpoint**, last, so nothing is served before the rest is up.
 
@@ -126,7 +126,7 @@ A platform operator may have to deploy such a change to an environment that is n
 The role binding they then need also lets them deploy any other change to the authority of the
 application there, its roles and capabilities included. The application administrator binds
 them `ehos.registrar` in that environment:
-`ehosctl role-bindings bind ehos.registrar --to <email> --app kestrow-field-service --env <environment> --installation <installation>`.
+`ehosctl role-bindings bind ehos.registrar --to <email> --app field-service --env <environment> --installation <installation>`.
 Remove the role binding after the deployment: `ehosctl role-bindings list`, then `unbind`.
 
 Req reads none of these variables. The client that calls such a host is given the proxy with
@@ -188,7 +188,7 @@ if System.get_env("EHOS_CLIENT_ID") do
     ]
 
   if ehos_ca_file = System.get_env("EHOS_CA_FILE") do
-    config :kestrow_field_service, EhosContract.Auth.Workload, cacertfile: ehos_ca_file
+    config :field_service, EhosContract.Auth.Workload, cacertfile: ehos_ca_file
   end
 end
 ```
@@ -199,7 +199,7 @@ it is configured, since it refuses to start without its key, as in development a
 ```elixir
 workload =
   if Application.get_env(:ehos_contract_auth, :workload) do
-    opts = Application.get_env(:kestrow_field_service, EhosContract.Auth.Workload, [])
+    opts = Application.get_env(:field_service, EhosContract.Auth.Workload, [])
     [{EhosContract.Auth.Workload, opts}]
   else
     []
@@ -252,7 +252,7 @@ The request gives no access. In each environment, a person who may deploy the se
 a service agreement. They give it on the service's environment tab in EHOS's console, or:
 
 ```sh
-ehosctl services agree invoice-converter kestrow-field-service --env production
+ehosctl services agree invoice-converter field-service --env production
 ```
 
 EHOS refuses the service agreement until a deployment of the application in force there asks for
@@ -266,7 +266,7 @@ Read the variable in `config/runtime.exs`, where `System.get_env/1` gives `nil` 
 agreement holds. Let the application work without the service then. If the service sends data
 to hosts outside the installation, a person who approves the application's releases there also
 agrees to those hosts, with `ehosctl services agree-hosts`. The service agreement holds only after
-that. `ehosctl services list kestrow-field-service --env <environment>` shows each service, its
+that. `ehosctl services list field-service --env <environment>` shows each service, its
 service agreement and its variable.
 
 The address is plain HTTP inside the installation. The service does not know which application
