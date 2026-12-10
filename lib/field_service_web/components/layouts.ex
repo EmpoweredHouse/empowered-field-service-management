@@ -44,11 +44,8 @@ defmodule FieldServiceWeb.Layouts do
       <div class="app">
         <aside class="side">
           <div class="brand">
-            <div class="brand-mark">K</div>
-            <div>
-              <div class="brand-name">Kestrow &amp; Sons</div>
-              <div class="brand-sub">Field service</div>
-            </div>
+            <div class="brand-mark" aria-hidden="true">FS</div>
+            <div class="brand-name">Field Service</div>
           </div>
           <.nav person={@person} nav={@nav} counts={@counts} pulse={@pulse} />
           <div :if={@person.role == :warehouse} class="cap" style="padding: 0 10px;">

@@ -17,6 +17,7 @@ defmodule FieldServiceWeb.ShellTest do
     stub_people([%{id: "rachel", email: "rachel@kestrow.example", name: "Rachel Hirst"}])
     {:ok, view, _html} = live(sign_in_as(conn, :planner, "rachel"), ~p"/schedule")
 
+    assert has_element?(view, ".brand-name", "Field Service")
     assert has_element?(view, "#who", "Rachel Hirst")
     assert has_element?(view, "#who", "Planner")
     assert has_element?(view, "nav a", "Crew load")

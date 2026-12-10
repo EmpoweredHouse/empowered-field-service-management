@@ -42,7 +42,6 @@
 .field-service .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px; }
 .field-service .brand-mark { width: 26px; height: 26px; border-radius: 7px; border: 1.5px solid var(--text-primary); display: grid; place-items: center; font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--text-primary); }
 .field-service .brand-name { font-weight: 500; font-size: 15px; letter-spacing: -0.012em; line-height: 1.1; }
-.field-service .brand-sub { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); margin-top: 3px; }
 .field-service .nav { display: flex; flex-direction: column; gap: 2px; }
 .field-service .nav-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); padding: 10px 10px 6px; }
 .field-service .nav a { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: var(--radius-sm); color: var(--text-secondary); text-decoration: none; font-size: 14px; transition: background var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease); }

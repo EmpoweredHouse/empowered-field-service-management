@@ -1,6 +1,8 @@
 # Empowered Field Service Management
 
-This EHOS demo follows a fire or security doorset order from sales handover to installation.
+Field Service handles installation orders in a company’s operating system. It runs on EHOS
+alongside applications such as Sales, which hands over each accepted order. The demo shows
+how this works for a company that supplies and fits fire and security doorsets.
 The planner commits to an installation window, the warehouse prepares the kit, and the crew
 reports from site when the doors are fitted or the site is not ready.
 

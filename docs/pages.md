@@ -2,7 +2,7 @@
 
 What the planner and the warehouse see, drawn one to one from the UI design (the Claude Design
 canvas "Kestrow Field Service — UI design", v14: its screens, `kfs.css` and the build notes). The
-canvas is the spec: where it and `ehos_design` differ, the canvas wins.
+canvas governs the layout. The shared sidebar identifies the application as Field Service.
 
 ## Who sees what
 

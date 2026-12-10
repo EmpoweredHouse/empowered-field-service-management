@@ -6,8 +6,7 @@ people who plan, kit and fit them. `FieldService.Seed.Story` is the story, and i
 says what happens in it.
 
 **The seed is the one way it goes into an installation**: in an ephemeral environment of EHOS,
-which is where the demonstration runs, and in development (`mix ecto.reset`). Production
-(`kestrow`) holds no demo data, and no page holds any: the pages read the log alone, so the
+which is where the demonstration runs, and in development (`mix ecto.reset`). Production skips the demo seed. The pages read the log, so the
 demonstration's history is the story's, from 19 October (docs/planning.md, "No imported history").
 
 **The load**, `mix field_service.load`, sends the same steps through `/api` as the people

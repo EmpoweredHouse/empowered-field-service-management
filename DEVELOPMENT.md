@@ -384,6 +384,11 @@ until it is updated or acknowledged ([TESTING.md](TESTING.md), "Dependency advis
 
 ## This application's notes
 
-- **Mix runs through the pinned toolchain**, `mise exec -- mix …`; it serves on 4100 and 4101, its database on 5437.
-- **The show's data comes only from the seed**, in an ephemeral environment; production (`kestrow`)
-  gets none, since `/api` refuses the story's past dates (docs/demo-data.md, "The load").
+- Run Mix through the pinned toolchain with `mise exec -- mix …`. The development ports default to 4100 for the app, 4101 for health checks and 5435 for PostgreSQL.
+
+### Rolling out the Field Service identity
+
+1. Register the build manifest whose `application` is `field-service` and configure the repository trust as described in [Registering builds with EHOS](#registering-builds-with-ehos).
+2. Deploy the build to a fresh environment with its own database. Events, open installation windows, jobs and grants recorded under `kestrow-field-service` belong to that installation. Keep its database available for its outstanding work and history.
+3. Grant people the appropriate `field-service` roles in EHOS. Update Sales to request credentials for the new application and call its new address and capabilities. Enable the Sales handover subscription before sending orders. [Sales integration](docs/integration.md)
+4. Use an ephemeral environment to try the seeded orders. Sign in as a planner and open the schedule to check the orders and crews. [Demo data](docs/demo-data.md)

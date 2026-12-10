@@ -1,7 +1,9 @@
-# FieldService
+# Field Service
 
-FieldService: every accepted order installed in the window Kestrow committed to, by a crew
-that is qualified for it.
+Field Service helps planners deliver each accepted order within the promised installation
+window with a crew qualified for the job.
+
+## The demo
 
 > On a Monday morning in January, the planner opens the board. Harrow Build's four fire doorsets
 > in Leeds are confirmed for Tuesday and Wednesday, the leaves arrived from the supplier on
@@ -10,7 +12,7 @@ that is qualified for it.
 > why. She books Ana, and Raj from the Midlands. Sales, quoting a hospital in the meantime, asked
 > for an estimate and got the end of the month, limited by the crew. Nobody phoned anybody.
 
-Kestrow & Sons makes fire and security doorsets and fits them. Sales configures and quotes; once a
+Kestrow & Sons is the example company in the demo. It makes and fits fire and security doorsets. Sales configures and quotes; once a
 customer accepts, the order comes here. Field service answers it with a window (the only date it
 commits to), gathers the kit from stock or the supplier, books a crew whose qualifications are
 valid on every day of the window, and hears from site when the crew arrives, when a site is not
@@ -65,7 +67,7 @@ which its own principles below may narrow and never contradict:
 
 "Order to installation" (`lib/field_service/processes/order_to_installation.ex`): from the
 moment Sales hands an order over to the moment the crew reports it installed, through received,
-window confirmed, kitting, kitted, scheduled, on site and installed. Kestrow's head of installation
+window confirmed, kitting, kitted, scheduled, on site and installed. The head of installation
 owns it and approves its contracts, `workforce`, `orders` and `kitting` in
 `lib/field_service/contracts/`. A run starts with `order_accepted` and ends with
 `order_installed`.
