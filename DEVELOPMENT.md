@@ -108,15 +108,14 @@ pull request, `/ehos-app:retro` files what got in the way where the platform can
 
 `mix setup` fetches the dependencies, starts PostgreSQL, creates and migrates the database `field_service_dev`,
 and installs the asset tools; `mix phx.server` (or `iex -S mix phx.server`) serves the application
-on port 4000 and its health checks on 4001.
+on port 4100 and its health checks on 4101.
 
 - **PostgreSQL runs in Docker**, from `compose.yaml`, on port 5435 or the one `PGPORT` names. Start
   Docker before `mix setup`, and after a restart run `docker compose up --detach --wait`. With your
   own PostgreSQL, export its `PGPORT`, and run the steps of `setup` in `mix.exs` after Docker's.
-- **The ports are the ones `ehos.yaml` declares**, which EHOS runs the application on. To run two
-  applications side by side, give the second other ports in `config/dev.exs` (`http: [port: …]` on the endpoint,
-  `port:` on `FieldServiceWeb.Health`), its own in the `url:` of `EhosContract.Auth.Development` in `application.ex`, and `--url` to `mix ehos_contract.dev.credential`. eh-os's own `mix phx.server` uses 4000 too.
-- **Signing in without EHOS.** `mix phx.server` prints `http://localhost:4000/dev/sign-in?token=…`, where
+- EHOS uses the ports in `ehos.yaml`. For a second local checkout, set `FIELD_SERVICE_HTTP_PORT` and
+  `FIELD_SERVICE_HEALTH_PORT`. The development sign-in link and local demo loader use the selected HTTP port.
+- **Signing in without EHOS.** `mix phx.server` prints `http://localhost:4100/dev/sign-in?token=…`, where
   you sign in as a person with actors you choose, by a key made at start; a restart signs you out, and `development: false` in `config/dev.exs` turns it off.
   For `curl`, export the printed `EHOS_CONTRACT_DEV_TOKEN` and run `mix ehos_contract.dev.credential --actor <role>`.
   People, grants and mail are stand-ins; OpenID Connect, sign-out at EHOS, real grants and mail need

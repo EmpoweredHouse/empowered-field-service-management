@@ -8,7 +8,7 @@ defmodule Mix.Tasks.FieldService.Load do
 
       mix field_service.load [--profile small | full | --until <time>] [--remote | --dev]
 
-  - `FIELD_SERVICE_LOAD_URL`: the application's address, `http://localhost:4000` by default.
+  - `FIELD_SERVICE_LOAD_URL`: the application's address, `http://localhost:4100` by default.
   - `FIELD_SERVICE_LOAD_TOKEN_<PERSON>`: a credential for each person who sends a step, by their key in
     `Story.people/0` in capitals (`RACHEL`, `ANDY`, `RUTH`, `KASIA`, `TOM`), or else
     `FIELD_SERVICE_LOAD_TOKEN_<ROLE>` for their role (`PLANNER`, `WAREHOUSE`, `SALES_COORDINATOR`,
@@ -46,7 +46,8 @@ defmodule Mix.Tasks.FieldService.Load do
     Mix.Task.run("compile")
     {:ok, _apps} = Application.ensure_all_started(:req)
 
-    url = System.get_env("FIELD_SERVICE_LOAD_URL", "http://localhost:4000")
+    port = System.get_env("FIELD_SERVICE_HTTP_PORT", "4100")
+    url = System.get_env("FIELD_SERVICE_LOAD_URL", "http://localhost:#{port}")
     local!(url, opts[:remote], opts[:dev])
     steps = steps(opts[:profile], opts[:until])
 

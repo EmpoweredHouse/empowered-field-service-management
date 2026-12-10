@@ -23,7 +23,8 @@ defmodule FieldService.Application do
       EhosContract,
       {EhosContract.Auth, Application.get_env(:field_service, EhosContract.Auth, [])},
       {FieldService.SignIn, Application.get_env(:field_service, EhosContract.Auth.SignIn, [])},
-      {EhosContract.Auth.Development, [url: "http://localhost:4000"]},
+      {EhosContract.Auth.Development,
+       Application.get_env(:field_service, EhosContract.Auth.Development, [])},
       # Its own credential at EHOS, to read the people, where EHOS gives it one.
       workload(Application.get_env(:ehos_contract_auth, :workload)),
       FieldServiceWeb.Health,

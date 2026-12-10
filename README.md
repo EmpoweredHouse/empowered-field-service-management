@@ -37,8 +37,8 @@ mix setup                                       # dependencies, the database, th
 mix phx.server
 ```
 
-The application answers at [localhost:4000](http://localhost:4000), and
-its health checks at `localhost:4001/health/ready`. People sign in through EHOS;
+The application answers at [localhost:4100](http://localhost:4100), and
+its health checks at `localhost:4101/health/ready`. People sign in through EHOS;
 locally, at the `/dev/sign-in` address the terminal prints ([DEVELOPMENT.md](DEVELOPMENT.md)), and
 the tests sign in with a test credential.
 

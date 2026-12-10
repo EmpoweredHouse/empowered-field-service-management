@@ -45,6 +45,13 @@ defmodule FieldServiceWeb.SignInTest do
     assert conn |> get("/auth/ehos/sign-in") |> response(503)
   end
 
+  test "the development sign-in link targets the local HTTP listener" do
+    dev = Config.Reader.read!("config/config.exs", env: :dev, target: :host)[:field_service]
+
+    assert dev[EhosContract.Auth.Development][:url] ==
+             "http://localhost:#{dev[FieldServiceWeb.Endpoint][:http][:port]}"
+  end
+
   # eh-os D-166: the development mode signs people in with a key the application makes itself,
   # so its page and endpoint are compiled where `dev_routes` is set alone, and only
   # config/dev.exs turns it on. A release reads config.exs with prod.exs, then runtime.exs.

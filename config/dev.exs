@@ -91,13 +91,17 @@ config :field_service, FieldService.Repo,
 # The watchers configuration can be used to run external
 # watchers to your application. For example, we can use it
 # to bundle .js and .css sources.
+dev_http_port = String.to_integer(System.get_env("FIELD_SERVICE_HTTP_PORT", "4100"))
+
+config :field_service, EhosContract.Auth.Development, url: "http://localhost:#{dev_http_port}"
+
 config :field_service, FieldServiceWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
   # Port 4100, not 4000, so it runs beside kestrow_sales in development.
   http: [
     ip: {127, 0, 0, 1},
-    port: String.to_integer(System.get_env("FIELD_SERVICE_HTTP_PORT", "4100"))
+    port: dev_http_port
   ],
   check_origin: false,
   code_reloader: true,
