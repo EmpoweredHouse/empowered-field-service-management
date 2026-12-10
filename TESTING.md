@@ -1,6 +1,6 @@
 # Testing
 
-How the tests of KestrowFieldService are run and written. What a test is for in a given area is in that
+How the tests of FieldService are run and written. What a test is for in a given area is in that
 area's `AGENTS.md`.
 
 <!-- ehos_app:testing -->
@@ -11,7 +11,7 @@ of the template rewrites it. Write this application's own conventions below it.
 
 | What | Command |
 | --- | --- |
-| One test, while working on it | `mix test test/kestrow_field_service_web/health_test.exs:12` |
+| One test, while working on it | `mix test test/field_service_web/health_test.exs:12` |
 | The suite | `mix test` |
 | Everything before a commit | `mix precommit` |
 | What CI runs | `ehosctl verify` |
@@ -81,11 +81,11 @@ test that dispatches is `async: false`. `config/test.exs` sets `subscriptions: :
 do not run on their own in tests, and a test that needs one drains it with
 `EhosContract.Testing.drain/1`.
 
-A drain runs the timers that are due too. `config/test.exs` names `KestrowFieldService.ClockMock` as the
+A drain runs the timers that are due too. `config/test.exs` names `FieldService.ClockMock` as the
 drain's clock (`config :ehos_contract, EhosContract.Testing, now: ...`), so a drain runs at the
 time the clock gives, and a story a test fixed in the past does not fire its timers as the real
 days pass. The drain asks the clock on every call, so a test that fixes the time stubs it,
-`stub(KestrowFieldService.ClockMock, :now, fn -> opened end)`: an `expect` answers its calls alone, and
+`stub(FieldService.ClockMock, :now, fn -> opened end)`: an `expect` answers its calls alone, and
 every later call gets the real time. To see a timer come due, drain later with
 `EhosContract.Testing.drain(at: DateTime.add(opened, 25, :hour))`. The clock does not stamp the
 events a test dispatches: dispatch a story in the past inside
@@ -93,11 +93,11 @@ events a test dispatches: dispatch a story in the past inside
 
 ## Tests the template wrote
 
-- `test/kestrow_field_service_web/health_test.exs`: the health endpoints, live always, and ready once the
+- `test/field_service_web/health_test.exs`: the health endpoints, live always, and ready once the
   application holds a key.
-- `test/kestrow_field_service_web/sign_in_test.exs`: signing in answers 503 where EHOS is not configured,
+- `test/field_service_web/sign_in_test.exs`: signing in answers 503 where EHOS is not configured,
   and the development sign-in is neither compiled nor turned on outside development.
-- `KestrowFieldServiceWeb.AccessControllerTest`: `/access` sends a visitor to sign in
+- `FieldServiceWeb.AccessControllerTest`: `/access` sends a visitor to sign in
   and refuses a request that is not a page's; the page, rendered from an actor, shows who is
   signed in and what their sign-in grants, or that it grants nothing here.
 - `test/events_queue_test.exs`: Oban runs the queue `:events`, where the engine runs the jobs of
@@ -117,7 +117,7 @@ replaces one. The `ehos-app:elixir` skill has the examples.
 - **A mock per behaviour**, declared with `Hammox.defmock/2` in `test/support/mocks.ex` and named in
   `config/test.exs`. Hammox checks each `expect` and `stub` against the behaviour's types; a
   default from `stub_with/2` is not checked.
-  `KestrowFieldService.ClockMock` is one, and `test/kestrow_field_service/clock_test.exs` holds the real clock to its
+  `FieldService.ClockMock` is one, and `test/field_service/clock_test.exs` holds the real clock to its
   behaviour with `Hammox.Protect`. A test
   never swaps an implementation with `Application.put_env/3` or `System.put_env/2`, and is never
   made non-async for it.
@@ -129,7 +129,7 @@ replaces one. The `ehos-app:elixir` skill has the examples.
   implementation to its behaviour in its own test.
 - **Mock at the level the code under test calls.** A page's test runs the real context, or mocks
   the context function it calls; never what lies beneath it, and never the sign-in pipeline.
-  `KestrowFieldServiceWeb.AccessControllerTest` goes through the real sign-in, a visitor's case included.
+  `FieldServiceWeb.AccessControllerTest` goes through the real sign-in, a visitor's case included.
 - **Data from factories**, in `test/support/factories.ex` (ExMachina), imported by the cases: a
   factory for every struct more than one test builds, and no `sample_x/1` builders in test files.
   A test overrides only the fields its scenario is about (`insert(:order, total: 0)`), and reads
@@ -148,22 +148,22 @@ replaces one. The `ehos-app:elixir` skill has the examples.
 
 ## This application's tests
 
-- **Scenarios** run from `test/kestrow_field_service/contracts/scenarios_test.exs`, one module per
+- **Scenarios** run from `test/field_service/contracts/scenarios_test.exs`, one module per
   contract, the process module and the domain. A query's scenario checks out a sandbox connection
   of its own, so those modules `use ExUnit.Case`, never `DataCase`.
-- **What Sales calls** is held by `test/kestrow_field_service_web/sales_api_test.exs`, with a
+- **What Sales calls** is held by `test/field_service_web/sales_api_test.exs`, with a
   credential of `sales_coordinator`'s three capabilities; docs/integration.md and it change together.
 - **A reaction after the commit** (`open_kit`, `installation_window`, the estimate's and the
-  suggestions' read models) runs in a test by `drain/1` (`KestrowFieldService.DataCase`, imported
+  suggestions' read models) runs in a test by `drain/1` (`FieldService.DataCase`, imported
   by both cases), once before the test dispatches, as `fulfilment_api_test.exs` does; never by
   `EhosContract.Testing.drain/1` itself, which the template's section above names
   (EmpoweredHouse/ehos-tools#1166).
 - **A test that sends a date runs at a time it fixed**, since the contracts judge the dates a
   command sends by the time it is stamped (a window in the past is refused), and a date sent at
-  the real time fails once the real days pass it. `now/1` (`KestrowFieldService.DataCase`, imported by
-  both cases) fixes `KestrowFieldService.Clock`, its now and its today, and what the test does
-  runs at that time: `at_now/1`, `drain/1`, a call of `/api` through `KestrowFieldServiceWeb.Api`,
-  and a page's command, which `KestrowFieldService.Ask.command/5` stamps at the application's
+  the real time fails once the real days pass it. `now/1` (`FieldService.DataCase`, imported by
+  both cases) fixes `FieldService.Clock`, its now and its today, and what the test does
+  runs at that time: `at_now/1`, `drain/1`, a call of `/api` through `FieldServiceWeb.Api`,
+  and a page's command, which `FieldService.Ask.command/5` stamps at the application's
   clock (docs/pages.md). A test moves its time by calling `now/1` again; an `/api` call is made as
   a person, `{subject, capabilities}`, signed for at the call's time, since a credential signed
   earlier lives ten minutes of the test's time. `Pages.seed!/0` leaves the time at the story's
@@ -174,7 +174,7 @@ replaces one. The `ehos-app:elixir` skill has the examples.
   written inside an `EhosContract.Clock.at/2`, whose time the call would not take.
 - **A drain runs at the test's time**, since it runs the timers that are due too, and a timer job
   reads `EhosContract.Clock.now/0`, the real time outside `EhosContract.Clock.at/2`. `drain/1`
-  runs at `at:`, or at the time `KestrowFieldService.Clock` gives. After the seed that is the
+  runs at `at:`, or at the time `FieldService.Clock` gives. After the seed that is the
   story's present (`Pages.drain_story/0` names it), so the timers the story leaves waiting
   (KO-0095's answer due at 09:50 on 26 November 2026, the first windows on 30 November) do not
   fire as the real days pass. `ClockImpl` reads the real time, not the engine's, so inside an

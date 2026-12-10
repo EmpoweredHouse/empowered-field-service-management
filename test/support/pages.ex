@@ -1,4 +1,4 @@
-defmodule KestrowFieldServiceWeb.Pages do
+defmodule FieldServiceWeb.Pages do
   @moduledoc """
   What the pages' tests share: the design's demo data recorded as the seed records it, and a
   browser signed in as a person of a role, with every capability the domain grants that role,
@@ -13,21 +13,21 @@ defmodule KestrowFieldServiceWeb.Pages do
 
   alias EhosContract.{Model, Registry}
   alias EhosContract.Auth.{Session, Testing}
-  alias KestrowFieldService.Seed.Story
+  alias FieldService.Seed.Story
 
   @doc """
   Records the `full` profile's story, the design's demo data, at the story's own times, and runs
   the reactions after it, as a deploy and a seed would. The test's time is the story's present
-  from then on (`KestrowFieldService.DataCase.now/1`): the seed runs as if now were that present,
+  from then on (`FieldService.DataCase.now/1`): the seed runs as if now were that present,
   and so do the pages, their commands and the drains after it, so a page shows the design's story
   whatever day the tests run. The first drain is the deploy: what the log held before it is
   history.
   """
   @spec seed!() :: :ok
   def seed! do
-    KestrowFieldService.DataCase.drain()
-    KestrowFieldService.DataCase.now(Story.present(:full))
-    KestrowFieldService.Seed.add("full")
+    FieldService.DataCase.drain()
+    FieldService.DataCase.now(Story.present(:full))
+    FieldService.Seed.add("full")
     drain_story()
     :ok
   end
@@ -38,7 +38,7 @@ defmodule KestrowFieldServiceWeb.Pages do
   A test that seeded the story drains with it.
   """
   @spec drain_story() :: EhosContract.Testing.drained()
-  def drain_story, do: KestrowFieldService.DataCase.drain(at: Story.present(:full))
+  def drain_story, do: FieldService.DataCase.drain(at: Story.present(:full))
 
   @doc "Signs `conn`'s browser in as `subject`, holding every capability the domain grants `role`."
   @spec sign_in_as(Plug.Conn.t(), atom(), String.t()) :: Plug.Conn.t()
@@ -57,7 +57,7 @@ defmodule KestrowFieldServiceWeb.Pages do
   @doc "Every capability the domain grants `role`, by name."
   @spec capabilities(atom()) :: [String.t()]
   def capabilities(role) do
-    name = "kestrow-field-service.#{role}"
+    name = "field-service.#{role}"
 
     for contract <- Registry.contracts(),
         {capability, %{roles: roles, kind: kind}} <- Model.capabilities(contract),

@@ -1,4 +1,4 @@
-defmodule KestrowFieldService.Repo.Migrations.AddOrderReferences do
+defmodule FieldService.Repo.Migrations.AddOrderReferences do
   @moduledoc """
   Where each series of order references stands (`order_numbering`); the order reference field
   service gives each order (`order_numbered`) on the rows that list orders; the region of an

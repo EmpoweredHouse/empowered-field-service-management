@@ -1,4 +1,4 @@
-defmodule KestrowFieldService.Mocks do
+defmodule FieldService.Mocks do
   @moduledoc """
   The mocks of the application's behaviours, each named in `config/test.exs` where its behaviour's
   `current/0` reads, and what the test cases stub them with (docs/elixir.md, TESTING.md).
@@ -6,9 +6,9 @@ defmodule KestrowFieldService.Mocks do
   A test expects the calls it is about in `mock_<function>` helpers of its own file.
   """
 
-  Hammox.defmock(KestrowFieldService.ClockMock, for: KestrowFieldService.Clock)
+  Hammox.defmock(FieldService.ClockMock, for: FieldService.Clock)
 
-  Hammox.defmock(KestrowFieldService.AccessMock, for: KestrowFieldService.Access)
+  Hammox.defmock(FieldService.AccessMock, for: FieldService.Access)
 
   @doc """
   Sets Mox's mode from the test, private when it is `async` and global otherwise, so that a page's
@@ -19,7 +19,7 @@ defmodule KestrowFieldService.Mocks do
   def setup_mocks(tags) do
     Hammox.set_mox_from_context(tags)
     Hammox.verify_on_exit!(tags)
-    Hammox.stub_with(KestrowFieldService.ClockMock, KestrowFieldService.ClockImpl)
+    Hammox.stub_with(FieldService.ClockMock, FieldService.ClockImpl)
     :ok
   end
 end

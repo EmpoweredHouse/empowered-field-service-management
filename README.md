@@ -16,7 +16,7 @@ contracts and application to match. See the [contract-first development guide](D
 <!-- ehos_app:readme -->
 This application runs on [EHOS](https://github.com/EmpoweredHouse/eh-os), a platform for the
 software a company runs its business on. Its business rules are written as contracts, in
-`lib/kestrow_field_service/contracts/`. EHOS deploys it from what `ehos.yaml` declares, and every action
+`lib/field_service/contracts/`. EHOS deploys it from what `ehos.yaml` declares, and every action
 taken through it is authorised and recorded. [VISION.md](VISION.md) says what that means for this
 application.
 
@@ -48,7 +48,7 @@ the tests sign in with a test credential.
 | Check everything before a commit | `mix precommit` |
 | Check what CI checks, and have EHOS check `ehos.yaml` and the manifest | `ehosctl verify` |
 | See the domain and its contracts as a tree | `mix ehos_contract.view --details` |
-| Deploy a build | `ehosctl deploy kestrow-field-service --env <env> --image <image> --manifest <file> [--graph <file>]…` |
+| Deploy a build | `ehosctl deploy field-service --env <env> --image <image> --manifest <file> [--graph <file>]…` |
 | See whether the template, the engine or EHOS has a newer release | `ehosctl versions` |
 
 How a change is made, built and deployed, step by step: [DEVELOPMENT.md](DEVELOPMENT.md).

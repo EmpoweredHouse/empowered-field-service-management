@@ -4,13 +4,13 @@ config :ehos_contract, bus: {EhosContract.Bus.Local, []}
 
 config :ehos_contract_auth,
   issuer: "https://ehos.localhost",
-  audience: "kestrow-field-service/dev",
+  audience: "field-service/dev",
   development: true,
   people_directory: EhosContract.Auth.People.Directory.Static,
   granter: EhosContract.Auth.Grants.Local,
   mail_sender: EhosContract.Auth.Mail.Local
 
-# The people of the demo's story under the ids `KestrowFieldService.Seed.Story.people/0` gives
+# The people of the demo's story under the ids `FieldService.Seed.Story.people/0` gives
 # them, so a page names whoever signs in at /dev/sign-in as one of them, and whoever the data
 # loaded through /api names (docs/demo-data.md). All made up.
 config :ehos_contract_auth, EhosContract.Auth.People.Directory.Static,
@@ -73,13 +73,13 @@ config :ehos_contract_auth, EhosContract.Auth.People.Directory.Static,
   ]
 
 # Configure your database
-config :kestrow_field_service, KestrowFieldService.Repo,
+config :field_service, FieldService.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
   # A second checkout runs beside the first with its own database and ports:
-  # KFS_DEV_DATABASE, KFS_HTTP_PORT and KFS_HEALTH_PORT, today's values when unset.
-  database: System.get_env("KFS_DEV_DATABASE", "kestrow_field_service_dev"),
+  # FIELD_SERVICE_DEV_DATABASE, FIELD_SERVICE_HTTP_PORT and FIELD_SERVICE_HEALTH_PORT, today's values when unset.
+  database: System.get_env("FIELD_SERVICE_DEV_DATABASE", "field_service_dev"),
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
   pool_size: 10,
@@ -91,24 +91,26 @@ config :kestrow_field_service, KestrowFieldService.Repo,
 # The watchers configuration can be used to run external
 # watchers to your application. For example, we can use it
 # to bundle .js and .css sources.
-config :kestrow_field_service, KestrowFieldServiceWeb.Endpoint,
+config :field_service, FieldServiceWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
   # Port 4100, not 4000, so it runs beside kestrow_sales in development.
-  http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("KFS_HTTP_PORT", "4100"))],
+  http: [
+    ip: {127, 0, 0, 1},
+    port: String.to_integer(System.get_env("FIELD_SERVICE_HTTP_PORT", "4100"))
+  ],
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
   secret_key_base: "qHwQT9TJiZyQMUGdLImBl5ZdUfvYYJbzDvhMrp4gt6HfgPVf8nM9ZkuB409ak17g",
   watchers: [
-    esbuild:
-      {Esbuild, :install_and_run, [:kestrow_field_service, ~w(--sourcemap=inline --watch)]},
-    tailwind: {Tailwind, :install_and_run, [:kestrow_field_service, ~w(--watch)]}
+    esbuild: {Esbuild, :install_and_run, [:field_service, ~w(--sourcemap=inline --watch)]},
+    tailwind: {Tailwind, :install_and_run, [:field_service, ~w(--watch)]}
   ]
 
 # Health on 4101, not 4001, for the same reason. EHOS runs it on the ports in ehos.yaml.
-config :kestrow_field_service, KestrowFieldServiceWeb.Health,
-  port: String.to_integer(System.get_env("KFS_HEALTH_PORT", "4101"))
+config :field_service, FieldServiceWeb.Health,
+  port: String.to_integer(System.get_env("FIELD_SERVICE_HEALTH_PORT", "4101"))
 
 # ## SSL Support
 #
@@ -134,7 +136,7 @@ config :kestrow_field_service, KestrowFieldServiceWeb.Health,
 # different ports.
 
 # Enable dev routes for dashboard and mailbox
-config :kestrow_field_service, dev_routes: true
+config :field_service, dev_routes: true
 
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"

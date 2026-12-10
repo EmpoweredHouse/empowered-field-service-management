@@ -1,6 +1,6 @@
-defmodule KestrowFieldService.Repo.Migrations.CreateInstallerRoster do
+defmodule FieldService.Repo.Migrations.CreateInstallerRoster do
   @moduledoc """
-  The table of read model `:installer_roster` of `KestrowFieldService.Contracts.Workforce`,
+  The table of read model `:installer_roster` of `FieldService.Contracts.Workforce`,
   generated from its declaration by `mix ehos_contract.gen.migration`. Edit it as any
   migration; `EhosContract.Testing.assert_read_model_tables/1` holds the table to the
   contract from here on.

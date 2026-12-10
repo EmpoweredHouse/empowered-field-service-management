@@ -1,6 +1,6 @@
-defmodule KestrowFieldService.Repo.Migrations.CreateOrderProgress do
+defmodule FieldService.Repo.Migrations.CreateOrderProgress do
   @moduledoc """
-  The table of read model `:order_progress` of `KestrowFieldService.Contracts.Orders`,
+  The table of read model `:order_progress` of `FieldService.Contracts.Orders`,
   generated from its declaration by `mix ehos_contract.gen.migration`. Edit it as any
   migration; `EhosContract.Testing.assert_read_model_tables/1` holds the table to the
   contract from here on.

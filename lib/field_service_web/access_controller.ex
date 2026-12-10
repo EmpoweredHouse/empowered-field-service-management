@@ -1,0 +1,68 @@
+defmodule FieldServiceWeb.AccessController do
+  @moduledoc """
+  Your access, at `/access`: who the person signed in through EHOS is here, and which of the
+  application's capabilities their sign-in grants, beside the roles that grant each.
+
+  ehos_app wrote it as the application's first page that needs a person, and it is the
+  application's own to change or remove, with its route and its test. It sits behind the
+  router's `:signed_in` pipeline (`EhosContract.Auth.Session`), so a visitor is sent to sign in
+  through EHOS and comes back to it. A person no role of the application is bound to never gets
+  here: EHOS refuses them at sign-in.
+
+  The person is read as `EhosContract.Auth.Session.actor/1` gives them, verified as a bearer
+  credential is: the credential's opaque subject and its capabilities, which is all EHOS tells
+  the application about them. What they may do is `FieldService.Access`'s to say, and
+  `AccessHTML`'s to show. Nothing of EHOS's tokens reaches the page.
+  """
+  use FieldServiceWeb, :controller
+
+  require Logger
+
+  alias EhosContract.Auth.Session
+  alias FieldService.Access
+
+  @doc "Shows the signed-in person their access."
+  @spec show(Plug.Conn.t(), map()) :: Plug.Conn.t()
+  def show(conn, _params) do
+    case Session.actor(conn) do
+      {:ok, actor} ->
+        conn
+        # Who someone is and what they may do is theirs: no cache keeps the page.
+        |> put_resp_header("cache-control", "no-store")
+        |> assign(:page_title, "Your access")
+        |> assign(:subject, actor.subject)
+        # What the `:signed_in` pipeline read, which a route outside it has not.
+        |> assign(:signed_in_at, get_in(conn.assigns, [:ehos_contract_session, :auth_time]))
+        |> render(:show, Access.current().of(actor))
+
+      # The sign-in ended between the pipeline and here. As the pipeline does: a browser's
+      # navigation signs in again and comes back to this page, wherever the router serves it;
+      # anything else, a `fetch()`, is refused rather than sent across origins to EHOS.
+      {:error, reason} when reason in [:signed_out, :expired] ->
+        if navigation?(conn) do
+          query = URI.encode_query(%{"return_to" => current_path(conn)})
+          redirect(conn, to: "/auth/ehos/sign-in?" <> query)
+        else
+          conn |> put_status(401) |> text("Sign in through EHOS first.")
+        end
+
+      {:error, reason} when reason in [:ehos_unavailable, :renewal_busy] ->
+        conn
+        |> put_status(503)
+        |> text("Signing in through EHOS is unavailable. Try again shortly.")
+
+      # Signing in again would get the same credential: say why in the log, as the pipeline does,
+      # by the reason's name alone, never a value that might carry a token.
+      {:error, reason} ->
+        name = if is_atom(reason), do: Atom.to_string(reason), else: "unknown"
+        Logger.warning("the access page refused a signed-in person's credential: #{name}")
+
+        conn |> put_status(401) |> text("Sign in through EHOS first.")
+    end
+  end
+
+  defp navigation?(conn) do
+    get_req_header(conn, "sec-fetch-mode") == ["navigate"] or
+      Enum.any?(get_req_header(conn, "accept"), &String.contains?(&1, "text/html"))
+  end
+end

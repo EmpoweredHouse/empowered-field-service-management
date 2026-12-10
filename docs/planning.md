@@ -1,8 +1,8 @@
 # The planner's views of crews and promises
 
 What the pages read about crews' time and the process's promises, and the rules each figure
-follows. The code is `KestrowFieldService.Planning`, the pages' door, and
-`KestrowFieldService.Fulfilment.Plan`, which computes; `test/kestrow_field_service/fulfilment/plan_test.exs`
+follows. The code is `FieldService.Planning`, the pages' door, and
+`FieldService.Fulfilment.Plan`, which computes; `test/field_service/fulfilment/plan_test.exs`
 holds the rules.
 
 ## Where they come from
@@ -85,7 +85,7 @@ window. `answer_clock` records `answer_overdue` at that time, which the order's 
 
 ## Decisions
 
-- **Every business day is London's** (`KestrowFieldService.Clock`): "today", the day a command
+- **Every business day is London's** (`FieldService.Clock`): "today", the day a command
   was sent on, the midnight a window opens at, the days a view lists. The log keeps UTC, and a page
   shows London's time. Rejected: UTC's day, which in British summer time moves a window's opening
   to 01:00 and a late command to the next day.
@@ -99,7 +99,7 @@ window. `answer_clock` records `answer_overdue` at that time, which the order's 
   planner reads a crew's last days as the slack of the window. Rejected: spreading each share
   evenly, which the design drew for some jobs until 23 November.
 - **No imported history, and none in the pages** (Michał, 24 November 2026). The record of past
-  weeks (`KestrowFieldService.Record`) and the utilisation are the log's alone: a week the log
+  weeks (`FieldService.Record`) and the utilisation are the log's alone: a week the log
   holds nothing of counts nothing, and the page shows its empty state, never a figure: "–" and
   "0 of 0" on the inbox, "–", no line and "No answers", "No windows ended" or "No starts in this
   range" on the dashboard. Production records through `/api`, which stamps the present, so a demonstration's

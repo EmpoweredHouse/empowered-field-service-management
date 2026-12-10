@@ -1,7 +1,7 @@
-defmodule KestrowFieldServiceWeb.Api do
+defmodule FieldServiceWeb.Api do
   @moduledoc """
   Calls of `/api` as a client makes them, for the tests of the contracts' entry points. A call
-  runs at the test's time (`KestrowFieldService.DataCase.now/1`), and is made with a credential
+  runs at the test's time (`FieldService.DataCase.now/1`), and is made with a credential
   the test signed (`EhosContract.Auth.Testing.credential/2`), or as a person, `{subject,
   capabilities}`, with a credential signed for the call at that time, so it holds however far the
   test moves its time.
@@ -13,9 +13,9 @@ defmodule KestrowFieldServiceWeb.Api do
   import Phoenix.ConnTest
   import Plug.Conn
 
-  alias KestrowFieldService.DataCase
+  alias FieldService.DataCase
 
-  @endpoint KestrowFieldServiceWeb.Endpoint
+  @endpoint FieldServiceWeb.Endpoint
 
   @typedoc "Who calls: a credential, or a person by subject and capabilities."
   @type caller :: String.t() | {String.t(), [String.t()]}
@@ -29,7 +29,7 @@ defmodule KestrowFieldServiceWeb.Api do
       |> Enum.reduce(conn, fn {header, value}, conn -> put_req_header(conn, header, value) end)
       |> put_req_header("authorization", "Bearer " <> bearer(caller))
       |> put_req_header("content-type", "application/json")
-      |> post("/api/commands/kestrow-field-service.#{name}", Jason.encode!(fields))
+      |> post("/api/commands/field-service.#{name}", Jason.encode!(fields))
     end)
   end
 
@@ -39,13 +39,13 @@ defmodule KestrowFieldServiceWeb.Api do
     DataCase.at_now(fn ->
       conn
       |> put_req_header("authorization", "Bearer " <> bearer(caller))
-      |> get("/api/queries/kestrow-field-service.#{name}", params)
+      |> get("/api/queries/field-service.#{name}", params)
     end)
   end
 
   @doc "The capability of a command or a query of the domain."
   @spec capability(String.t()) :: String.t()
-  def capability(name), do: "kestrow-field-service." <> name
+  def capability(name), do: "field-service." <> name
 
   defp bearer({subject, capabilities}),
     do: EhosContract.Auth.Testing.credential(subject, capabilities)

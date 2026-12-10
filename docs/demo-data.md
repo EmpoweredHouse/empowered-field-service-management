@@ -2,7 +2,7 @@
 
 The UI design's demo data is a story told as commands: Kestrow & Sons' field service from
 19 October to 25 November 2026, sixteen orders KO-0080 to KO-0095, eight installers, and the
-people who plan, kit and fit them. `KestrowFieldService.Seed.Story` is the story, and its moduledoc
+people who plan, kit and fit them. `FieldService.Seed.Story` is the story, and its moduledoc
 says what happens in it.
 
 **The seed is the one way it goes into an installation**: in an ephemeral environment of EHOS,
@@ -10,11 +10,11 @@ which is where the demonstration runs, and in development (`mix ecto.reset`). Pr
 (`kestrow`) holds no demo data, and no page holds any: the pages read the log alone, so the
 demonstration's history is the story's, from 19 October (docs/planning.md, "No imported history").
 
-**The load**, `mix kestrow_field_service.load`, sends the same steps through `/api` as the people
+**The load**, `mix field_service.load`, sends the same steps through `/api` as the people
 the story names, but it can no longer replay the story: `/api` stamps the day a step is sent, and
 the story's dates are past ("The load", below). Its test still sends each step at its story time,
 which holds the seed and the load to the same board
-(`test/kestrow_field_service/seed/load_test.exs`).
+(`test/field_service/seed/load_test.exs`).
 
 ## The seed
 
@@ -61,7 +61,7 @@ It sends each step as the person the story names, with that person's credential,
 what the installation's own reactions do (a kit opened, a window opened, a rescheduled crew
 released) before the next step.
 
-| Person | Role in EHOS (`kestrow-field-service.…`) | What they send |
+| Person | Role in EHOS (`field-service.…`) | What they send |
 | --- | --- | --- |
 | Rachel Hirst | `planner` | the first order number (80); the installers, their qualifications and days off, and the person each signs in as; the direct orders KO-0080, KO-0084, KO-0092; every window, crew and reschedule |
 | Ruth Ellison | `sales_coordinator` | the orders Sales hands over |
@@ -74,18 +74,18 @@ from site is taken only from the person linked to the installer, so the load lin
 to the subject of the credential it has for each, and the others to the story's own people.
 
 ```bash
-export KESTROW_LOAD_URL=https://<the application's address>
-export KESTROW_LOAD_TOKEN_RACHEL=…   # or KESTROW_LOAD_TOKEN_PLANNER
-export KESTROW_LOAD_TOKEN_RUTH=…     # or KESTROW_LOAD_TOKEN_SALES_COORDINATOR
-export KESTROW_LOAD_TOKEN_ANDY=…     # or KESTROW_LOAD_TOKEN_WAREHOUSE
-export KESTROW_LOAD_TOKEN_KASIA=…    # or KESTROW_LOAD_TOKEN_INSTALLER, for both installers
-export KESTROW_LOAD_TOKEN_TOM=…
-mix kestrow_field_service.load --remote                  # the story to 08:40 on 25 November
-mix kestrow_field_service.load --remote --profile full   # the whole story
-mix kestrow_field_service.load --dev --until 2026-11-25T10:13:00Z   # the inbox at 10:14
+export FIELD_SERVICE_LOAD_URL=https://<the application's address>
+export FIELD_SERVICE_LOAD_TOKEN_RACHEL=…   # or FIELD_SERVICE_LOAD_TOKEN_PLANNER
+export FIELD_SERVICE_LOAD_TOKEN_RUTH=…     # or FIELD_SERVICE_LOAD_TOKEN_SALES_COORDINATOR
+export FIELD_SERVICE_LOAD_TOKEN_ANDY=…     # or FIELD_SERVICE_LOAD_TOKEN_WAREHOUSE
+export FIELD_SERVICE_LOAD_TOKEN_KASIA=…    # or FIELD_SERVICE_LOAD_TOKEN_INSTALLER, for both installers
+export FIELD_SERVICE_LOAD_TOKEN_TOM=…
+mix field_service.load --remote                  # the story to 08:40 on 25 November
+mix field_service.load --remote --profile full   # the whole story
+mix field_service.load --dev --until 2026-11-25T10:13:00Z   # the inbox at 10:14
 ```
 
-- **A credential** is `ehosctl credential kestrow-field-service`, for the person signed in to
+- **A credential** is `ehosctl credential field-service`, for the person signed in to
   `ehosctl`, holding the role. It lives ten minutes, and the load takes about two, so take them
   just before. One person who holds all four roles may give the same credential to every
   variable; the history then names that person for every step.
@@ -104,9 +104,9 @@ ecto.reset` first), `--dev` signs in as each person through the development sign
 `Story.people/0` gives, which `config/dev.exs` names:
 
 ```bash
-export KESTROW_LOAD_URL=http://localhost:4100
+export FIELD_SERVICE_LOAD_URL=http://localhost:4100
 export EHOS_CONTRACT_DEV_TOKEN=…   # the token in the address cat _build/dev/ehos_contract_auth/dev_sign_in shows
-MIX_ENV=test mix kestrow_field_service.load --dev
+MIX_ENV=test mix field_service.load --dev
 ```
 
 `MIX_ENV=test` builds the task in its own directory: in `_build/dev` it holds the build lock that
@@ -115,7 +115,7 @@ Rachel Hirst, open the address the server printed and give her id and `planner`.
 
 ## Names
 
-A credential names a person by an id. Their name is EHOS's: `KestrowFieldService.People` asks
+A credential names a person by an id. Their name is EHOS's: `FieldService.People` asks
 EHOS's people (`needs.people: read` in `ehos.yaml`) when a page or `order_history` is read, and
 keeps none. In development the people are the story's, listed in `config/dev.exs`. A person EHOS
 does not name, and everyone while EHOS refuses, has no name, and a page shows their role.

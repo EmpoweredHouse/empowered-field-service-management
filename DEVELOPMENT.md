@@ -1,6 +1,6 @@
 # Development
 
-How a change to KestrowFieldService is made, checked, built and deployed.
+How a change to FieldService is made, checked, built and deployed.
 
 <!-- ehos_app:development -->
 `ehos_app`, the template the application was generated from, writes this section, and an upgrade
@@ -8,7 +8,7 @@ of the template rewrites it. Write this application's own notes below it.
 
 ## The cycle: contract first
 
-The contracts in `lib/kestrow_field_service/contracts/` state what may be done, by whom, what is recorded, and what must always hold. Pages, APIs
+The contracts in `lib/field_service/contracts/` state what may be done, by whom, what is recorded, and what must always hold. Pages, APIs
 and jobs serve them. So a change starts in the contract, is checked there, and only then reaches
 the code that implements it.
 
@@ -52,8 +52,8 @@ The installer preserves an existing Codex config and prints the current settings
 
 ### 2. Change the contract
 
-- Edit the domain (`lib/kestrow_field_service/domain.ex`) and the contract, by the rules in
-  [lib/kestrow_field_service/contracts/AGENTS.md](lib/kestrow_field_service/contracts/AGENTS.md).
+- Edit the domain (`lib/field_service/domain.ex`) and the contract, by the rules in
+  [lib/field_service/contracts/AGENTS.md](lib/field_service/contracts/AGENTS.md).
 - Give every new command a scenario that succeeds, and every new invariant a `rejected` scenario.
   A new event: `/ehos-contract:add-event`.
 - **A deployed contract has history.** Every stored event is read again with today's
@@ -106,7 +106,7 @@ pull request, `/ehos-app:retro` files what got in the way where the platform can
 
 ## Running and trying it
 
-`mix setup` fetches the dependencies, starts PostgreSQL, creates and migrates the database `kestrow_field_service_dev`,
+`mix setup` fetches the dependencies, starts PostgreSQL, creates and migrates the database `field_service_dev`,
 and installs the asset tools; `mix phx.server` (or `iex -S mix phx.server`) serves the application
 on port 4000 and its health checks on 4001.
 
@@ -115,7 +115,7 @@ on port 4000 and its health checks on 4001.
   own PostgreSQL, export its `PGPORT`, and run the steps of `setup` in `mix.exs` after Docker's.
 - **The ports are the ones `ehos.yaml` declares**, which EHOS runs the application on. To run two
   applications side by side, give the second other ports in `config/dev.exs` (`http: [port: …]` on the endpoint,
-  `port:` on `KestrowFieldServiceWeb.Health`), its own in the `url:` of `EhosContract.Auth.Development` in `application.ex`, and `--url` to `mix ehos_contract.dev.credential`. eh-os's own `mix phx.server` uses 4000 too.
+  `port:` on `FieldServiceWeb.Health`), its own in the `url:` of `EhosContract.Auth.Development` in `application.ex`, and `--url` to `mix ehos_contract.dev.credential`. eh-os's own `mix phx.server` uses 4000 too.
 - **Signing in without EHOS.** `mix phx.server` prints `http://localhost:4000/dev/sign-in?token=…`, where
   you sign in as a person with actors you choose, by a key made at start; a restart signs you out, and `development: false` in `config/dev.exs` turns it off.
   For `curl`, export the printed `EHOS_CONTRACT_DEV_TOKEN` and run `mix ehos_contract.dev.credential --actor <role>`.
@@ -166,7 +166,7 @@ run=$(gh run list -w ci.yml -e push -b main -s success -L 1 --json databaseId -q
 rm -rf _build/deploy
 gh run download "$run" -n ehos-deployment -D _build/deploy
 ehosctl apps register _build/deploy/ehos.bundle/ehos.manifest.json
-ehosctl trusts add --app kestrow-field-service --repo <owner>/<repository> --ref 'refs/pull/*/merge'
+ehosctl trusts add --app field-service --repo <owner>/<repository> --ref 'refs/pull/*/merge'
 gh variable set EHOSCTL_URL --body https://<installation>
 gh variable set EHOSCTL_CA_PEM < <the installation's ca.crt>   # only if it has its own CA
 ```
@@ -192,7 +192,7 @@ installation's only people manager confirms their own.
 ## Previews of pull requests
 
 With previews on, CI deploys each pull request's build, as a candidate, to an ephemeral environment
-of its own, `kestrow-field-service-pr-<number>`. `gh variable set EHOS_PREVIEWS --body true` turns them on, and
+of its own, `field-service-pr-<number>`. `gh variable set EHOS_PREVIEWS --body true` turns them on, and
 `gh variable delete EHOS_PREVIEWS` off, `preview-remove` with them: open pull requests' previews
 then expire by themselves. The variable changes nothing in EHOS: its trust and its count of
 ephemeral environments apply either way. Each open pull request holds one of the application's
@@ -212,7 +212,7 @@ towards the 51 EHOS allows an application's and an environment's names together 
 ### Data to try a preview on
 
 EHOS runs the seed `ehos.yaml` names in an ephemeral environment only, never in production: after
-the migration, at every start, as the schema's owner. Here it is `KestrowFieldService.Seed.run/0`, which,
+the migration, at every start, as the schema's owner. Here it is `FieldService.Seed.run/0`, which,
 as the template writes it, runs `priv/repo/seeds.exs` with the repo and an Oban that runs no queue;
 `mix ecto.setup` runs the script too. Its `add/2` records the sample facts `EHOS_SEED_PROFILE`
 chooses through the contracts' commands, as `:sample_data`, each once, never in a production
@@ -225,7 +225,7 @@ seed ships in every image, so it holds no real data, credentials or secrets.
 A deployment puts an image, by its digest, and its manifest in force in one environment of an
 installation of EHOS. EHOS creates the application's database schema and roles, runs the
 migrations, then starts the new release. The application's name in EHOS is its domain's `name:`,
-`kestrow-field-service` as the template wrote it.
+`field-service` as the template wrote it.
 
 Production is reached only by **promotion** (eh-os D-105): a version is first deployed as a
 **candidate** to an ephemeral environment of the application, where it is tried, and then the
@@ -240,23 +240,23 @@ ehosctl login https://<installation>        # once per installation; opens the b
 rm -rf _build/deploy
 gh run download <run> -n ehos-deployment -D _build/deploy
 ehosctl apps register _build/deploy/ehos.bundle/ehos.manifest.json   # the first time
-ehosctl env create kestrow-field-service-try --app kestrow-field-service   # once, while it lives
-ehosctl deploy kestrow-field-service --env kestrow-field-service-try --manifest _build/deploy/ehos.bundle/ehos.manifest.json --preview
-ehosctl deploy kestrow-field-service --env kestrow-field-service-try --build latest --ref refs/heads/main
+ehosctl env create field-service-try --app field-service   # once, while it lives
+ehosctl deploy field-service --env field-service-try --manifest _build/deploy/ehos.bundle/ehos.manifest.json --preview
+ehosctl deploy field-service --env field-service-try --build latest --ref refs/heads/main
 ```
 
 The download goes under `_build/`, which git ignores, and `gh run download` refuses to write over
 an earlier one, hence the `rm`. `--preview` shows what the manifest would change, and deploys
 nothing. `--build latest --ref refs/heads/main` deploys the newest build CI registered from `main`:
 its image, its manifest and its graph documents together, named by its commit. `ehosctl builds
-list kestrow-field-service --ref refs/heads/main` lists them, and `--build <id>` deploys another. EHOS
+list field-service --ref refs/heads/main` lists them, and `--build <id>` deploys another. EHOS
 takes a build from 0.22.0, and has `main`'s once the trust accepts it (above). Otherwise deploy the
 download's files: `--image "$(cat _build/deploy/image)" --bundle _build/deploy/ehos.bundle`.
 `apps register` keeps the manifest as the application's first version, which EHOS needs before it
 makes the application an environment. `env create` makes the environment from the installation's
 default template, once: a later version is deployed to the same one while it lives, and replaces
 the candidate there, withdrawing any promotion asked for it. It expires in a day unless
-`ehosctl env extend kestrow-field-service-try --ttl 3d` gives it longer, from now, up to the
+`ehosctl env extend field-service-try --ttl 3d` gives it longer, from now, up to the
 installation's maximum, and an application has three by default, any previews of pull requests
 among them. The first deployment to a new environment also needs `ehos.application.register`.
 
@@ -269,7 +269,7 @@ that changes roles or capabilities, puts them in force in production, so its app
 `ehos.application.register` there ([eh-os D-119](https://github.com/EmpoweredHouse/eh-os/blob/main/docs/adr/0119-approving-a-promotion-that-puts-another-authority-in-force-needs-the-right-to-register-it-and-it-waits-only-for-whoever-holds-both.md)).
 So before it, the administrator binds the process owner `ehos.registrar` in production too, a role
 EHOS has from 0.11.0 that holds that capability alone, as "Who deploys, and joining the team" says:
-`ehosctl role-bindings bind ehos.registrar --to <email> --app kestrow-field-service --env production --installation <installation>`.
+`ehosctl role-bindings bind ehos.registrar --to <email> --app field-service --env production --installation <installation>`.
 Without it **Approvals** does not list the promotion for them, though the application's own
 promotions page still shows it and its review says what is missing. Keep the environment alive until
 the promotion is approved: a candidate whose environment expires is no longer one, and its promotion
@@ -282,15 +282,15 @@ production's own data and secrets. `ehosctl promote` and `approve` come with
   is deployed. It shows what the deployment would change, the capabilities and roles it adds or
   removes among them, and every reason EHOS would refuse it.
 - **`deploy`** waits until the deployment is active, or has failed, for up to ten minutes.
-  `ehosctl apps show kestrow-field-service` shows each environment's version and state afterwards.
+  `ehosctl apps show field-service` shows each environment's version and state afterwards.
 - **Nobody can use it until a role is bound to them**, the administrator included:
-  `ehosctl role-bindings bind kestrow-field-service.<actor> --to <email> --app kestrow-field-service --env production`.
+  `ehosctl role-bindings bind field-service.<actor> --to <email> --app field-service --env production`.
   A role is the domain's name and an actor of the domain.
-- **Try a command** as yourself: `ehosctl call kestrow-field-service kestrow-field-service.<command> field=value`.
-  `ehosctl credential kestrow-field-service` prints a credential for `curl`.
+- **Try a command** as yourself: `ehosctl call field-service field-service.<command> field=value`.
+  `ehosctl credential field-service` prints a credential for `curl`.
 - **Migrations run before the new release starts**, while the old one still serves. A column or a
   table is dropped in two deploys: one that stops using it, then one that drops it.
-- **Read what it logs** with `ehosctl logs kestrow-field-service --env production`, or on the
+- **Read what it logs** with `ehosctl logs field-service --env production`, or on the
   application's page in the console; `--follow` prints new lines as they come, and `--grep`,
   `--since` and `--deployment` narrow them. In production each line is a JSON object with its
   level, `request_id`, `trace.id` and `correlation_id` as fields. EHOS keeps the lines, and
@@ -314,12 +314,12 @@ people work on an application there, and they hold different things:
 | | The operator | A developer who deploys |
 | --- | --- | --- |
 | Does | makes, upgrades and removes the server and EHOS on it; invites people | changes the application, merges to `main`, deploys what CI built, lets people in to it |
-| Holds | the cloud account's key, the server's SSH key, the installation's state passphrase, the registry token, the kubeconfig | a GitHub account, an EHOS account with `ehos.application_administrator` for `kestrow-field-service`, and the installation's CA certificate |
+| Holds | the cloud account's key, the server's SSH key, the installation's state passphrase, the registry token, the kubeconfig | a GitHub account, an EHOS account with `ehos.application_administrator` for `field-service`, and the installation's CA certificate |
 
 Deploying needs no cloud account, SSH key or Kubernetes: `ehosctl deploy` asks EHOS, which decides,
 records it, and deploys through its own operator. The operator's keys stay with the operator.
 
-**To let a developer in, the operator**, once `kestrow-field-service` has been promoted to
+**To let a developer in, the operator**, once `field-service` has been promoted to
 `production`:
 
 1. gives them write access to this repository;
@@ -330,11 +330,11 @@ records it, and deploys through its own operator. The operator's keys stay with 
 3. binds them what deploying this application takes, and a role of the application to use it:
 
    ```sh
-   ehosctl role-bindings bind ehos.application_administrator --to <email> --app kestrow-field-service --installation <installation>
-   ehosctl role-bindings bind kestrow-field-service.<actor> --to <email> --app kestrow-field-service --env production --installation <installation>
+   ehosctl role-bindings bind ehos.application_administrator --to <email> --app field-service --installation <installation>
+   ehosctl role-bindings bind field-service.<actor> --to <email> --app field-service --env production --installation <installation>
    ```
 
-   `ehos.application_administrator` for `kestrow-field-service` registers and deploys it, which makes
+   `ehos.application_administrator` for `field-service` registers and deploys it, which makes
    its database schema and runs its migrations, reads its record, and binds its roles to anyone
    already invited, itself included, in any of its environments, and makes, extends and removes
    its ephemeral environments. It acts on no other application, makes no production environment,
@@ -347,8 +347,8 @@ records it, and deploys through its own operator. The operator's keys stay with 
    since only a deployment does:
 
    ```sh
-   ehosctl role-bindings bind ehos.process_owner --to <email> --app kestrow-field-service --installation <installation>
-   ehosctl role-bindings bind ehos.registrar --to <email> --app kestrow-field-service --env production --installation <installation>
+   ehosctl role-bindings bind ehos.process_owner --to <email> --app field-service --installation <installation>
+   ehosctl role-bindings bind ehos.registrar --to <email> --app field-service --env production --installation <installation>
    ```
 
 4. sends them the installation's CA certificate, `~/.ehos/<installation>/ca.crt` on the
