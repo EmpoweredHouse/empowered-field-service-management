@@ -117,7 +117,7 @@ on port 4100 and its health checks on 4101.
   `FIELD_SERVICE_HEALTH_PORT`. The development sign-in link and local demo loader use the selected HTTP port.
 - **Signing in without EHOS.** `mix phx.server` prints `http://localhost:4100/dev/sign-in?token=…`, where
   you sign in as a person with actors you choose, by a key made at start; a restart signs you out, and `development: false` in `config/dev.exs` turns it off.
-  For `curl`, export the printed `EHOS_CONTRACT_DEV_TOKEN` and run `mix ehos_contract.dev.credential --actor <role>`.
+  For a planner credential, run `mix ehos_contract.dev.credential --actor field-service.planner` in the same checkout and Mix environment. With `EHOS_CONTRACT_DEV_TOKEN` unset, the command reads the running app’s token and address from its development sign-in file.
   People, grants and mail are stand-ins; OpenID Connect, sign-out at EHOS, real grants and mail need
   a local EHOS in k3d ([how](https://github.com/EmpoweredHouse/ehos-tools/blob/main/docs/local-ehos.md)) or a preview (below). `/` is the application's home page, which
   the template wrote in place of Phoenix's, linking to `/access`, the page behind `:signed_in` that shows a signed-in
