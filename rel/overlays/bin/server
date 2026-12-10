@@ -2,4 +2,4 @@
 set -eu
 
 cd -P -- "$(dirname -- "$0")"
-PHX_SERVER=true exec ./kestrow_field_service start
+PHX_SERVER=true exec ./field_service start

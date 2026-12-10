@@ -22,7 +22,7 @@ import "phoenix_html"
 // Establish Phoenix Socket and LiveView configuration.
 import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
-import {hooks as colocatedHooks} from "phoenix-colocated/kestrow_field_service"
+import {hooks as colocatedHooks} from "phoenix-colocated/field_service"
 import {hooks as designHooks} from "phoenix-colocated/ehos_design"
 import topbar from "../vendor/topbar"
 

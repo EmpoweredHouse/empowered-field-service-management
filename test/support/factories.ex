@@ -1,15 +1,15 @@
-defmodule KestrowFieldService.Factories do
+defmodule FieldService.Factories do
   @moduledoc """
   The tests' data, with ExMachina: `build(:name)` or `insert(:name)`, with any field given in its
   place. A struct more than one test builds gets a factory here, rather than a helper in a test
   file (TESTING.md, "Doubles"). The test cases import it.
   """
 
-  use ExMachina.Ecto, repo: KestrowFieldService.Repo
+  use ExMachina.Ecto, repo: FieldService.Repo
 
-  alias KestrowFieldService.Contracts.Orders.ReadModels.OrderProgress
-  alias KestrowFieldService.Contracts.Workforce.ReadModels.InstallerRoster
-  alias KestrowFieldService.Domain.Values.{CrewMember, HeldQualification, UnavailableDays}
+  alias FieldService.Contracts.Orders.ReadModels.OrderProgress
+  alias FieldService.Contracts.Workforce.ReadModels.InstallerRoster
+  alias FieldService.Domain.Values.{CrewMember, HeldQualification, UnavailableDays}
 
   @doc "An installer of the roster, as `installers` answers one: a fire door installer of the North."
   def roster_row_factory do

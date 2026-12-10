@@ -11,8 +11,8 @@ needs:
     version: ">= 16"
     migrate: [/app/bin/migrate]
     # Run in an ephemeral environment only, never in production, after the migration and at
-    # every start, so it must be idempotent: priv/repo/seeds.exs, through KestrowFieldService.Seed.
-    seed: [/app/bin/kestrow_field_service, eval, "KestrowFieldService.Seed.run()"]
+    # every start, so it must be idempotent: priv/repo/seeds.exs, through FieldService.Seed.
+    seed: [/app/bin/field_service, eval, "FieldService.Seed.run()"]
   # The company's people, read by the application itself (D-81): a credential names a person by
   # an id only, and the pages and an order's history show their name. EHOS answers only once
   # someone who manages people agrees, for each environment.

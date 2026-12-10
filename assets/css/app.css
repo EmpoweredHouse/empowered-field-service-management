@@ -13,13 +13,13 @@
    assets/js/app.js, and the dependency, and delete the page at /design-system, if there is one,
    which shows the design system. */
 @import "../../deps/ehos_design/packages/ehos_design/priv/css/ehos_design.css";
-@import "phoenix-colocated/kestrow_field_service/colocated.css";
+@import "phoenix-colocated/field_service/colocated.css";
 @source "../css";
 @source "../js";
-@source "../../lib/kestrow_field_service_web";
+@source "../../lib/field_service_web";
 @source "../../deps/ehos_design/packages/ehos_design/lib";
 /* Required for Tailwind to automatically pick up changes in colocated CSS files in dev */
-@source "../../_build/dev/phoenix-colocated/kestrow_field_service/*/";
+@source "../../_build/dev/phoenix-colocated/field_service/*/";
 
 /* A Tailwind plugin that makes "hero-#{ICON}" classes available.
    The heroicons installation itself is managed by your mix.exs */
@@ -49,8 +49,8 @@
 
    :root { --lime: #7dd3fc; } */
 
-/* The design's layer: the classes its screens are drawn with (project/kfs.css on the canvas). */
-@import "./kfs.css";
+/* The design's layer: the classes its screens are drawn with (project/field_service.css on the canvas). */
+@import "./field_service.css";
 
 /* The canvas is drawn on the EmpoweredHouse design system [FINAL], which ehos_design's tokens
    predate (docs/platform-issues.md, the ehos_design row): its light

@@ -1,7 +1,7 @@
 import Config
 
 # EHOS names the environment it seeds; `mix ecto.setup` seeds the one on this machine.
-config :kestrow_field_service, KestrowFieldService.Seed,
+config :field_service, FieldService.Seed,
   profile: System.get_env("EHOS_SEED_PROFILE"),
   environment: System.get_env("EHOS_ENVIRONMENT", if(config_env() == :dev, do: "development"))
 
@@ -17,17 +17,17 @@ config :kestrow_field_service, KestrowFieldService.Seed,
 # If you use `mix release`, you need to explicitly enable the server
 # by passing the PHX_SERVER=true when you start it:
 #
-#     PHX_SERVER=true bin/kestrow_field_service start
+#     PHX_SERVER=true bin/field_service start
 #
 # Alternatively, you can use `mix phx.gen.release` to generate a `bin/server`
 # script that automatically sets the env var above.
 if System.get_env("PHX_SERVER") do
-  config :kestrow_field_service, KestrowFieldServiceWeb.Endpoint, server: true
+  config :field_service, FieldServiceWeb.Endpoint, server: true
 end
 
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
-  config :kestrow_field_service, KestrowFieldServiceWeb.Endpoint,
+  config :field_service, FieldServiceWeb.Endpoint,
     live_reload: [
       web_console_logger: true,
       patterns: [
@@ -36,8 +36,8 @@ if config_env() == :dev do
         # Gettext translations
         ~r"priv/gettext/.*\.po$"E,
         # Router, Controllers, LiveViews and LiveComponents
-        ~r"lib/kestrow_field_service_web/router\.ex$"E,
-        ~r"lib/kestrow_field_service_web/(controllers|live|components)/.*\.(ex|heex)$"E
+        ~r"lib/field_service_web/router\.ex$"E,
+        ~r"lib/field_service_web/(controllers|live|components)/.*\.(ex|heex)$"E
       ]
     ]
 end
@@ -52,7 +52,7 @@ if config_env() == :prod do
 
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
-  config :kestrow_field_service, KestrowFieldService.Repo,
+  config :field_service, FieldService.Repo,
     # ssl: true,
     url: database_url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
@@ -74,9 +74,9 @@ if config_env() == :prod do
 
   host = System.get_env("PHX_HOST") || "example.com"
 
-  config :kestrow_field_service, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
+  config :field_service, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
-  config :kestrow_field_service, KestrowFieldServiceWeb.Endpoint,
+  config :field_service, FieldServiceWeb.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
     http: [
       # Enable IPv6 and bind on all interfaces.
@@ -110,7 +110,7 @@ if config_env() == :prod do
 
   # Set when EHOS's address is certified by the installation's own authority.
   if ehos_ca_file = System.get_env("EHOS_CA_FILE") do
-    config :kestrow_field_service, EhosContract.Auth, cacertfile: ehos_ca_file
+    config :field_service, EhosContract.Auth, cacertfile: ehos_ca_file
   end
 
   # A schema of the application's own, reached by a role that may read and write in it but not
@@ -118,7 +118,7 @@ if config_env() == :prod do
   # connection works in that schema, and so does Oban, which otherwise names `public`.
   database_schema = System.get_env("DATABASE_SCHEMA", "public")
 
-  config :kestrow_field_service, KestrowFieldService.Repo,
+  config :field_service, FieldService.Repo,
     parameters: [search_path: database_schema],
     # Postgrex checks the server's certificate and name by default; this names the authority.
     ssl:
@@ -127,7 +127,7 @@ if config_env() == :prod do
         else: false
       )
 
-  config :kestrow_field_service, Oban, prefix: database_schema
+  config :field_service, Oban, prefix: database_schema
   # Signing people in to the pages through EHOS, which gives these when `ehos.yaml` declares
   # `sign_in` (https://github.com/empoweredhouse/eh-os/blob/main/docs/adr/0068-a-workload-that-serves-pages-is-given-a-jwk-and-the-other-applications-addresses-and-signs-out-to-its-root.md):
   # the client EHOS made for this workload and its key, the application's own address, and the
@@ -148,7 +148,7 @@ if config_env() == :prod do
       ]
 
     if ehos_ca_file = System.get_env("EHOS_CA_FILE") do
-      config :kestrow_field_service, EhosContract.Auth.SignIn, cacertfile: ehos_ca_file
+      config :field_service, EhosContract.Auth.SignIn, cacertfile: ehos_ca_file
     end
   end
 
@@ -171,7 +171,7 @@ if config_env() == :prod do
   # To get SSL working, you will need to add the `https` key
   # to your endpoint configuration:
   #
-  #     config :kestrow_field_service, KestrowFieldServiceWeb.Endpoint,
+  #     config :field_service, FieldServiceWeb.Endpoint,
   #       https: [
   #         ...,
   #         port: 443,
@@ -193,7 +193,7 @@ if config_env() == :prod do
   # We also recommend setting `force_ssl` in your config/prod.exs,
   # ensuring no data is ever sent via http, always redirecting to https:
   #
-  #     config :kestrow_field_service, KestrowFieldServiceWeb.Endpoint,
+  #     config :field_service, FieldServiceWeb.Endpoint,
   #       force_ssl: [hsts: true]
   #
   # Check `Plug.SSL` for all available options in `force_ssl`.
@@ -203,7 +203,7 @@ if config_env() == :prod do
   # In production you need to configure the mailer to use a different adapter.
   # Here is an example configuration for Mailgun:
   #
-  #     config :kestrow_field_service, KestrowFieldService.Mailer,
+  #     config :field_service, FieldService.Mailer,
   #       adapter: Swoosh.Adapters.Mailgun,
   #       api_key: System.get_env("MAILGUN_API_KEY"),
   #       domain: System.get_env("MAILGUN_DOMAIN")

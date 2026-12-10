@@ -1,16 +1,16 @@
 defmodule DrainTest do
   @moduledoc """
-  The tests drain through `KestrowFieldService.DataCase.drain/1` (TESTING.md), at a time the test
+  The tests drain through `FieldService.DataCase.drain/1` (TESTING.md), at a time the test
   chose: a drain on the real clock fires the timers of a story fixed in the past as the real days
   pass. Inside an `EhosContract.Clock.at/2`, a drain names its time with `at:`, since
-  `drain/1` otherwise takes `KestrowFieldService.Clock`'s, which is not the engine's. A test fixes
-  that time with `KestrowFieldService.DataCase.now/1`, which sets today with it, never by stubbing
+  `drain/1` otherwise takes `FieldService.Clock`'s, which is not the engine's. A test fixes
+  that time with `FieldService.DataCase.now/1`, which sets today with it, never by stubbing
   the clock mock's `now` alone; a call of `/api` runs at that time, so none is written inside an
   `EhosContract.Clock.at/2`, whose time it would not take.
 
   Each reads the code as written: a drain or a call in a helper that a `Clock.at` calls, an
   `EhosContract.Clock.at/2` written through any alias, a drain through an alias renamed with `as:`
-  or an `import`, a call written `KestrowFieldServiceWeb.Api.command/5` in full, and `apply/3`
+  or an `import`, a call written `FieldServiceWeb.Api.command/5` in full, and `apply/3`
   get past the drain's and the call's checks; a `stub` or `expect` imported from Mox or Hammox,
   `stub_with/2`, and the clock mock through an alias get past the check of the clock.
   """
@@ -31,7 +31,7 @@ defmodule DrainTest do
           do: "#{path}:#{line}"
 
     assert strays == [],
-           "Drain with drain/1 (KestrowFieldService.DataCase), not EhosContract.Testing.drain: " <>
+           "Drain with drain/1 (FieldService.DataCase), not EhosContract.Testing.drain: " <>
              inspect(strays)
   end
 
@@ -63,7 +63,7 @@ defmodule DrainTest do
           do: "#{path}:#{line}"
 
     assert strays == [],
-           "Fix the test's time with now/1 (KestrowFieldService.DataCase), which sets today too: " <>
+           "Fix the test's time with now/1 (FieldService.DataCase), which sets today too: " <>
              inspect(strays)
   end
 
@@ -86,12 +86,12 @@ defmodule DrainTest do
     lines
   end
 
-  # A stub or an expectation of `KestrowFieldService.ClockMock`'s `now`, through Mox or Hammox.
+  # A stub or an expectation of `FieldService.ClockMock`'s `now`, through Mox or Hammox.
   defp now_stubs(ast) do
     {_ast, lines} =
       Macro.prewalk(ast, [], fn
         {{:., meta, [{:__aliases__, _, [mox]}, fun]}, _,
-         [{:__aliases__, _, [:KestrowFieldService, :ClockMock]}, :now | _]} = node,
+         [{:__aliases__, _, [:FieldService, :ClockMock]}, :now | _]} = node,
         lines
         when mox in [:Mox, :Hammox] and fun in [:stub, :expect] ->
           {node, [meta[:line] | lines]}
@@ -109,7 +109,7 @@ defmodule DrainTest do
   defp calls_inside({{:., _, [{:__aliases__, _, [:EhosContract, :Clock]}, :at]}, _, args}, _),
     do: calls_inside(args, true)
 
-  # `KestrowFieldServiceWeb.Api`'s `command` and `query`, imported as the tests use them.
+  # `FieldServiceWeb.Api`'s `command` and `query`, imported as the tests use them.
   defp calls_inside({call, meta, args}, true) when call in [:command, :query] and is_list(args),
     do: [meta[:line] | calls_inside(args, true)]
 

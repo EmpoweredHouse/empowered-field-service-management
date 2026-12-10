@@ -1,4 +1,4 @@
-defmodule KestrowFieldServiceWeb.ConnCase do
+defmodule FieldServiceWeb.ConnCase do
   @moduledoc """
   This module defines the test case to be used by
   tests that require setting up a connection.
@@ -11,7 +11,7 @@ defmodule KestrowFieldServiceWeb.ConnCase do
   we enable the SQL sandbox, so changes done to the database
   are reverted at the end of every test. If you are using
   PostgreSQL, you can even run database tests asynchronously
-  by setting `use KestrowFieldServiceWeb.ConnCase, async: true`, although
+  by setting `use FieldServiceWeb.ConnCase, async: true`, although
   this option is not recommended for other databases.
   """
 
@@ -19,26 +19,26 @@ defmodule KestrowFieldServiceWeb.ConnCase do
   use Boundary, top_level?: true, check: [in: false, out: false]
   use ExUnit.CaseTemplate
 
-  setup {KestrowFieldService.Mocks, :setup_mocks}
+  setup {FieldService.Mocks, :setup_mocks}
 
   using do
     quote do
       # The default endpoint for testing
-      @endpoint KestrowFieldServiceWeb.Endpoint
+      @endpoint FieldServiceWeb.Endpoint
 
-      use KestrowFieldServiceWeb, :verified_routes
+      use FieldServiceWeb, :verified_routes
 
       # Import conveniences for testing with connections
       import Plug.Conn
       import Phoenix.ConnTest
-      import KestrowFieldServiceWeb.ConnCase
-      import KestrowFieldService.DataCase, only: [at_now: 1, drain: 0, drain: 1, now: 1]
-      import KestrowFieldService.Factories
+      import FieldServiceWeb.ConnCase
+      import FieldService.DataCase, only: [at_now: 1, drain: 0, drain: 1, now: 1]
+      import FieldService.Factories
     end
   end
 
   setup tags do
-    KestrowFieldService.DataCase.setup_sandbox(tags)
+    FieldService.DataCase.setup_sandbox(tags)
     {:ok, conn: Phoenix.ConnTest.build_conn()}
   end
 end

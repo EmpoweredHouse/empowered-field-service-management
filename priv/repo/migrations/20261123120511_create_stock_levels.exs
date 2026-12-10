@@ -1,6 +1,6 @@
-defmodule KestrowFieldService.Repo.Migrations.CreateStockLevels do
+defmodule FieldService.Repo.Migrations.CreateStockLevels do
   @moduledoc """
-  The table of read model `:stock_levels` of `KestrowFieldService.Contracts.Kitting`,
+  The table of read model `:stock_levels` of `FieldService.Contracts.Kitting`,
   generated from its declaration by `mix ehos_contract.gen.migration`. Edit it as any
   migration; `EhosContract.Testing.assert_read_model_tables/1` holds the table to the
   contract from here on.

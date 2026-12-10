@@ -1,4 +1,4 @@
-defmodule KestrowFieldService.Repo.Migrations.CreateInstallationEstimateHolds do
+defmodule FieldService.Repo.Migrations.CreateInstallationEstimateHolds do
   @moduledoc """
   The orders `installation_estimate` keeps for the days they hold (`CrewCalendar`): each accepted
   order's region and requirements, its confirmed window, and the crew booked for it. A confirmed

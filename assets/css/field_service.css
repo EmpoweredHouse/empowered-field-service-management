@@ -1,0 +1,345 @@
+/* Kestrow Field Service: the design's layer on the EmpoweredHouse design system, ported from the
+   canvas's project/kfs.css (https://claude.ai/artifact/6FpCipXYa5Zs7HgrKSWnJR). Every colour is a
+   token of ehos_design; app.css sets the tokens the canvas adds (--accent-mark, --load-1…4) and
+   the ones it changes. The classes sit under .field-service, the shell's root, and outside every layer, so
+   they win over daisyUI's classes of the same names (btn, badge, card, input); the resets below
+   take back what daisyUI sets and the design does not. */
+
+.field-service {
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.45;
+  letter-spacing: -0.005em;
+  font-weight: 400;
+  color: var(--text-primary);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  box-sizing: border-box;
+}
+.field-service *, .field-service *::before, .field-service *::after { box-sizing: border-box; }
+.field-service svg { display: inline; }
+
+/* ---------- type ---------- */
+.field-service .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); line-height: 1.5; }
+.field-service .mono { font-family: var(--mono); letter-spacing: 0.02em; }
+.field-service .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.field-service .title { font-size: 28px; font-weight: 500; letter-spacing: -0.024em; line-height: 1.15; margin: 0; color: var(--text-primary); }
+.field-service .h3 { font-size: 20px; font-weight: 500; letter-spacing: -0.018em; line-height: 1.3; margin: 0; color: var(--text-primary); }
+.field-service .h4 { font-size: 15px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.35; margin: 0; color: var(--text-primary); }
+.field-service .sub { color: var(--text-secondary); font-size: 13px; margin: 0; }
+.field-service .cap { color: var(--text-tertiary); font-size: 13px; line-height: 1.5; margin: 0; }
+.field-service .t2 { color: var(--text-secondary); }
+.field-service .t3 { color: var(--text-tertiary); }
+.field-service .strong { font-weight: 500; color: var(--text-primary); }
+.field-service .err { color: var(--error-ink); }
+.field-service p { margin: 0; }
+
+/* ---------- shell ---------- */
+.field-service .app { width: 100%; height: 100vh; height: 100dvh; display: grid; grid-template-columns: 232px minmax(0, 1fr); overflow: hidden; position: relative; background: var(--canvas); }
+.field-service .app::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 50% at 60% 0%, var(--ambient-warm), transparent 60%); }
+.field-service .side { position: relative; background: var(--surface-1); border-right: 1px solid var(--border-faint); display: flex; flex-direction: column; padding: 20px 14px 16px; gap: 22px; min-height: 0; }
+.field-service .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px; }
+.field-service .brand-mark { width: 26px; height: 26px; border-radius: 7px; border: 1.5px solid var(--text-primary); display: grid; place-items: center; font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--text-primary); }
+.field-service .brand-name { font-weight: 500; font-size: 15px; letter-spacing: -0.012em; line-height: 1.1; }
+.field-service .nav { display: flex; flex-direction: column; gap: 2px; }
+.field-service .nav-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); padding: 10px 10px 6px; }
+.field-service .nav a { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: var(--radius-sm); color: var(--text-secondary); text-decoration: none; font-size: 14px; transition: background var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease); }
+.field-service .nav a:hover { background: var(--surface-2); color: var(--text-primary); }
+.field-service .nav a.on { background: var(--surface-3); color: var(--text-primary); font-weight: 500; box-shadow: inset 0 0 0 1px var(--border-faint); }
+.field-service .nav a svg { flex: none; }
+.field-service .nav .count { margin-left: auto; font-family: var(--mono); font-size: 11px; min-width: 20px; height: 18px; padding: 0 6px; border-radius: 9px; display: grid; place-items: center; background: var(--lime); color: var(--on-accent); }
+.field-service .side-foot { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px 8px 0; border-top: 1px solid var(--border-faint); position: relative; }
+.field-service .main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.field-service .top { height: 56px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 32px; border-bottom: 1px solid var(--border-faint); }
+.field-service .crumbs { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-tertiary); }
+.field-service .crumbs a { color: var(--text-tertiary); text-decoration: none; }
+.field-service .crumbs a:hover { color: var(--text-primary); }
+.field-service .crumbs .here { color: var(--text-primary); }
+.field-service .top-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.field-service .content { flex: 1; min-height: 0; padding: 24px 32px 28px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; }
+.field-service .head { display: flex; align-items: flex-end; gap: 24px; }
+.field-service .head-right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
+
+/* the person's menu at the foot of the sidebar: who they are, their access, sign out */
+.field-service .who { min-width: 0; flex: 1; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-sm); }
+.field-service .who:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--accent-mark); }
+.field-service .who-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 6; display: flex; flex-direction: column; gap: 2px; padding: 6px; background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); }
+.field-service .who-menu a, .field-service .who-menu button { display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: var(--radius-sm); border: 0; background: transparent; font: inherit; font-size: 14px; color: var(--text-secondary); text-decoration: none; cursor: pointer; width: 100%; text-align: left; }
+.field-service .who-menu a:hover, .field-service .who-menu button:hover { background: var(--surface-2); color: var(--text-primary); }
+
+/* ---------- surfaces ---------- */
+.field-service .card { display: block; background: var(--surface-1); border: 1px solid var(--border-faint); border-radius: var(--radius-lg); box-shadow: none; }
+.field-service .card-2 { background: var(--surface-2); border: 1px solid var(--border-faint); border-radius: var(--radius-lg); }
+.field-service .card-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border-faint); }
+.field-service .card-body { padding: 16px 18px; }
+.field-service .rule { height: 1px; background: var(--border-faint); border: 0; margin: 0; }
+.field-service .vrule { width: 1px; align-self: stretch; background: var(--border-faint); }
+
+/* ---------- controls ---------- */
+.field-service .btn { font-family: var(--sans); font-weight: 500; font-size: 14px; letter-spacing: -0.005em; line-height: normal; height: 36px; padding: 0 16px; border-radius: var(--radius-sm); border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; flex-wrap: nowrap; text-decoration: none; text-shadow: none; outline: none; cursor: pointer; box-shadow: none; background: transparent; color: var(--text-primary); width: auto; min-height: 0; transition: box-shadow 250ms var(--ease), transform var(--dur-press) var(--ease), background var(--dur-hover) var(--ease), border-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease); }
+.field-service .btn:active { transform: translateY(0.5px); }
+.field-service .btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent-mark), 0 0 24px var(--focus-glow); }
+.field-service .btn-primary { background: var(--text-primary); color: var(--canvas); border-color: transparent; box-shadow: 0 0 0 1px var(--border-faint), 0 0 24px -4px var(--glow-warm-soft), 0 0 40px -8px var(--glow-warm-soft); }
+.field-service .btn-primary:hover { background: var(--text-primary); box-shadow: 0 0 0 1px var(--border-soft), 0 0 36px -2px var(--glow-warm), 0 0 64px -6px var(--glow-warm); }
+.field-service .btn-secondary { background: var(--surface-2); color: var(--text-primary); border-color: var(--border-soft); }
+.field-service .btn-secondary:hover { background: var(--surface-3); border-color: var(--border-strong); }
+.field-service .btn-ghost { background: transparent; color: var(--text-secondary); border-color: var(--border-soft); }
+.field-service .btn-ghost:hover { background: var(--surface-1); color: var(--text-primary); border-color: var(--border-strong); }
+.field-service .btn-sm { height: 30px; padding: 0 12px; font-size: 13px; }
+.field-service .btn-icon { width: 34px; padding: 0; }
+.field-service .btn[disabled], .field-service .btn:disabled { opacity: 1; color: var(--text-muted); background: var(--surface-1); border-color: var(--border-faint); box-shadow: none; cursor: default; }
+.field-service .input { height: 36px; padding: 0 12px; border-radius: var(--radius-md); border: 1px solid var(--border-soft); background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; width: auto; box-shadow: none; outline: none; }
+.field-service .input:focus, .field-service .input:focus-within { outline: none; border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--focus-glow); }
+.field-service .input input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; outline: none; box-shadow: none; }
+.field-service .input input::-webkit-calendar-picker-indicator { opacity: 0.55; cursor: pointer; }
+.field-service label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-tertiary); }
+.field-service .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-md); background: var(--surface-1); border: 1px solid var(--border-faint); }
+.field-service .seg a, .field-service .seg button { white-space: nowrap; height: 28px; padding: 0 12px; border-radius: var(--radius-sm); border: 0; background: transparent; font: inherit; font-size: 13px; color: var(--text-secondary); display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; transition: background var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease); }
+.field-service .seg .on { background: var(--surface-3); color: var(--text-primary); font-weight: 500; box-shadow: 0 0 0 1px var(--border-soft); }
+.field-service .seg .n { font-family: var(--mono); color: var(--text-tertiary); margin-left: 6px; }
+
+/* ---------- badges, chips, dots ---------- */
+.field-service .badge { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 6px; line-height: 1.2; white-space: nowrap; width: auto; height: auto; vertical-align: baseline; background: var(--surface-2); color: var(--text-secondary); border: 1px solid var(--border-faint); }
+.field-service .badge-live { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent-border); }
+.field-service .badge-error { background: var(--error-soft); color: var(--error-ink); border-color: var(--error-border); }
+.field-service .badge-fill { background: var(--lime); color: var(--on-accent); border-color: var(--lime); }
+.field-service .badge-ink { background: var(--text-primary); color: var(--canvas); border-color: var(--text-primary); }
+.field-service .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-mark); flex: none; display: inline-block; }
+.field-service .dot-live { background: var(--lime); box-shadow: 0 0 8px var(--lime); }
+.field-service .dot-err { background: var(--error-ink); }
+.field-service .dot-ink { background: var(--text-primary); }
+.field-service .dot-muted { background: var(--text-muted); }
+.field-service .chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px 0 4px; border-radius: 5px; border: 1px solid var(--border-soft); background: var(--surface-2); font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.field-service .chip b { font-family: var(--mono); font-weight: 500; font-size: 11px; letter-spacing: 0.04em; height: 16px; padding: 0 4px; border-radius: 3px; display: grid; place-items: center; background: var(--surface-3); color: var(--text-primary); border: 1px solid var(--border-faint); }
+.field-service .chip-x { border-color: var(--error-border); background: var(--error-soft); color: var(--error-ink); }
+.field-service .chip-x b { background: transparent; color: var(--error-ink); border-color: var(--error-border); }
+.field-service .avatar { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--surface-3); border: 1px solid var(--border-soft); font-size: 11px; font-weight: 500; letter-spacing: 0.02em; color: var(--text-primary); }
+.field-service .avatar-sm { width: 24px; height: 24px; font-size: 11px; }
+.field-service .avatar-stack { display: flex; }
+.field-service .avatar-stack .avatar { box-shadow: 0 0 0 2px var(--surface-1); }
+.field-service .avatar-stack .avatar + .avatar { margin-left: -6px; }
+
+/* ---------- tables ---------- */
+.field-service table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.field-service .tbl th { font-family: var(--mono); font-weight: 400; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border-faint); white-space: nowrap; }
+.field-service .tbl td { padding: 11px 12px; border-bottom: 1px solid var(--border-faint); vertical-align: middle; color: var(--text-secondary); }
+.field-service .tbl tr:last-child td { border-bottom: 0; }
+.field-service .tbl td.r, .field-service .tbl th.r { text-align: right; }
+.field-service .tbl tbody tr { transition: background var(--dur-hover) var(--ease); }
+.field-service .tbl tbody tr:hover { background: var(--surface-2); }
+
+/* ---------- key/value ---------- */
+.field-service .kv { display: grid; grid-template-columns: 132px minmax(0, 1fr); row-gap: 10px; column-gap: 12px; font-size: 13px; }
+.field-service .kv dt { color: var(--text-tertiary); }
+.field-service .kv dd { margin: 0; color: var(--text-primary); }
+
+/* ---------- quiet states, the Sales link, popovers ---------- */
+.field-service .state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.field-service .state svg { flex: none; width: 14px; height: 14px; stroke: var(--accent-mark); fill: none; stroke-width: 2; }
+.field-service .state-err { color: var(--error-ink); }
+.field-service .state-err svg { stroke: var(--error-ink); }
+.field-service .state-muted { color: var(--text-tertiary); }
+.field-service .state-muted svg { stroke: var(--text-muted); }
+.field-service .linked { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-tertiary); white-space: nowrap; }
+.field-service .pop { position: absolute; z-index: 5; background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); padding: 14px 16px; }
+.field-service .pop-in { animation: field-service-rise var(--dur-hover) var(--ease) both; }
+.field-service .home-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); text-decoration: none; white-space: nowrap; }
+.field-service .home-link:hover { color: var(--text-primary); }
+.field-service .home-link::after { content: "\2192"; color: var(--text-tertiary); }
+
+/* ---------- data-viz marks ---------- */
+.field-service .grid-line { stroke: var(--border-faint); stroke-width: 1; }
+.field-service .axis-text { font-family: var(--mono); font-size: 10px; fill: var(--text-tertiary); letter-spacing: 0.02em; }
+.field-service .hatch { background-image: repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px 5px); }
+.field-service .hatch-err { background-image: repeating-linear-gradient(135deg, var(--error-border) 0 1px, transparent 1px 5px); background-color: var(--error-soft); }
+.field-service .hatch-soft { background-image: repeating-linear-gradient(135deg, var(--load-2) 0 1.5px, transparent 1.5px 5px); }
+.field-service .bar-track { height: 6px; border-radius: 3px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--border-faint); overflow: hidden; }
+.field-service .bar-fill { height: 100%; border-radius: 3px; background: var(--text-primary); transform-origin: left center; }
+
+/* ---------- motion ---------- */
+@keyframes field-service-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes field-service-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes field-service-arrive {
+  0% { opacity: 0; transform: translateY(-14px); background-color: var(--accent-soft); }
+  30% { opacity: 1; transform: none; background-color: var(--accent-soft); }
+  100% { opacity: 1; transform: none; background-color: var(--surface-3); }
+}
+@keyframes field-service-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes field-service-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes field-service-cell { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes field-service-draw { from { stroke-dashoffset: var(--len, 1000); } to { stroke-dashoffset: 0; } }
+@keyframes field-service-rank { from { transform: translateY(var(--from, 0px)); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes field-service-check { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes field-service-seal { from { transform: scaleX(var(--left, 1)); } to { transform: scaleX(1); } }
+@keyframes field-service-glow { 0% { box-shadow: 0 0 0 0 var(--accent-glow); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes field-service-flash { 0% { background-color: var(--accent-soft); } 100% { background-color: transparent; } }
+
+.field-service .in { animation: field-service-rise var(--dur-reveal) var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.field-service .fade { animation: field-service-fade var(--dur-reveal) var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.field-service .arrive { animation: field-service-arrive 1600ms var(--ease) 500ms both; }
+.field-service .grow-x { transform-origin: left center; animation: field-service-grow-x var(--dur-scroll) var(--ease) both; animation-delay: calc(var(--i, 0) * 30ms + 150ms); }
+.field-service .grow-y { transform-origin: center bottom; transform-box: fill-box; animation: field-service-grow-y var(--dur-scroll) var(--ease) both; animation-delay: calc(var(--i, 0) * 30ms + 150ms); }
+.field-service .cell-in { animation: field-service-cell var(--dur-reveal) var(--ease) both; animation-delay: calc(var(--c, 0) * 14ms + var(--r, 0) * 22ms + 120ms); }
+.field-service .draw { stroke-dasharray: var(--len, 1000); animation: field-service-draw var(--dur-scroll) var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms + 250ms); }
+.field-service .rank { animation: field-service-rank 700ms var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms + 400ms); }
+.field-service .check-draw { stroke-dasharray: 24; animation: field-service-check var(--dur-reveal) var(--ease) both; animation-delay: 200ms; }
+.field-service .pulse-once { animation: field-service-glow 700ms var(--ease) 1; }
+.field-service .flash-once { animation: field-service-flash 700ms var(--ease) both; }
+.field-service .expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-reveal) var(--ease), opacity var(--dur-reveal) var(--ease); opacity: 0; }
+.field-service .expand.open { grid-template-rows: 1fr; opacity: 1; }
+.field-service .expand > div { overflow: hidden; }
+.field-service .xfade { transition: opacity var(--dur-hover) var(--ease), transform var(--dur-hover) var(--ease), width var(--dur-hover) var(--ease); }
+/* A list refetching keeps its rows, dimmed, rather than flashing a skeleton. */
+.field-service .stale { opacity: 0.6; transition: opacity var(--dur-hover) var(--ease); }
+
+@media (prefers-reduced-motion: reduce) {
+  .field-service *, .field-service *::before, .field-service *::after { animation: none !important; transition-duration: 0.01ms !important; }
+}
+
+/* ---------- 1 · inbox ---------- */
+.field-service .inbox-row { text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 12px; border-radius: 12px; border: 1px solid var(--border-soft); background: var(--surface-1); width: 100%; transition: background var(--dur-hover) var(--ease), border-color var(--dur-hover) var(--ease); }
+.field-service .inbox-row:hover { background: var(--surface-2); }
+.field-service .inbox-row.on { border-color: var(--border-strong); background: var(--surface-3); }
+.field-service .inbox-row:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--accent-mark); }
+.field-service .answered-row { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--accent-border); background: var(--accent-soft); color: inherit; text-decoration: none; }
+.field-service .date-input { position: relative; cursor: pointer; }
+.field-service .date-input input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+/* The certificate line's labels keep apart, by the room each has (CrewComponents.certificate_line). */
+.field-service .cert-fit { container-type: inline-size; overflow: hidden; white-space: nowrap; text-align: center; }
+.field-service .cert-fit .fit-short { display: none; }
+@container (width < 206px) { .field-service .cert-fit-34 .fit-long { display: none; } .field-service .cert-fit-34 .fit-short { display: inline; } }
+@container (width < 212px) { .field-service .cert-fit-35 .fit-long { display: none; } .field-service .cert-fit-35 .fit-short { display: inline; } }
+@container (width < 218px) { .field-service .cert-fit-36 .fit-long { display: none; } .field-service .cert-fit-36 .fit-short { display: inline; } }
+@container (width < 224px) { .field-service .cert-fit-37 .fit-long { display: none; } .field-service .cert-fit-37 .fit-short { display: inline; } }
+@container (width < 48px) { .field-service .cert-fit .fit-long, .field-service .cert-fit .fit-short { display: none; } }
+.field-service .cert-ends { container-type: inline-size; }
+@container (width < 92px) { .field-service .cert-ends [data-ends] { position: absolute; right: calc(100% + 12px); } }
+
+/* ---------- 3 · kitting ---------- */
+.field-service .kit-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 64px 72px 76px 96px; align-items: center; gap: 10px; height: 34px; padding: 0 14px; border: 0; border-bottom: 1px solid var(--border-faint); background: transparent; width: 100%; font: inherit; font-size: 13px; color: var(--text-secondary); text-align: left; }
+.field-service .kit-row > span { white-space: nowrap; }
+.field-service button.kit-row, .field-service a.kit-row { cursor: pointer; transition: background var(--dur-hover) var(--ease); }
+.field-service a.kit-row { text-decoration: none; }
+.field-service button.kit-row:hover, .field-service a.kit-row:hover { background: var(--surface-2); }
+.field-service button.kit-row:focus-visible, .field-service a.kit-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent-mark); }
+.field-service .kit-row.sel { background: var(--surface-3); box-shadow: inset 2px 0 0 var(--text-primary); }
+.field-service .kit-cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.field-service .kit-line { display: grid; grid-template-columns: minmax(0, 1fr) 36px 132px 104px; align-items: center; gap: 10px; padding: 4px 18px; border-bottom: 1px solid var(--border-faint); }
+.field-service .kit-bar { height: 100%; border-radius: 3px; background: var(--text-primary); transition: width var(--dur-reveal) var(--ease), background var(--dur-reveal) var(--ease); }
+.field-service .kit-disc { width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--lime); display: grid; place-items: center; }
+
+/* ---------- 4 · crew assignment ---------- */
+.field-service .crew-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) 236px 14px; align-items: center; gap: 10px; padding: 0 14px; min-height: 46px; border: 0; border-bottom: 1px solid var(--border-faint); background: transparent; width: 100%; font: inherit; color: inherit; text-align: left; }
+.field-service button.crew-row { cursor: pointer; transition: background var(--dur-hover) var(--ease); }
+.field-service button.crew-row:hover { background: var(--surface-2); }
+.field-service button.crew-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent-mark); }
+.field-service .crew-pair { text-align: left; font: inherit; color: inherit; cursor: pointer; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding: 13px 14px; border-radius: 10px; width: 100%; transition: background var(--dur-hover) var(--ease), border-color var(--dur-hover) var(--ease); }
+.field-service .crew-pair:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent-mark); }
+
+/* ---------- 5 · schedule ---------- */
+.field-service .sg-row { display: grid; grid-template-columns: 355px 770px; height: 40px; border-bottom: 1px solid var(--border-faint); position: relative; }
+.field-service .sg-row:hover { background: var(--surface-2); }
+.field-service .sg-label { display: grid; grid-template-columns: 66px minmax(0, 1fr) 52px; align-items: center; gap: 8px; padding: 0 12px 0 16px; min-width: 0; }
+.field-service .sg-cust { font-size: 13px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.field-service .sg-meta { font-size: 13px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.field-service .sg-track { position: relative; height: 34px; margin-top: 3px; }
+.field-service .sg-bar { position: absolute; }
+.field-service .sg-ref { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--text-primary); text-decoration: none; }
+.field-service a.sg-ref:hover { text-decoration: underline; text-decoration-color: var(--accent-mark); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.field-service .sg-dia { position: absolute; width: 9px; height: 9px; transform: rotate(45deg); top: 12.5px; box-shadow: 0 0 0 2px var(--surface-1); }
+.field-service .sg-key { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.field-service .sg-note { position: absolute; top: 8px; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--text-tertiary); }
+
+/* ---------- 5 · one order's timeline ---------- */
+/* The chart is drawn at a fixed width; beside it what holds the order, or, where the page is too
+   narrow for both, under it, and the page scrolls. */
+.field-service .ot-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 744px minmax(0, 1fr); gap: 20px; }
+@media (max-width: 1340px) { .field-service .ot-grid { flex: none; grid-template-columns: 744px; } }
+.field-service .ot-row { display: grid; grid-template-columns: 226px 510px; height: 74px; border-bottom: 1px solid var(--border-faint); }
+.field-service .ot-label { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 12px 0 18px; }
+.field-service .ot-track { position: relative; }
+.field-service .ot-mark { position: absolute; top: 31px; width: 12px; height: 12px; border-radius: 50%; }
+.field-service .ot-key { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.field-service .ot-note { position: absolute; top: 10px; font-size: 13px; white-space: nowrap; color: var(--text-tertiary); }
+
+/* ---------- 6 · crew load ---------- */
+.field-service .hm-grid { display: grid; column-gap: 2px; align-items: center; }
+.field-service .hm-cell { height: 36px; border: 0; padding: 0; margin: 0; border-radius: 3px; cursor: pointer; display: block; width: 100%; transition: outline-color 200ms cubic-bezier(0.2,0.7,0.2,1); outline: 2px solid transparent; outline-offset: 1px; }
+.field-service .hm-cell:hover { outline-color: var(--border-strong); }
+.field-service .hm-cell:focus-visible { outline-color: var(--accent-mark); }
+.field-service .hm-sel, .field-service .hm-sel:hover { outline-color: var(--accent-mark); }
+.field-service .hm-l1 { background: var(--load-1); }
+.field-service .hm-l2 { background: var(--load-2); }
+.field-service .hm-l3 { background: var(--load-3); }
+.field-service .hm-l4 { background: var(--load-4); box-shadow: inset 0 3px 0 var(--error-ink); }
+.field-service .hm-free { background: transparent; box-shadow: inset 0 0 0 1px var(--border-soft); }
+.field-service .hm-held { background: transparent; box-shadow: inset 0 0 0 1.5px var(--load-2); }
+.field-service .hm-u { background-color: transparent; background-image: repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px 4px); }
+.field-service .hm-x { background-color: var(--error-soft); background-image: repeating-linear-gradient(135deg, var(--error-border) 0 1px, transparent 1px 4px); }
+.field-service .hm-b { background-color: var(--surface-2); background-image: repeating-linear-gradient(90deg, var(--border-faint) 0 1px, transparent 1px 3px); cursor: default; }
+.field-service .hm-gap { height: 100%; }
+.field-service .hm-gap-firm { background: linear-gradient(90deg, transparent 2px, var(--border-strong) 2px, var(--border-strong) 3px, transparent 3px); height: 100%; }
+.field-service .hm-gap-exp { background: linear-gradient(90deg, transparent 2px, var(--error-ink) 2px, var(--error-ink) 4px, transparent 4px); height: 100%; }
+.field-service .hm-row { height: 56px; border-top: 1px solid var(--border-faint); }
+.field-service .hm-name { font-size: 13px; font-weight: 500; color: var(--text-primary); line-height: 1.2; white-space: nowrap; }
+.field-service .hm-tick { font-family: var(--mono); font-size: 10px; letter-spacing: 0.02em; color: var(--text-tertiary); text-align: center; line-height: 1.2; }
+.field-service .hm-span { height: 22px; border-radius: 4px; display: flex; align-items: center; padding: 0 6px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; }
+.field-service .hm-span-soft { color: var(--text-primary); background-color: var(--surface-2); background-image: repeating-linear-gradient(135deg, var(--load-1) 0 1.5px, transparent 1.5px 5px); box-shadow: inset 0 0 0 1px var(--load-2); }
+.field-service .hm-span-risk { color: var(--error-ink); background: var(--error-soft); box-shadow: inset 0 0 0 1px var(--error-border); }
+.field-service .hm-demand { height: 38px; }
+.field-service .hm-dlabel { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.field-service .hm-sw { width: 14px; height: 12px; border-radius: 2px; display: inline-block; flex: none; }
+.field-service .hm-leg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.field-service .hm-pct { font-family: var(--mono); font-size: 13px; text-align: right; color: var(--text-primary); display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.field-service .hm-x-btn { width: 24px; height: 24px; padding: 0; margin-left: auto; border-radius: var(--radius-sm); border: 0; background: transparent; color: var(--text-tertiary); cursor: pointer; display: grid; place-items: center; }
+.field-service .hm-x-btn:hover { background: var(--surface-2); color: var(--text-primary); }
+.field-service .hm-x-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--accent-mark); }
+.field-service .cp-plot { position: relative; }
+.field-service .cp-grid { position: absolute; left: 0; right: 0; height: 1px; background: var(--border-faint); }
+.field-service .cp-ytick { position: absolute; left: -32px; width: 24px; text-align: right; font-family: var(--mono); font-size: 10px; color: var(--text-tertiary); transform: translateY(50%); }
+.field-service .cp-col { position: relative; flex: 1; height: 100%; display: flex; justify-content: center; }
+.field-service .cp-box { position: absolute; bottom: 0; width: 46px; border-radius: 4px 4px 0 0; box-shadow: inset 0 0 0 1px var(--border-strong); overflow: hidden; display: flex; flex-direction: column-reverse; }
+.field-service .cp-conf { background: var(--load-3); flex: none; transform-origin: bottom; }
+.field-service .cp-soft { flex: none; background-color: var(--surface-2); background-image: repeating-linear-gradient(135deg, var(--load-2) 0 1.5px, transparent 1.5px 5px); box-shadow: inset 0 2px 0 var(--surface-1); transform-origin: bottom; }
+.field-service .cp-renew { position: absolute; width: 66px; left: 50%; margin-left: -33px; border-top: 2px dashed var(--accent-mark); }
+.field-service .cp-val { position: absolute; left: 50%; transform: translateX(-50%); font-family: var(--mono); font-size: 13px; color: var(--text-primary); white-space: nowrap; }
+.field-service .cp-sw { width: 14px; height: 12px; border-radius: 2px; display: inline-block; flex: none; }
+.field-service .cp-leg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.field-service .rn-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; white-space: nowrap; border-bottom: 1px solid var(--border-faint); }
+.field-service .rn-row:last-child { border-bottom: 0; }
+.field-service .sk { width: 100%; border-collapse: collapse; }
+.field-service .sk td, .field-service .sk th { padding: 6px 0; border-bottom: 1px solid var(--border-faint); text-align: left; }
+.field-service .sk th { font-family: var(--mono); font-weight: 400; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); }
+.field-service .sk td.r, .field-service .sk th.r { text-align: right; }
+.field-service .sk tr.last td { border-bottom: 0; }
+.field-service .rg-city { font-family: var(--mono); font-size: 10px; fill: var(--text-tertiary); letter-spacing: 0.02em; }
+.field-service .rg-ord { font-family: var(--mono); font-size: 10px; fill: var(--text-primary); }
+.field-service .rg-ini { font-family: var(--mono); font-size: 8px; fill: var(--canvas); font-weight: 500; }
+.field-service .rg-trip { stroke: var(--text-secondary); stroke-width: 1; opacity: 0.55; fill: none; }
+.field-service .rg-stay { stroke: var(--accent-mark); stroke-width: 2.5; fill: none; }
+.field-service .rg-base { fill: var(--text-primary); }
+.field-service .rg-site { fill: var(--surface-1); stroke: var(--text-primary); stroke-width: 1.5; }
+.field-service .rg-site-now { fill: var(--text-primary); stroke: var(--surface-1); stroke-width: 2; }
+.field-service .rk-item { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 10px; padding: 11px 0; border-bottom: 1px solid var(--border-faint); }
+.field-service .rk-item:last-child { border-bottom: 0; }
+.field-service .rk-ico { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; border: 1px solid var(--border-soft); background: var(--surface-2); color: var(--text-secondary); }
+.field-service .rk-ico-err { border-color: var(--error-border); background: var(--error-soft); color: var(--error-ink); }
+.field-service .tv td { padding: 7px 6px; font-size: 13px; white-space: nowrap; border-bottom: 1px solid var(--border-faint); color: var(--text-secondary); vertical-align: top; }
+.field-service .tv th { padding: 6px 6px; font-family: var(--mono); font-weight: 400; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); text-align: left; border-bottom: 1px solid var(--border-faint); }
+.field-service .tv td.r, .field-service .tv th.r { text-align: right; }
+.field-service .chk { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--border-strong); background: transparent; flex: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.field-service .chk-on { background: var(--accent-mark); border-color: var(--accent-mark); }
+
+/* ---------- 7 · operations ---------- */
+.field-service .op-key { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.field-service .op-tile { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 13px 18px 14px; }
+.field-service .op-pick { height: 36px; padding: 0 12px; border-radius: var(--radius-md); border: 1px solid var(--border-soft); background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: 14px; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; white-space: nowrap; transition: border-color var(--dur-hover) var(--ease), background var(--dur-hover) var(--ease); }
+.field-service .op-pick:hover { border-color: var(--border-strong); background: var(--surface-3); }
+.field-service .op-pick:focus-visible { outline: none; border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--focus-glow); }
+.field-service .op-option { display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: var(--radius-sm); font-size: 14px; color: var(--text-secondary); text-decoration: none; }
+.field-service .op-option:hover, .field-service .op-option[aria-selected="true"] { background: var(--surface-2); color: var(--text-primary); }
+.field-service .op-abs { position: absolute; }
+.field-service .op-axis { position: absolute; font-family: var(--mono); font-size: 10px; color: var(--text-tertiary); white-space: nowrap; line-height: 12px; }
+.field-service .op-col { position: absolute; bottom: 0; }
+.field-service .op-stage { display: grid; grid-template-columns: 158px minmax(0, 1fr); align-items: center; gap: 12px; height: 42px; }

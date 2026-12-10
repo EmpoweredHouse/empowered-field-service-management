@@ -1,4 +1,4 @@
-defmodule KestrowFieldService.Repo.Migrations.AddActorNameToOrderHistory do
+defmodule FieldService.Repo.Migrations.AddActorNameToOrderHistory do
   @moduledoc """
   The person's name on each fact of an order's history. Never written: `order_history`'s query
   fills it from EHOS's people when it is read, so no name stays in the database.

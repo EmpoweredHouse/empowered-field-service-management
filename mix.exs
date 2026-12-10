@@ -1,9 +1,9 @@
-defmodule KestrowFieldService.MixProject do
+defmodule FieldService.MixProject do
   use Mix.Project
 
   def project do
     [
-      app: :kestrow_field_service,
+      app: :field_service,
       version: "0.1.0",
       elixir: "~> 1.17",
       elixirc_paths: elixirc_paths(Mix.env()),
@@ -12,7 +12,7 @@ defmodule KestrowFieldService.MixProject do
       deps: deps(),
       compilers: [:boundary, :phoenix_live_view] ++ Mix.compilers() ++ [:ehos_contract],
       listeners: [Phoenix.CodeReloader],
-      releases: [kestrow_field_service: [applications: [opentelemetry: :temporary]]]
+      releases: [field_service: [applications: [opentelemetry: :temporary]]]
     ]
   end
 
@@ -21,7 +21,7 @@ defmodule KestrowFieldService.MixProject do
   # Type `mix help compile.app` for more information.
   def application do
     [
-      mod: {KestrowFieldService.Application, []},
+      mod: {FieldService.Application, []},
       extra_applications: [:logger, :runtime_tools]
     ]
   end
@@ -131,23 +131,23 @@ defmodule KestrowFieldService.MixProject do
         "assets.build"
       ],
       # The seed runs as EHOS runs it, with nothing of the application running, so no reaction
-      # races its steps or stamps them with today (KestrowFieldService.Seed).
+      # races its steps or stamps them with today (FieldService.Seed).
       "ecto.setup": [
         "ecto.create",
         "ecto.migrate",
-        "run --no-start -e KestrowFieldService.Seed.run()"
+        "run --no-start -e FieldService.Seed.run()"
       ],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
       "assets.build": [
         "compile",
-        "tailwind kestrow_field_service",
-        "esbuild kestrow_field_service"
+        "tailwind field_service",
+        "esbuild field_service"
       ],
       "assets.deploy": [
-        "tailwind kestrow_field_service --minify",
-        "esbuild kestrow_field_service --minify",
+        "tailwind field_service --minify",
+        "esbuild field_service --minify",
         "phx.digest"
       ],
       precommit: [

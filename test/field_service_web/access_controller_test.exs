@@ -1,0 +1,67 @@
+defmodule FieldServiceWeb.AccessControllerTest do
+  use FieldServiceWeb.ConnCase, async: true
+
+  import Phoenix.LiveViewTest, only: [render_component: 2]
+
+  alias FieldServiceWeb.AccessHTML
+
+  # Tests have no EHOS, so nobody is ever signed in here: the requests check what the
+  # `:signed_in` pipeline does before a session names a person, and the page itself is rendered
+  # from what `FieldService.Access` answers for one, which `FieldService.AccessTest` holds.
+
+  test "a visitor's browser is sent to sign in through EHOS, and back to the page", %{
+    conn: conn
+  } do
+    conn = conn |> put_req_header("accept", "text/html") |> get(~p"/access")
+
+    assert redirected_to(conn, 302) == "/auth/ehos/sign-in?return_to=%2Faccess"
+  end
+
+  test "a request that is not a page's navigation is refused, not sent to sign in", %{
+    conn: conn
+  } do
+    assert conn |> get(~p"/access") |> response(401) =~ "Sign in through EHOS first."
+  end
+
+  test "the page shows who is signed in and that their sign-in grants a capability" do
+    capability = capability(held?: true)
+
+    document =
+      page("person-1", %{
+        capabilities: [capability],
+        held: [capability.name],
+        roles: capability.roles
+      })
+
+    assert document |> LazyHTML.query("#access-subject") |> LazyHTML.text() =~ "person-1"
+
+    assert document
+           |> LazyHTML.query(~s|[id="capability-field-service.example"]|)
+           |> Enum.any?()
+
+    refute document |> LazyHTML.query("#access-none") |> Enum.any?()
+  end
+
+  test "the page says so when a sign-in grants none of the application's capabilities" do
+    capability = capability(held?: false)
+    document = page("person-2", %{capabilities: [capability], held: [], roles: capability.roles})
+
+    assert document |> LazyHTML.query("#access-none") |> Enum.any?()
+  end
+
+  defp capability(held?: held?) do
+    %{
+      name: "field-service.example",
+      kind: :command,
+      roles: ["field-service.planner"],
+      held?: held?
+    }
+  end
+
+  defp page(subject, access) do
+    assigns =
+      Map.merge(access, %{flash: %{}, subject: subject, signed_in_at: ~U[2026-01-01 09:30:00Z]})
+
+    LazyHTML.from_fragment(render_component(&AccessHTML.show/1, assigns))
+  end
+end

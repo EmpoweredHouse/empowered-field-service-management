@@ -2,4 +2,4 @@
 set -eu
 
 cd -P -- "$(dirname -- "$0")"
-exec ./kestrow_field_service eval KestrowFieldService.Release.migrate
+exec ./field_service eval FieldService.Release.migrate

@@ -1,7 +1,9 @@
-# KestrowFieldService
+# Field Service
 
-KestrowFieldService: every accepted order installed in the window Kestrow committed to, by a crew
-that is qualified for it.
+Field Service helps planners deliver each accepted order within the promised installation
+window with a crew qualified for the job.
+
+## The demo
 
 > On a Monday morning in January, the planner opens the board. Harrow Build's four fire doorsets
 > in Leeds are confirmed for Tuesday and Wednesday, the leaves arrived from the supplier on
@@ -10,7 +12,7 @@ that is qualified for it.
 > why. She books Ana, and Raj from the Midlands. Sales, quoting a hospital in the meantime, asked
 > for an estimate and got the end of the month, limited by the crew. Nobody phoned anybody.
 
-Kestrow & Sons makes fire and security doorsets and fits them. Sales configures and quotes; once a
+Kestrow & Sons is the example company in the demo. It makes and fits fire and security doorsets. Sales configures and quotes; once a
 customer accepts, the order comes here. Field service answers it with a window (the only date it
 commits to), gathers the kit from stock or the supplier, books a crew whose qualifications are
 valid on every day of the window, and hears from site when the crew arrives, when a site is not
@@ -25,7 +27,7 @@ instead of asking.
 <!-- ehos_app:vision -->
 ## Where this application sits
 
-KestrowFieldService is one part of a company's operating system built on
+FieldService is one part of a company's operating system built on
 [EHOS](https://github.com/EmpoweredHouse/eh-os). EHOS turns business processes into applications
 with explicit rules, controlled access and a traceable history of every action, around one
 question: **does the deployed software still do what the company agreed it should do?** Tests say a
@@ -40,7 +42,7 @@ What that asks of an EHOS application:
 - **It owns one part of the business**: its process, its words, its rules and its data. No other
   application reads its data, and it reads no other's.
 - **Its process is an agreement written as code**: a domain and a contract per process, in
-  `lib/kestrow_field_service/contracts/`, with the commands, the events they may emit, the rules that must
+  `lib/field_service/contracts/`, with the commands, the events they may emit, the rules that must
   hold, and the promises made to the person who owns the process ("within three days of a case
   being opened, it is filed or flagged for review"). That person approves the contract.
 - **What happens is recorded in the same words**, and compared with the agreement for as long as
@@ -63,11 +65,11 @@ which its own principles below may narrow and never contradict:
 
 ## The process it owns
 
-"Order to installation" (`lib/kestrow_field_service/processes/order_to_installation.ex`): from the
+"Order to installation" (`lib/field_service/processes/order_to_installation.ex`): from the
 moment Sales hands an order over to the moment the crew reports it installed, through received,
-window confirmed, kitting, kitted, scheduled, on site and installed. Kestrow's head of installation
+window confirmed, kitting, kitted, scheduled, on site and installed. The head of installation
 owns it and approves its contracts, `workforce`, `orders` and `kitting` in
-`lib/kestrow_field_service/contracts/`. A run starts with `order_accepted` and ends with
+`lib/field_service/contracts/`. A run starts with `order_accepted` and ends with
 `order_installed`.
 
 ## Who it is for
