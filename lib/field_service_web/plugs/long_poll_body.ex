@@ -15,8 +15,7 @@ defmodule FieldServiceWeb.Plugs.LongPollBody do
 
   It holds over HTTP/1 alone, which is what the endpoint serves (`http_2_options` in
   `config/config.exs`): over HTTP/2 Bandit reads past the length a request says. How many sessions
-  a caller opens has no limit, and the other paths keep Bandit's own bounds
-  (EmpoweredHouse/eh-os#2894).
+  a caller opens has no limit, and the other paths keep Bandit's own bounds.
 
   Phoenix dispatches the sockets before the endpoint's own plugs, so this wraps the endpoint's
   `call/2` from outside, with `@before_compile #{inspect(__MODULE__)}` placed after
@@ -28,6 +27,7 @@ defmodule FieldServiceWeb.Plugs.LongPollBody do
   import Plug.Conn
 
   @path ["live", "longpoll"]
+  # The other paths, and the WebSocket: EmpoweredHouse/eh-os#2894.
   @max_bytes 524_288
 
   @doc false

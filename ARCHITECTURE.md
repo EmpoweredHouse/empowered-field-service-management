@@ -364,5 +364,5 @@ rejected. Newest first. -->
   falls back to it, and Phoenix reads 8 MB there from a caller without an account, with no option
   to lower it. `FieldServiceWeb.Plugs.LongPollBody` refuses a request that says more, or says no
   length, before its body is read, at the bound EHOS's own console has (eh-os D-46). Rejected:
-  long-poll turned off, which shuts out a person behind such a network. Many small sessions are
-  still taken: nothing limits their number.
+  long-poll turned off, which shuts out a person behind such a network. Still taken: any
+  number of small sessions, and a large request on other paths (EmpoweredHouse/eh-os#2894).
