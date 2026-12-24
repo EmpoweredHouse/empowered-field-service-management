@@ -359,3 +359,10 @@ that reaches it, a link to its official documentation, and what happens when it 
 
 <!-- One entry per decision that is not obvious from the code: what was chosen, why, and what was
 rejected. Newest first. -->
+
+- **Long-poll stays, read up to 512 KiB** (2026-12-23). A browser whose network blocks WebSockets
+  falls back to it, and Phoenix reads 8 MB there from a caller without an account, with no option
+  to lower it. `FieldServiceWeb.Plugs.LongPollBody` refuses a request that says more, or says no
+  length, before its body is read, at the bound EHOS's own console has (eh-os D-46). Rejected:
+  long-poll turned off, which shuts out a person behind such a network. Many small sessions are
+  still taken: nothing limits their number.

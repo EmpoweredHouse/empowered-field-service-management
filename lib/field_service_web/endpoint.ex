@@ -1,6 +1,10 @@
 defmodule FieldServiceWeb.Endpoint do
   use Phoenix.Endpoint, otp_app: :field_service
 
+  # After `use Phoenix.Endpoint`, whose sockets it answers before: a long-poll request is refused
+  # beyond 512 KiB, where Phoenix would read 8 MB.
+  @before_compile FieldServiceWeb.Plugs.LongPollBody
+
   # The session will be stored in the cookie and signed,
   # this means its contents can be read but not tampered with.
   # Set :encryption_salt if you would also like to encrypt it.
