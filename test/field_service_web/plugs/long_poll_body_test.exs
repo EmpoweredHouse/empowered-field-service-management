@@ -55,6 +55,10 @@ defmodule FieldServiceWeb.Plugs.LongPollBodyTest do
     end
   end
 
+  test "the endpoint serves HTTP/1 alone, where a body ends at the length it says" do
+    assert Endpoint.config(:http)[:http_2_options][:enabled] == false
+  end
+
   test "a long-poll request past the bound is answered before its body arrives" do
     # Over a real connection: the client sends the headers alone, and waits.
     options = Keyword.merge(Endpoint.config(:http), port: 0, startup_log: false)

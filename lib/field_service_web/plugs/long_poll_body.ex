@@ -13,6 +13,11 @@ defmodule FieldServiceWeb.Plugs.LongPollBody do
   one request, a form's field that lost the focus and the form's submit for example, each with the
   whole form, so a lower one would refuse a click on a page with a large form.
 
+  It holds over HTTP/1 alone, which is what the endpoint serves (`http_2_options` in
+  `config/config.exs`): over HTTP/2 Bandit reads past the length a request says. How many sessions
+  a caller opens has no limit, and the other paths keep Bandit's own bounds
+  (EmpoweredHouse/eh-os#2894).
+
   Phoenix dispatches the sockets before the endpoint's own plugs, so this wraps the endpoint's
   `call/2` from outside, with `@before_compile #{inspect(__MODULE__)}` placed after
   `use Phoenix.Endpoint`.
@@ -65,16 +70,9 @@ defmodule FieldServiceWeb.Plugs.LongPollBody do
 
   defp refuse(conn) do
     conn
-    |> close()
+    |> put_resp_header("connection", "close")
     |> put_resp_content_type("application/json")
     |> send_resp(413, ~s({"status":413}))
     |> halt()
-  end
-
-  # HTTP/2 has no `connection` header.
-  defp close(conn) do
-    if get_http_protocol(conn) in [:"HTTP/1.0", :"HTTP/1.1"],
-      do: put_resp_header(conn, "connection", "close"),
-      else: conn
   end
 end
