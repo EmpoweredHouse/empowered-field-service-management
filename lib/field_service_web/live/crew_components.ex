@@ -58,8 +58,7 @@ defmodule FieldServiceWeb.CrewComponents do
           <p class="sub">
             {@view.order.customer_name} · {Sites.district(@view.order)}{region(@view.order)} · <span class="strong">{Format.range(@view.window_from, @view.window_to, year: true)}</span>, {confirmed_when(
               @view
-            )} · <span class="num">{Orders.crew_hours(@view.order.install_minutes)}</span>
-            crew hours
+            )} · <span class="num">{Orders.crew_hours(@view.order.install_minutes)}</span> crew hours
           </p>
         </div>
         <div class="head-right" style="gap: 16px;">
@@ -145,7 +144,7 @@ defmodule FieldServiceWeb.CrewComponents do
                   <span class="t2">{pair_line(pair, @view)}</span>
                 </span>
               </button>
-              <p :if={@view.pairs == []} class="cap" style="padding: 4px 6px;" id="no-pair">
+              <p :if={@pairs == []} class="cap" style="padding: 4px 6px;" id="no-pair">
                 Nobody can take {Format.short_range(@view.window_from, @view.window_to)} as it stands.{closest(
                   @view
                 )}

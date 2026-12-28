@@ -77,6 +77,8 @@ defmodule FieldServiceWeb.CrewLiveTest do
                "Dan Whitfield and Joe Barraclough are on KO-0088"
              )
 
+      settle(view)
+      refute has_element?(view, "#no-pair")
       refute has_element?(view, "#assign")
     end
 

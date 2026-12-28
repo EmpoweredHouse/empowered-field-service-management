@@ -12,8 +12,8 @@ window with a crew qualified for the job.
 > why. She books Ana, and Raj from the Midlands. Sales, quoting a hospital in the meantime, asked
 > for an estimate and got the end of the month, limited by the crew. Nobody phoned anybody.
 
-Kestrow & Sons is the example company in the demo. It makes and fits fire and security doorsets. Sales configures and quotes; once a
-customer accepts, the order comes here. Field service answers it with a window (the only date it
+The demo follows an example manufacturer that makes and fits fire and security doorsets.
+Sales configures the doorsets and quotes the work. Once a customer accepts, the order comes here. Field service answers it with a window (the only date it
 commits to), gathers the kit from stock or the supplier, books a crew whose qualifications are
 valid on every day of the window, and hears from site when the crew arrives, when a site is not
 ready, and when the order is installed.
