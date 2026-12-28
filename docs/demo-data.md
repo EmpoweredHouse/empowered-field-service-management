@@ -1,8 +1,8 @@
 # The demo's data
 
-The UI design's demo data is a story told as commands: Kestrow & Sons' field service from
-19 October to 25 November 2026, sixteen orders KO-0080 to KO-0095, eight installers, and the
-people who plan, kit and fit them. `FieldService.Seed.Story` is the story, and its moduledoc
+The sample data follows an example manufacturer from 19 October to 25 November 2026.
+The full story covers 16 orders (KO-0080 to KO-0095), eight installers and the people
+who plan the work and prepare each kit. `FieldService.Seed.Story` is the story, and its moduledoc
 says what happens in it.
 
 **The seed is the one way it goes into an installation**: in an ephemeral environment of EHOS,

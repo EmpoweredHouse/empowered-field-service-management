@@ -95,7 +95,8 @@ confirms windows, the warehouse marks kit lines. The contracts refuse the others
   14 px, and a date picker, which the design does not draw.
 - **"Book crews" lists the orders waiting for a crew** (Michał, 24 Nov), with their count in
   the sidebar as the inbox has its own, and each booking page says where its order stands among
-  them. Rejected: `/crews` opening the first of them, which left the planner on one order
+  them. After booking, the page shows the assigned pair. It shows the no-pair message only
+  when it has no pair to display. Rejected: `/crews` opening the first of them, which left the planner on one order
   without saying why that one, or that others waited.
 - **A day is chosen in `FieldComponents.date_field/1` alone**: a transparent date input opens no calendar
   on a click in Chrome, so the field's hook asks for it. `date_field_test.exs` refuses a date
