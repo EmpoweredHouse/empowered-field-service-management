@@ -58,8 +58,7 @@ defmodule FieldServiceWeb.CrewComponents do
           <p class="sub">
             {@view.order.customer_name} · {Sites.district(@view.order)}{region(@view.order)} · <span class="strong">{Format.range(@view.window_from, @view.window_to, year: true)}</span>, {confirmed_when(
               @view
-            )} · <span class="num">{Orders.crew_hours(@view.order.install_minutes)}</span>
-            crew hours
+            )} · <span class="num">{Orders.crew_hours(@view.order.install_minutes)}</span> crew hours
           </p>
         </div>
         <div class="head-right" style="gap: 16px;">

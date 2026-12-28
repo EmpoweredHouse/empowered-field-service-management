@@ -75,8 +75,7 @@ defmodule FieldServiceWeb.ScheduleComponents do
           <div class="t3" id="schedule-counts">
             <span class="num strong">{length(@rows)}</span>
             open · <span class="num strong">{length(@view.confirmed)}</span>
-            confirmed · <span class="num strong">{length(@view.unconfirmed)}</span>
-            not yet
+            confirmed · <span class="num strong">{length(@view.unconfirmed)}</span> not yet
           </div>
           <FieldComponents.weeks
             back={@back}
