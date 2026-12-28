@@ -39,9 +39,9 @@ of 1 to 3 December. Kasia and Sam were free for the new dates, so they kept the 
 
 ## Try it locally
 
-The screenshots come from the running app with the default sample data. The installation
-dates are fixed in **2026**. You can explore the orders without running CPQ or connecting
-to an EHOS installation.
+The screenshots show the running app with its default sample data. The three orders in
+this walkthrough have installation windows in **December 2026**. You can explore them
+without running CPQ or connecting to an EHOS installation.
 
 1. Follow the [quick start](#quick-start). Open the sign-in link printed by the server,
    select **field-service.planner** under **Actors** and choose **Sign in**.
