@@ -144,7 +144,7 @@ defmodule FieldServiceWeb.CrewComponents do
                   <span class="t2">{pair_line(pair, @view)}</span>
                 </span>
               </button>
-              <p :if={@view.pairs == []} class="cap" style="padding: 4px 6px;" id="no-pair">
+              <p :if={@pairs == []} class="cap" style="padding: 4px 6px;" id="no-pair">
                 Nobody can take {Format.short_range(@view.window_from, @view.window_to)} as it stands.{closest(
                   @view
                 )}

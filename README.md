@@ -1,19 +1,77 @@
 # Empowered Field Service Management
 
-Field Service handles installation orders in a company’s operating system. It runs on EHOS
-alongside applications such as Sales, which hands over each accepted order. The demo shows
-how this works for a company that supplies and fits fire and security doorsets.
-The planner commits to an installation window, the warehouse prepares the kit, and the crew
-reports from site when the doors are fitted or the site is not ready.
+**Can you send a qualified crew with the right parts on the day you promised?**
 
-The demo turns field service experts’ knowledge into executable business contracts. For
-example, a planner can book an installer only if their qualifications cover the whole
-installation window and they are available throughout it. You can try that decision with
-[sample orders and crews](docs/demo-data.md).
+Field Service helps planners schedule installations, warehouse teams prepare the kit
+and installers report what happened on site. It runs on [EmpoweredHouse OS](https://github.com/EmpoweredHouse/eh-os)
+alongside [Empowered CPQ](https://github.com/EmpoweredHouse/empowered-cpq).
 
-Use the demo as a starting point for modelling your own operation. Walk an order through
-with your planners and installers, identify where their decisions differ, and adapt the
-contracts and application to match. See the [contract-first development guide](DEVELOPMENT.md#the-cycle-contract-first).
+[Product tour](#who-can-take-the-job) · [Try it locally](#try-it-locally) · [Quick start](#quick-start) · [Adapt the demo](#adapt-the-demo)
+
+![Schedule of open orders showing installation windows, a missing crew and late parts](docs/screenshots/schedule.png)
+
+## Who can take the job?
+
+An example manufacturer has promised to fit 10 fire doors at Lune Street Offices in Preston
+from 14 to 16 December. The job takes 40 crew hours. Eight installers are on the roster.
+Only three can take the job.
+
+Priya is free all three days, but her fire door certificate expires on 4 December.
+Kasia and Sam are already booked on another order. Field Service checks the whole
+installation window and suggests two qualified pairs.
+
+![Crew options for Lune Street Offices, with Priya’s certificate ending before the installation window](docs/screenshots/crew.png)
+
+## What could delay installation?
+
+**A late delivery.** On order **KO-0090** at Arden Quarter, the crew starts on Monday
+7 December. The supplier expects to deliver 22 door leaves on Tuesday 8 December.
+The warehouse can see which part is late and ask the supplier for an earlier delivery
+or alert the planner.
+
+![Kitting flags the Arden Quarter delivery one day after the crew starts](docs/screenshots/kitting.png)
+
+**A site that isn’t ready.** At Meadow Lane Flats, the crew arrived before the door openings
+were ready. Open **KO-0087** to see the site report, the original dates and the new window
+of 1 to 3 December. Kasia and Sam were free for the new dates, so they kept the job.
+
+![Meadow Lane Flats order history showing the crew’s site report and the rescheduled installation](docs/screenshots/site.png)
+
+## Try it locally
+
+The screenshots come from the running app with the default sample data. The installation
+dates are fixed in **2026**. You can explore the orders without running CPQ or connecting
+to an EHOS installation.
+
+1. Follow the [quick start](#quick-start). Open the sign-in link printed by the server,
+   select **field-service.planner** under **Actors** and choose **Sign in**.
+2. Open the [sample schedule](http://localhost:4100/schedule?from=2026-11-09).
+   If you use another port, open **Schedule** and move back to November 2026. Look for **KO-0088** marked **No crew**.
+3. Open **Book crews** and select **KO-0088**. Compare the suggested pairs and check why
+   Priya cannot take the job.
+4. Choose **Assign Dan and Joe**. Look for **Crew booked**, then open
+   [the local order](http://localhost:4100/orders/KO-0088) to see both names under **Window and crew**.
+5. Open **Kitting** and select **KO-0090** to see the late delivery. On
+   [the Meadow Lane order](http://localhost:4100/orders/KO-0087), choose **From site** to isolate the crew’s reports.
+
+Already booked the pair? The order leaves **Book crews**. You can still open its
+[crew page](http://localhost:4100/orders/KO-0088/crew) to inspect the booking.
+
+## Adapt the demo
+
+Walk through a recent installation with a planner, a warehouse lead and an installer.
+Compare the decisions they made with the rules in the demo.
+
+| Decision | Where to start |
+| --- | --- |
+| How soon must we answer sales? | The [installation process](lib/field_service/processes/order_to_installation.ex) gives the planner four working hours to confirm a window or propose another. |
+| Who can take the job? | The [workforce contract](lib/field_service/contracts/workforce.ex) records qualifications and time off. The [orders contract](lib/field_service/contracts/orders.ex) checks bookings. |
+| When is the kit ready? | The [kitting contract](lib/field_service/contracts/kitting.ex) tracks parts from stock or a supplier. |
+
+See the [sample data](docs/demo-data.md), [sales integration](docs/integration.md)
+and [contract-first development guide](DEVELOPMENT.md#the-cycle-contract-first).
+
+---
 
 <!-- ehos_app:readme -->
 This application runs on [EHOS](https://github.com/EmpoweredHouse/eh-os), a platform for the
