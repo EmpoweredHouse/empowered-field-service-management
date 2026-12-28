@@ -3,7 +3,7 @@
 **Can you send a qualified crew with the right parts on the day you promised?**
 
 Field Service helps planners schedule installations, warehouse teams prepare the kit
-and installers report what happened on site. It runs on [EmpoweredHouse OS](https://github.com/EmpoweredHouse/eh-os)
+and installers report what happened on site. It runs on [EmpoweredHouse OS](https://empowered.house/ehos)
 alongside [Empowered CPQ](https://github.com/EmpoweredHouse/empowered-cpq).
 
 [Product tour](#who-can-take-the-job) · [Try it locally](#try-it-locally) · [Quick start](#quick-start) · [Adapt the demo](#adapt-the-demo)
